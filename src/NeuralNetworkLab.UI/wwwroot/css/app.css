@@ -37,6 +37,8 @@ code { font-family: Consolas, Menlo, monospace; font-size: 12px; }
     border-top: 1px solid var(--neutral-stroke-divider-rest); border-bottom: 1px solid var(--neutral-stroke-divider-rest);
 }
 .nl-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: inherit; text-decoration: none; }
+/* starts in line with the pages, which are right of the 204px menu */
+.nl-history { display: flex; gap: 2px; margin-left: 12px; }
 .nl-spacer { flex: 1; }
 .nl-main { display: flex; height: calc(100vh - var(--nl-header) - var(--nl-status)); }
 .nl-nav { flex: none; width: 204px; box-sizing: border-box; padding: 8px 4px; border-right: 1px solid var(--neutral-stroke-divider-rest); overflow: hidden auto; }

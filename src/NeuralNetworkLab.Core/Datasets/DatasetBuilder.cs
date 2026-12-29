@@ -116,19 +116,24 @@ public static class DatasetBuilder
     private static Dataset Gate(ExperimentSpec spec)
     {
         var samples = new List<Sample>();
-        foreach (var (a, b) in new[] { (0, 0), (0, 1), (1, 0), (1, 1) })
+        // NOT has one input, so its two examples sit side by side across the middle of the picture
+        (int A, int B)[] rows = spec.Problem == ProblemKind.GateNot ? [(0, 0), (1, 0)] : [(0, 0), (0, 1), (1, 0), (1, 1)];
+        foreach (var (a, b) in rows)
         {
             var on = spec.Problem switch
             {
+                ProblemKind.GateNot => a == 0,
                 ProblemKind.GateAnd => (a & b) == 1,
                 ProblemKind.GateOr => (a | b) == 1,
+                ProblemKind.GateNand => (a & b) == 0,
+                ProblemKind.GateNor => (a | b) == 0,
                 ProblemKind.GateXor => (a ^ b) == 1,
-                _ => (a & b) == 0
+                _ => a == b // XNOR
             };
-            samples.Add(new Sample(InputFeatures.Values(spec.Features, a, b), ClassTarget(on ? 1 : 0, spec.OutputCount), (a, b)));
+            samples.Add(new Sample(InputFeatures.Values(spec.Features, a, b), ClassTarget(on ? 1 : 0, spec.OutputCount), (a, spec.Problem == ProblemKind.GateNot ? 0.5f : b)));
         }
 
-        // four examples are all there is: nothing to hold back for testing
+        // these examples are all there is: nothing to hold back for testing
         return new Dataset(samples, [], spec.Features.Select(f => InputFeatures.Name(f)).ToArray(),
             spec.OutputCount == 1 ? ["Out"] : ["0", "1"], ProblemView.Plane, true, true, -0.5f, 1.5f);
     }

@@ -75,6 +75,7 @@ public sealed record ExperimentSpec
     {
         ProblemGroup.Curve => InputFeatures.ForCurve,
         ProblemGroup.Table => [],
+        ProblemGroup.Gate when Problem == ProblemKind.GateNot => [InputFeature.X1],
         _ => InputFeatures.ForPlane
     };
 
@@ -148,6 +149,10 @@ public sealed record ExperimentSpec
         {
             spec = spec with { Features = [InputFeature.X1, InputFeature.X2], OutputActivation = spec.AvailableOutputs[0] };
             spec = spec with { Loss = spec.AvailableLosses[^1] };
+        }
+        else if (Problem == ProblemKind.GateNot && problem != ProblemKind.GateNot)
+        {
+            spec = spec with { Features = [InputFeature.X1, InputFeature.X2] }; // NOT has only one
         }
 
         return spec.Normalised();

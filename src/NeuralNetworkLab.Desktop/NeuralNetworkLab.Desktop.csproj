@@ -9,6 +9,8 @@
     <AssemblyName>NeuralNetworkLab</AssemblyName>
     <ApplicationTitle>Neural Network Lab</ApplicationTitle>
     <Version>0.1.0</Version>
+    <!-- made from the SVGs beside it by tools/preview (see its Icons.cs) -->
+    <ApplicationIcon>appicon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +25,8 @@
 
   <ItemGroup>
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the window's icon (see Program.cs) -->
+    <None Update="appicon.ico;appicon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

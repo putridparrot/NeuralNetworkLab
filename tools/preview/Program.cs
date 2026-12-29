@@ -5,6 +5,12 @@ using NeuralNetworkLab.Preview;
 // The app's own UI on http://127.0.0.1:5210, without the desktop window. For one person: everyone connected shares
 // the same experiment. Shots.RunAsync (dotnet run -- --shots <folder>) drives it in headless Edge and saves pictures.
 var port = int.Parse(Environment.GetEnvironmentVariable("PREVIEW_PORT") ?? "5210"); // the browser is driven on the next one up
+if (args is ["--icons", var icons, ..])
+{
+    await Icons.MakeAsync(Path.GetFullPath(icons), port + 1);
+    return 0;
+}
+
 var address = $"http://127.0.0.1:{port}";
 var shots = args is ["--shots", var folder, ..] ? folder : null;
 

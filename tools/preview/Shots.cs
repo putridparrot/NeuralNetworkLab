@@ -8,11 +8,12 @@ internal static class Shots
 {
     private const string Browser = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
 
-    private sealed record Shot(string Name, string Path, Func<Page, Task> Use);
+    /// <param name="Part">Also saved by itself for the website, as name-part: the card holding this element.</param>
+    private sealed record Shot(string Name, string Path, Func<Page, Task> Use, string? Part = null);
 
     private static readonly Shot[] All =
     [
-        new("lab", "/", async p => { await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }),
+        new("lab", "/", async p => { await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }, ".nd"),
         new("lab-classes", "/", async p =>
         {
             await p.Select("Problem", "Blobs"); await p.Select("Classes", "2"); await p.Select("Speed", "3"); await p.Click("▶ Run");
@@ -25,42 +26,88 @@ internal static class Shots
             await p.Select("Learning rate", "3"); await p.Click("↺ Reset"); await p.Click("▶ Run"); await Task.Delay(2500); await p.Click("⏸ Pause");
         }),
         new("lab-table", "/", async p => { await p.Select("Problem", "Table"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await Task.Delay(3000); await p.Click("⏸ Pause"); }),
-        new("lab-gate", "/", async p => { await p.Select("Problem", "GateXor"); await p.Select("Learning rate", "7"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }),
+        new("lab-gate", "/", async p => { await p.Select("Problem", "GateXor"); await p.Select("Learning rate", "7"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }, ".pv"),
         new("steps", "/steps", async p => { await p.Click("Use a tiny network"); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("steps-update", "/steps", async p => { await p.Click("Use a tiny network"); for (var i = 0; i < 3; i++) { await p.Eval("[...document.querySelectorAll('.st-stage')].at(-1).click()"); } await p.WaitForText("Loss after", 5); }),
         new("digits", "/digits", async p =>
         {
             await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run");
             await p.Wait("parseFloat(document.querySelectorAll('.nl-stat b')[3].innerText) > 92", 60, "93% on the test digits"); await p.Click("⏸ Pause");
-            await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]);
+            await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]); // with a bar, as in the dataset
             await p.Wait("document.querySelector('.dg-guess .nl-stat b').innerText == '7'", 5, "a drawn 7 to be recognised");
-        }),
+        }, ".dp"),
         new("gpt", "/gpt", async p =>
         {
             await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1500", 90, "1,500 steps"); await p.Click("⏸ Pause");
             await p.Eval("(() => { const t = document.querySelector(\"input[aria-label=Temperature]\"); t.value = 0; t.dispatchEvent(new Event(\"input\", { bubbles: true })); })()"); await p.Type("Message", "what does a cat say?"); await p.Click("Send"); await p.WaitForText("meow", 15);
-        }),
+        }, ".gp-inside"),
         new("lessons", "/lessons", _ => Task.CompletedTask),
         new("lesson", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[1].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 20); await p.Click("⏸ Pause"); }),
+        new("lab-overfit", "/lessons", async p =>
+        {
+            await p.Eval("document.querySelectorAll('.ls-card')[6].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "4"); await p.Click("▶ Run");
+            await p.WaitForText("memorising its examples", 40); await p.WaitForText("What you're seeing", 40); await p.Click("⏸ Pause");
+        }, ".nl-advice"), // last of the Lab ones: the experiment carries over from shot to shot
         new("concepts", "/concepts", _ => Task.CompletedTask),
+        new("guide-gates", "/", async p => // the exercise in website/guide.html
+        {
+            const string Right = "document.querySelectorAll('.nl-stat b')[1].innerText";
+            await p.Select("Problem", "GateAnd");
+            await p.Eval("document.querySelector('[aria-label=\"Remove hidden layer 2\"]').click()"); await Task.Delay(400);
+            await p.Eval("document.querySelector('[aria-label=\"Remove hidden layer 1\"]').click()"); await Task.Delay(400);
+            await p.Select("Learning rate", "7"); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("Solved", 20);
+            await p.Select("Problem", "GateXor"); await p.Eval("[...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == '▶ Run')?.click()");
+            await p.WaitForText("Stuck: no hidden layer", 20); await p.Wait($"{Right} != '100%'", 1, "XOR not to be solved by one neuron");
+            await p.Click("+ Hidden layer"); await p.Eval("[...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == '▶ Run')?.click()");
+            await p.WaitForText("Solved", 30); await p.Click("⏸ Pause");
+        }),
+        new("back-forward", "/", async p =>
+        {
+            const string At = "[location.pathname, ...['Back', 'Forward'].map(n => document.querySelector(`fluent-button[aria-label=${n}]`).disabled ? '-' : n)].join(' ')";
+            Task Expect(string where) => p.Wait($"{At} == '{where}'", 5, where);
+            Task Press(string name) => p.Eval($"document.querySelector('fluent-button[aria-label={name}]').click()");
+            Task Menu(string page) => p.Eval($"document.querySelector('.nl-nav a[href=\"{page}\"]').click()");
+            await Expect("/ - -");
+            await p.Select("Problem", "GateNor"); await p.Click("Epoch");
+            await Menu("/concepts"); await Expect("/concepts Back -");
+            await Menu("/concepts"); await Menu("/lessons"); await Expect("/lessons Back -");
+            await Press("Back"); await Expect("/concepts Back Forward");
+            await Press("Back"); await Expect("/ - Forward");
+            await p.Wait("document.querySelector('select[aria-label=Problem]').value == 'GateNor' && document.querySelector('.nl-stat b').innerText == '1'", 5, "the same experiment, still at epoch 1");
+            await Press("Forward"); await Expect("/concepts Back Forward");
+            await p.Eval("history.back()"); await Expect("/ - Forward"); // the mouse's back button
+            await Menu("/digits"); await Expect("/digits Back -"); // somewhere new: nothing is forward now
+            await Press("Back"); await Expect("/ - Forward");
+        }),
         new("settings", "/settings", _ => Task.CompletedTask)
     ];
+
+    public static Process StartBrowser(int port)
+    {
+        var profile = Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview", $"browser-{port}");
+        return Process.Start(new ProcessStartInfo(Browser)
+        {
+            ArgumentList = { "--headless=new", $"--remote-debugging-port={port}", $"--user-data-dir={profile}", "--no-first-run", "--window-size=1500,950", "about:blank" }
+        })!;
+    }
 
     public static async Task<int> RunAsync(string address, int browserPort, string folder, ISet<string> options)
     {
         Directory.CreateDirectory(folder);
         var dark = options.Remove("dark");
-        var profile = Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview", $"browser-{browserPort}");
-        using var browser = Process.Start(new ProcessStartInfo(Browser)
-        {
-            ArgumentList = { "--headless=new", $"--remote-debugging-port={browserPort}", $"--user-data-dir={profile}", "--no-first-run", "--window-size=1500,950", "about:blank" }
-        })!;
+        var site = options.Remove("site"); // sharper WebP pictures, for website/img/screens
+        using var browser = StartBrowser(browserPort);
         var failures = 0;
         try
         {
             await using var cdp = await Cdp.ConnectAsync(browserPort, TimeSpan.FromSeconds(30));
             var page = new Page(cdp, address);
             await cdp.SendAsync("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-color-scheme", value = dark ? "dark" : "light" } } });
+            if (site)
+            {
+                await cdp.SendAsync("Emulation.setDeviceMetricsOverride", new { width = 1440, height = 900, deviceScaleFactor = 2, mobile = false });
+            }
+
             foreach (var shot in All.Where(s => options.Count == 0 || options.Contains(s.Name)))
             {
                 string result;
@@ -78,7 +125,12 @@ internal static class Shots
 
                 failures += result == "ok" ? 0 : 1;
                 Console.WriteLine($"{shot.Name,-14}{result}");
-                await page.Save(Path.Combine(folder, $"{shot.Name}{(dark ? "-dark" : "")}.png"));
+                var ending = $"{(dark ? "-dark" : "")}.{(site ? "webp" : "png")}";
+                await page.Save(Path.Combine(folder, shot.Name + ending));
+                if (site && shot.Part is { } part)
+                {
+                    await page.Save(Path.Combine(folder, $"{shot.Name}-part{ending}"), part);
+                }
             }
         }
         finally
@@ -146,9 +198,21 @@ internal static class Shots
             await Mouse("mouseReleased", points[^1].X, points[^1].Y);
         }
 
-        public async Task Save(string file)
+        public async Task Save(string file, string? part = null)
         {
-            var picture = await cdp.SendAsync("Page.captureScreenshot", new { format = "png" });
+            var options = new Dictionary<string, object> { ["format"] = Path.GetExtension(file)[1..] };
+            if (file.EndsWith(".webp", StringComparison.Ordinal))
+            {
+                options["quality"] = 82;
+            }
+
+            if (part is not null)
+            {
+                var at = (await Eval($"(() => {{ const e = document.querySelector({Js(part)}), c = e.closest('.nl-card') ?? e; c.scrollIntoView({{ block: 'center' }}); const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }})()"))!.Value;
+                options["clip"] = new { x = at[0].GetDouble(), y = at[1].GetDouble(), width = at[2].GetDouble(), height = at[3].GetDouble(), scale = 1 };
+            }
+
+            var picture = await cdp.SendAsync("Page.captureScreenshot", options);
             await File.WriteAllBytesAsync(file, picture.GetProperty("data").GetBytesFromBase64());
         }
     }

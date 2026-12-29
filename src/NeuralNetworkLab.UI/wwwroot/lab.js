@@ -27,5 +27,32 @@ window.NeuralNetworkLab = {
 
     scrollToEnd: function (element) {
         if (element) { element.scrollTop = element.scrollHeight; }
-    }
+    },
+
+    // whether there's a page to go back to, and one to go forward to
+    places: function () {
+        const at = (history.state && history.state.nlPlace) || 0;
+        return [at > 0, at < (window.NeuralNetworkLab.lastPlace || 0)];
+    },
+
+    go: function (by) { history.go(by); }
 };
+
+// The browser won't say where it is in its history, so number each page as it's added.
+(function () {
+    const push = history.pushState, replace = history.replaceState;
+    const place = function () { return (history.state && history.state.nlPlace) || 0; };
+    history.replaceState = function (state, title, url) {
+        replace.call(history, Object.assign({}, state, { nlPlace: place() }), title, url);
+    };
+    history.pushState = function (state, title, url) {
+        if (url && new URL(url, location.href).href === location.href) {
+            history.replaceState(state, title, url); // choosing the page you're on isn't somewhere new to go back from
+            return;
+        }
+
+        const next = place() + 1;
+        window.NeuralNetworkLab.lastPlace = next; // going somewhere new forgets what was forward
+        push.call(history, Object.assign({}, state, { nlPlace: next }), title, url);
+    };
+})();

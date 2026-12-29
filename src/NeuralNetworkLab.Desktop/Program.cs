@@ -24,6 +24,12 @@ internal static class Program
             .SetUseOsDefaultLocation(settings.Left is null)
             .SetSize(settings.Width, settings.Height);
 
+        var icon = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "appicon.ico" : "appicon.png");
+        if (File.Exists(icon))
+        {
+            window.SetIconFile(icon);
+        }
+
         if (settings is { Left: { } left, Top: { } top })
         {
             window.SetLeft(left).SetTop(top);

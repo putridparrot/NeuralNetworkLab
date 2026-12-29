@@ -6,7 +6,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 
 ## What's in it
 
-- **Lab**: sort points into groups, fit curves, learn logic gates or a table you type in. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR) or a table you type in. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
 - **Digits**: train on real handwriting, then draw your own.
 - **Tiny GPT**: a very small version of the design behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
@@ -41,7 +41,8 @@ Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 | `src/NeuralNetworkLab.UI` | The pages and controls, as a Razor class library. |
 | `src/NeuralNetworkLab.Desktop` | The window. |
 | `tests` | `dotnet test NeuralNetworkLab.slnx` |
-| `tools/preview` | The same UI as a local website, to check in a browser. |
+| `tools/preview` | The same UI in a browser, to check it. Also takes the screenshots (`--shots`) and makes the app's icon from its SVGs (`--icons`). |
+| `website` | The website and user guide: plain HTML and CSS, no build. |
 
 To see how learning works, read these in order:
 

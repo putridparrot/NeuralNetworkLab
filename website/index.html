@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neural Network Lab</title>
+    <meta name="description" content="A desktop app for seeing how neural networks work: build one, train it, and watch what every change does.">
+    <meta name="theme-color" content="#12263f">
+    <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
+    <link rel="apple-touch-icon" href="img/appicon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+    <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
+    <a href="index.html#inside">What's inside</a>
+    <a href="index.html#run">Run it</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
+</header>
+<main id="main">
+<div class="band deep hero">
+    <h1>See how a neural network learns</h1>
+    <p>Build a network, press Run and watch it work the problem out. Change a layer, an activation function or the learning rate, and see what difference it makes.</p>
+    <div class="buttons"><a class="button main" href="#run">Run it on your computer</a><a class="button" href="guide.html">Read the guide</a></div>
+    <a class="window" href="img/screens/lab.webp" title="Open full size"><picture><source srcset="img/screens/lab-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab.webp" width="2880" height="1800" alt="The Lab: settings on the left, the network in the middle with a picture on every neuron, and on the right the shape it has learnt around the blue points"></picture></a>
+</div>
+
+<div class="band">
+    <h2>Learning is four steps, repeated</h2>
+    <p class="soft">When you press Run, this is what happens. The Step through page shows it with the real numbers.</p>
+    <ol class="loop">
+        <li><h3>Forward</h3><p>Numbers go in. Each neuron weighs them up, adds them together and passes a result on, until an answer comes out.</p></li>
+        <li><h3>Loss</h3><p>The answer is compared with the right one. The loss is a single number for how wrong it was.</p></li>
+        <li><h3>Backward</h3><p>The blame is shared out, working back through the layers, so every weight learns which way it should have been.</p></li>
+        <li><h3>Update</h3><p>Every weight moves a little in that direction. Then it all happens again, thousands of times.</p></li>
+    </ol>
+</div>
+
+<div class="band tint" id="inside">
+    <div class="split">
+        <div>
+            <h2>Watch every neuron</h2>
+            <p>The picture on each neuron shows what it responds to. Lines are weights: blue for positive, orange for negative, thicker for stronger.</p>
+            <p>Add up to 6 hidden layers of 16 neurons and give each its own activation function. Click a neuron to change its weights by hand.</p>
+        </div>
+        <a class="window" href="img/screens/lab-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-part.webp" width="1146" height="949" alt="A network of two inputs, hidden layers of six and four neurons, and one output" loading="lazy"></picture></a>
+    </div>
+    <div class="split flip">
+        <div>
+            <h2>Be told when it goes wrong</h2>
+            <p>Networks fail in a handful of usual ways: steps that are too big, neurons that die, layers that get no signal, examples learnt by heart. The Lab spots them, says what happened in plain words and suggests what to try.</p>
+            <p>Keep a run and the next one is drawn against it, with the differences listed.</p>
+        </div>
+        <a class="window" href="img/screens/lab-overfit.webp" title="Open full size"><picture><source srcset="img/screens/lab-overfit-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-overfit.webp" width="2880" height="1800" alt="A lesson on overfitting: all the training points are right, but far fewer of the test points" loading="lazy"></picture></a>
+    </div>
+    <div class="split">
+        <div>
+            <h2>Teach it your handwriting</h2>
+            <p>Train on 3,823 real handwritten digits, then draw your own and see how sure it is of each answer. You can also see which digits it mixes up.</p>
+        </div>
+        <a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page: a drawn 7, recognised as a 7, beside the loss chart and a table of mistakes" loading="lazy"></picture></a>
+    </div>
+    <div class="split flip">
+        <div>
+            <h2>Train a tiny GPT</h2>
+            <p>The design behind ChatGPT, millions of times smaller. Watch it go from noise to words to whole lines, chat to it, and see which letters it looks back at.</p>
+            <p>It learns to imitate a page or so of text, so it can't hold a real conversation. That's part of what it shows.</p>
+        </div>
+        <a class="window" href="img/screens/gpt.webp" title="Open full size"><picture><source srcset="img/screens/gpt-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/gpt.webp" width="2880" height="1800" alt="The Tiny GPT page: asked what a cat says, it answers: A cat says meow." loading="lazy"></picture></a>
+    </div>
+</div>
+
+<div class="band" id="gates">
+    <div class="split">
+        <div>
+            <h2>Start with a logic gate</h2>
+            <p>Gates are the smallest problems worth learning, and all seven classic ones are built in. One neuron draws one straight line, which is enough for five of them.</p>
+            <p>XOR and XNOR have their 1s in opposite corners, where no single line can separate them. That is why hidden layers matter.</p>
+            <p><a href="guide.html#gates">Try it, step by step</a></p>
+        </div>
+        <div class="scroll"><table class="gates">
+<thead><tr><th>Gate</th><th>0, 0</th><th>0, 1</th><th>1, 0</th><th>1, 1</th><th>Hidden layer?</th></tr></thead>
+<tbody>
+<tr><th scope="row">NOT</th><td colspan="2">0 → <span class="dot on">1</span></td><td colspan="2">1 → <span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">AND</th><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td>Not needed</td></tr>
+<tr><th scope="row">OR</th><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td>Not needed</td></tr>
+<tr><th scope="row">NAND</th><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">NOR</th><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">XOR</th><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><b>Needed</b></td></tr>
+<tr><th scope="row">XNOR</th><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><b>Needed</b></td></tr>
+</tbody></table></div>
+    </div>
+</div>
+
+<div class="band tint">
+    <h2>Eleven short lessons</h2>
+    <p class="soft">Each one sets up an experiment, tells you what to do, and explains what you saw once you've done it.</p>
+    <ul class="questions">
+        <li><b>What can one neuron do?</b><span class="soft">A single neuron</span></li>
+        <li><b>Why can't one neuron solve XOR?</b><span class="soft">Why hidden layers matter</span></li>
+        <li><b>What happens without a bend?</b><span class="soft">What activations are for</span></li>
+        <li><b>How big should each step be?</b><span class="soft">Choosing a learning rate</span></li>
+        <li><b>Is it better to add neurons or layers?</b><span class="soft">Wide or deep?</span></li>
+        <li><b>Why not start at zero?</b><span class="soft">Where weights start</span></li>
+        <li><b>Can a network do too well?</b><span class="soft">Memorising or learning?</span></li>
+        <li><b>Is there a better way downhill?</b><span class="soft">Optimisers compared</span></li>
+        <li><b>Why were deep networks once so hard?</b><span class="soft">Vanishing gradients</span></li>
+        <li><b>Can the right input do a layer's job?</b><span class="soft">Better inputs</span></li>
+        <li><b>How does ChatGPT write?</b><span class="soft">Predicting the next character</span></li>
+    </ul>
+</div>
+
+<div class="band" id="run">
+    <div class="split">
+        <div>
+            <h2>Run it</h2>
+            <p>There is no installer yet, so you run it from the source code. You need the <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, version 10 or later, and Git.</p>
+            <p>Windows also needs the WebView2 runtime, which is part of Windows 11 and usually already on Windows 10. Linux needs WebKitGTK 4.1.</p>
+            <p class="soft">It's built to run on Windows, macOS and Linux, but has only been tested on Windows so far.</p>
+        </div>
+        <div>
+            <pre><code>git clone https://github.com/putridparrot/NeuralNetworkLab.git
+cd NeuralNetworkLab
+dotnet run --project src/NeuralNetworkLab.Desktop -c Release</code></pre>
+            <p>The networks are written from scratch in C#, with no machine learning library, so you can read how they work too. The <a href="https://github.com/putridparrot/NeuralNetworkLab#find-your-way-around-the-code">README</a> says where to start.</p>
+        </div>
+    </div>
+</div>
+</main>
+<footer>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+</footer>
+</body>
+</html>

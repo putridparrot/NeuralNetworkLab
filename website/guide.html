@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neural Network Lab guide</title>
+    <meta name="description" content="How to use Neural Network Lab: the Lab, logic gates, stepping through the sums, handwritten digits, Tiny GPT and the lessons.">
+    <meta name="theme-color" content="#12263f">
+    <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
+    <link rel="apple-touch-icon" href="img/appicon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+    <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
+    <a href="index.html#inside">What's inside</a>
+    <a href="index.html#run">Run it</a>
+    <a href="guide.html" aria-current="page">Guide</a>
+    <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
+</header>
+<main id="main">
+<div class="guide">
+<nav class="toc" aria-label="Contents">
+    <a href="#start">Your first network</a>
+    <a href="#lab">The Lab</a>
+    <a href="#problems">Problems to solve</a>
+    <a href="#gates">Logic gates</a>
+    <a href="#compare">Compare and save</a>
+    <a href="#warnings">When it goes wrong</a>
+    <a href="#steps">Step through</a>
+    <a href="#digits">Digits</a>
+    <a href="#gpt">Tiny GPT</a>
+    <a href="#lessons">Lessons and Concepts</a>
+    <a href="#settings">Settings and files</a>
+</nav>
+<div>
+<div class="intro">
+    <h1>Using Neural Network Lab</h1>
+    <p>What each page does and how to get something out of it. You don't need to know anything about neural networks to begin. Wherever you see a <b>?</b> in the app, click it for an explanation.</p>
+</div>
+
+<section id="start">
+    <h2>Your first network</h2>
+    <ol>
+        <li><a href="index.html#run">Start the app</a>. It opens on the Lab, with a network ready to learn which points are blue and which are orange.</li>
+        <li>Press <kbd>▶ Run</kbd>. The coloured background is the network's answer at every point. Watch it close in around the blue ones.</li>
+        <li>When it says <b>Solved</b>, press <kbd>⏸ Pause</kbd>.</li>
+        <li>Press <kbd>−</kbd> above a hidden layer to take neurons away, then run it again. How few can still do it?</li>
+    </ol>
+    <p>If you click away to read about something, <kbd>←</kbd> and <kbd>→</kbd> at the top go back and forward. The Lab keeps your experiment as you left it.</p>
+    <figure><a class="window" href="img/screens/lab.webp" title="Open full size"><picture><source srcset="img/screens/lab-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab.webp" width="2880" height="1800" alt="The Lab after solving the circle problem" loading="lazy"></picture></a><figcaption>The Lab. Settings on the left, the network in the middle, results on the right.</figcaption></figure>
+</section>
+
+<section id="lab">
+    <h2>The Lab</h2>
+    <h3>Running</h3>
+    <dl>
+        <dt>Run and Pause</dt><dd>Starts and stops training. <b>Speed</b> goes from 1 epoch a second to as fast as your computer can manage. An epoch is one pass through all the training points.</dd>
+        <dt>Step and Epoch</dt><dd>Learn from one batch, or go through the points once, then stop.</dd>
+        <dt>Reset</dt><dd>Goes back to the starting weights.</dd>
+    </dl>
+    <p>Learning rate, optimiser, batch size, L1, L2 and dropout can change while it runs, so you see their effect straight away. Changing the problem, the inputs or the shape of the network starts it again.</p>
+    <h3>The network</h3>
+    <figure class="part"><a class="window" href="img/screens/lab-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-part.webp" width="1146" height="949" alt="The network diagram" loading="lazy"></picture></a><figcaption>Each neuron shows what it responds to. The bars underneath show how strongly each layer is being pushed to learn.</figcaption></figure>
+    <ul>
+        <li><kbd>+ Hidden layer</kbd> adds a layer, up to 6. The <kbd>×</kbd> beside a layer's name removes it.</li>
+        <li><kbd>−</kbd> and <kbd>+</kbd> change the number of neurons, from 1 to 16.</li>
+        <li>The list under each layer sets its activation function: the bend that lets a network learn more than straight lines.</li>
+        <li>Click a neuron or a line, then drag the sliders to change its weights and bias by hand.</li>
+    </ul>
+    <h3>The settings on the left</h3>
+    <ul>
+        <li><b>Inputs</b> are what the network is given. Try x₁² and x₂² on the circle: it can then be solved with no hidden layer at all.</li>
+        <li><b>Points</b>, <b>Noise</b> and <b>Kept for testing</b> set how many examples there are, how messy they are, and how many are held back to check it has really learnt.</li>
+        <li><b>Loss</b> is how wrongness is measured, and <b>Starting weights</b> is where learning begins.</li>
+        <li><b>Seed</b> fixes the random start: the same seed gives the same run. Press <kbd>New</kbd> to try another.</li>
+        <li><b>L1</b>, <b>L2</b> and <b>Dropout</b> are ways to stop it learning its examples by heart.</li>
+    </ul>
+</section>
+
+<section id="problems">
+    <h2>Problems to solve</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Kind</th><th>Choices</th><th>Good for</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Sort points into groups</th><td>Circle in a ring, XOR quadrants, Blobs, Spirals, Two moons</td><td>Seeing the shape a network draws. Blobs and Spirals can have up to 4 groups. Spirals are the hardest.</td></tr>
+            <tr><th scope="row">Fit a curve</th><td>Sine wave, Step, Polynomial, Straight line</td><td>Seeing a line bend towards the points</td></tr>
+            <tr><th scope="row">Logic gates</th><td>NOT, AND, OR, NAND, NOR, XOR, XNOR</td><td>Seeing what one neuron can and can't do</td></tr>
+            <tr><th scope="row">Your own</th><td>Table you type in</td><td>Up to 8 inputs, 8 outputs and 64 rows of anything you like</td></tr>
+        </tbody>
+    </table></div>
+    <figure><a class="window" href="img/screens/lab-curve.webp" title="Open full size"><picture><source srcset="img/screens/lab-curve-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-curve.webp" width="2880" height="1800" alt="Fitting a sine wave, with an earlier run kept on the loss chart" loading="lazy"></picture></a><figcaption>Fitting a sine wave. The green line is an earlier run, kept to compare with.</figcaption></figure>
+    <p>The table starts as a 1-bit adder. Type over any cell, and use the buttons around the table to add or remove rows, inputs and outputs.</p>
+    <figure><a class="window" href="img/screens/lab-table.webp" title="Open full size"><picture><source srcset="img/screens/lab-table-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-table.webp" width="2880" height="1800" alt="The table problem, with the network's answer beside each row" loading="lazy"></picture></a><figcaption>Your examples, with the network's answers beside them.</figcaption></figure>
+</section>
+
+<section id="gates">
+    <h2>Logic gates</h2>
+    <p>A gate takes inputs of 0 or 1 and gives back 0 or 1. NOT has one input and the rest have two, so there are at most four examples to learn.</p>
+    <div class="scroll"><table class="gates">
+<thead><tr><th>Gate</th><th>0, 0</th><th>0, 1</th><th>1, 0</th><th>1, 1</th><th>Hidden layer?</th></tr></thead>
+<tbody>
+<tr><th scope="row">NOT</th><td colspan="2">0 → <span class="dot on">1</span></td><td colspan="2">1 → <span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">AND</th><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td>Not needed</td></tr>
+<tr><th scope="row">OR</th><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td>Not needed</td></tr>
+<tr><th scope="row">NAND</th><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">NOR</th><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td>Not needed</td></tr>
+<tr><th scope="row">XOR</th><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><b>Needed</b></td></tr>
+<tr><th scope="row">XNOR</th><td><span class="dot on">1</span></td><td><span class="dot">0</span></td><td><span class="dot">0</span></td><td><span class="dot on">1</span></td><td><b>Needed</b></td></tr>
+</tbody></table></div>
+    <div class="try">
+        <h3>Try it</h3>
+        <ol>
+            <li>Under <b>Problem</b>, choose <b>AND</b>. Remove both hidden layers with <kbd>×</kbd>.</li>
+            <li>Set the learning rate to 0.03 and press <kbd>▶ Run</kbd>. One neuron solves it, with one straight line.</li>
+            <li>Now choose <b>XOR</b> and run it again. It never gets all four right.</li>
+            <li>Press <kbd>+ Hidden layer</kbd> and run it once more. Now it can.</li>
+        </ol>
+    </div>
+    <figure class="part small"><a class="window" href="img/screens/lab-gate-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-gate-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-gate-part.webp" width="696" height="1129" alt="XOR solved: a band of orange between two blue corners, and a table with all four answers right" loading="lazy"></picture></a><figcaption>XOR solved. The 1s are in opposite corners, so it takes more than one line.</figcaption></figure>
+</section>
+
+<section id="compare">
+    <h2>Compare and save</h2>
+    <p><kbd>Keep run</kbd> leaves the current run's curve on the loss chart. Change something, run again, and both are drawn together with the differences listed underneath. You can keep 3 runs at once.</p>
+    <p><kbd>Save or open</kbd> stores the settings of an experiment under a name. It doesn't save what the network has learnt, but the same settings and seed will learn the same thing again.</p>
+</section>
+
+<section id="warnings">
+    <h2>When it goes wrong</h2>
+    <p>Messages under the network tell you when training is in trouble.</p>
+    <figure class="part"><a class="window" href="img/screens/lab-overfit-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-overfit-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-overfit-part.webp" width="1146" height="149" alt="A warning headed Overfitting, saying the network is memorising its examples" loading="lazy"></picture></a><figcaption>One of the messages, with what to try next.</figcaption></figure>
+    <div class="scroll"><table>
+        <thead><tr><th>Message</th><th>What it means</th><th>What to try</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Training blew up</th><td>The steps are so big that each one makes things worse</td><td>A lower learning rate, then Reset</td></tr>
+            <tr><th scope="row">The loss is jumping about</th><td>The steps are too big to settle</td><td>A lower learning rate or a bigger batch</td></tr>
+            <tr><th scope="row">Every neuron is a copy</th><td>All the weights started at zero</td><td>Xavier or He starting weights</td></tr>
+            <tr><th scope="row">The hidden layers add nothing</th><td>Every activation is Linear</td><td>Tanh or ReLU</td></tr>
+            <tr><th scope="row">Dead neurons</th><td>ReLU neurons stuck at 0 can't recover</td><td>Leaky ReLU, a lower learning rate or a new seed</td></tr>
+            <tr><th scope="row">Vanishing gradients</th><td>The first layers get almost no signal</td><td>ReLU or Tanh, or fewer layers</td></tr>
+            <tr><th scope="row">Overfitting</th><td>It's memorising its examples</td><td>More points, fewer neurons, L2 or dropout</td></tr>
+            <tr><th scope="row">Stuck, or Levelled off</th><td>The loss has stopped falling</td><td>A hidden layer, more neurons or a new seed</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="steps">
+    <h2>Step through</h2>
+    <p>One round of learning on one example, with every sum written out: forward, loss, backward, update. Press <kbd>Use a tiny network</kbd> first. It's XOR with two hidden neurons, small enough to check with a calculator.</p>
+    <figure><a class="window" href="img/screens/steps-update.webp" title="Open full size"><picture><source srcset="img/screens/steps-update-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/steps-update.webp" width="2880" height="1800" alt="The Update step: each weight, its gradient and its new value, then the loss before and after" loading="lazy"></picture></a><figcaption>The last step. Each weight moves a little, and the loss on this example goes down.</figcaption></figure>
+    <p><kbd>Use the Lab's network</kbd> does the same with a copy of the one you're training. Nothing you do here changes your run.</p>
+</section>
+
+<section id="digits">
+    <h2>Digits</h2>
+    <ol>
+        <li>Press <kbd>▶ Run</kbd> and wait for the test score to pass 90%. The test digits were written by different people.</li>
+        <li>Press <kbd>⏸ Pause</kbd>, then draw a digit with the mouse. <kbd>Clear</kbd> starts again.</li>
+        <li>Look at the bars to see how sure it is, and at the small picture to see the 8×8 pixels it was really given.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
+    <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
+</section>
+
+<section id="gpt">
+    <h2>Tiny GPT</h2>
+    <ol>
+        <li>Choose a text to learn from. <b>Small talk</b> is made of questions and answers, so you can chat to it afterwards. You can also paste your own, which stays on your computer.</li>
+        <li>Press <kbd>▶ Run</kbd>. <b>What it writes as it learns</b> shows it going from noise to words.</li>
+        <li>After about 1,500 steps, pause it and say hello. Try <i>what does a cat say?</i></li>
+    </ol>
+    <figure><a class="window" href="img/screens/gpt.webp" title="Open full size"><picture><source srcset="img/screens/gpt-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/gpt.webp" width="2880" height="1800" alt="The Tiny GPT page after 1,500 steps" loading="lazy"></picture></a><figcaption>Tiny GPT after 1,500 steps of small talk.</figcaption></figure>
+    <dl>
+        <dt>Temperature</dt><dd>At 0 it always picks the likeliest next character. Turn it up and it takes chances, until it falls apart.</dd>
+        <dt>Top-k</dt><dd>Limits it to the few likeliest characters.</dd>
+        <dt>Inside its head</dt><dd>Type some text to see it cut into tokens, what each character looks back at, and what it expects next.</dd>
+    </dl>
+    <figure class="part"><a class="window" href="img/screens/gpt-part.webp" title="Open full size"><picture><source srcset="img/screens/gpt-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/gpt-part.webp" width="1223" height="1182" alt="The attention picture and the likeliest next characters" loading="lazy"></picture></a><figcaption>Inside its head. Bright squares are where it is looking.</figcaption></figure>
+</section>
+
+<section id="lessons">
+    <h2>Lessons and Concepts</h2>
+    <p><b>Lessons</b> are eleven guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
+    <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
+    <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons.</p>
+</section>
+
+<section id="settings">
+    <h2>Settings and files</h2>
+    <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it.</p>
+</section>
+</div>
+</div>
+</main>
+<footer>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+</footer>
+</body>
+</html>
