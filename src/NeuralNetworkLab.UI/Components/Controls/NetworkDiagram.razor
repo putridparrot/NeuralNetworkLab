@@ -8,7 +8,7 @@
         <div class="nd-heads">
             <div class="nd-head">
                 <div class="nd-name">Inputs <Explain Id="inputs" /></div>
-                <div class="nl-dim">@Session.Data.InputNames.Count</div>
+                <div class="nd-count nl-dim">@Session.Data.InputNames.Count</div>
             </div>
             @for (var i = 0; i < Spec.HiddenLayers.Count; i++)
             {
@@ -28,7 +28,7 @@
             }
             <div class="nd-head">
                 <div class="nd-name">Output <Explain Id="outputs" /></div>
-                <div class="nl-dim">@Session.Data.OutputNames.Count</div>
+                <div class="nd-count nl-dim">@Session.Data.OutputNames.Count</div>
                 <Pick Options="Spec.AvailableOutputs" Value="Spec.OutputActivation" Text="Activation.Name" Title="Activation function of the output layer"
                       ValueChanged="@((ActivationKind a) => OnChange.InvokeAsync(Spec with { OutputActivation = a }))" />
             </div>
