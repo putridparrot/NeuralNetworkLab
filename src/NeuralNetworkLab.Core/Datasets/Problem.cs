@@ -11,10 +11,13 @@ public enum ProblemKind
     Step,
     Polynomial,
     NoisyLine,
+    GateNot,
     GateAnd,
     GateOr,
-    GateXor,
     GateNand,
+    GateNor,
+    GateXor,
+    GateXnor,
     Table
 }
 
@@ -32,7 +35,7 @@ public static class Problem
     {
         <= ProblemKind.Moons => ProblemGroup.Classification,
         <= ProblemKind.NoisyLine => ProblemGroup.Curve,
-        <= ProblemKind.GateNand => ProblemGroup.Gate,
+        <= ProblemKind.GateXnor => ProblemGroup.Gate,
         _ => ProblemGroup.Table
     };
 
@@ -51,10 +54,13 @@ public static class Problem
         ProblemKind.Moons => "Two moons",
         ProblemKind.Sine => "Sine wave",
         ProblemKind.NoisyLine => "Straight line",
+        ProblemKind.GateNot => "NOT",
         ProblemKind.GateAnd => "AND",
         ProblemKind.GateOr => "OR",
-        ProblemKind.GateXor => "XOR",
         ProblemKind.GateNand => "NAND",
+        ProblemKind.GateNor => "NOR",
+        ProblemKind.GateXor => "XOR",
+        ProblemKind.GateXnor => "XNOR",
         ProblemKind.Table => "Table you type in",
         _ => kind.ToString()
     };

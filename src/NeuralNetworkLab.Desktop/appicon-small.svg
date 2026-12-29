@@ -1,0 +1,7 @@
+<!-- For 32 pixels and under: fewer, bolder parts than appicon.svg, which turns to mush that small -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="52" fill="#12263f"/>
+  <path d="M72 72 184 128 72 184" stroke="#4a9cf5" stroke-width="24" stroke-linejoin="round" fill="none"/>
+  <g fill="#fff"><circle cx="72" cy="72" r="34"/><circle cx="72" cy="184" r="34"/></g>
+  <circle cx="184" cy="128" r="44" fill="#f47230"/>
+</svg>

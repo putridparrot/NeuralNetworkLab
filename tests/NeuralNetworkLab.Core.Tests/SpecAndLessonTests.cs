@@ -22,6 +22,11 @@ public class SpecAndLessonTests
         Assert.Equal([InputFeature.X1, InputFeature.X2], gate.Features);
         Assert.Equal((ActivationKind.Sigmoid, LossKind.BinaryCrossEntropy), (gate.OutputActivation, gate.Loss));
 
+        // NOT has one input, and the gates after it get their second one back
+        var not = gate.WithProblem(ProblemKind.GateNot);
+        Assert.Equal([InputFeature.X1], not.Features);
+        Assert.Equal([InputFeature.X1, InputFeature.X2], not.WithProblem(ProblemKind.GateAnd).Features);
+
         // the same kind: your choices stay
         var chosen = new ExperimentSpec { Features = [InputFeature.X1TimesX2] }.WithProblem(ProblemKind.Xor);
         Assert.Equal([InputFeature.X1TimesX2], chosen.Features);

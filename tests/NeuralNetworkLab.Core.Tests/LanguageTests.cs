@@ -93,6 +93,10 @@ public class LanguageTests
         Assert.True(image[3] > 0.5f);
         Assert.True(image[7 * 8 + 3] > 0.5f);
         Assert.All(image, v => Assert.InRange(v, 0, 1));
+
+        // however wide the drawing, the outer columns stay empty, as they are in the dataset
+        var wide = DigitDrawing.ToImage([[(0, 0), (1, 0)], [(0, 0.5f), (1, 0.5f)]]);
+        Assert.All(Enumerable.Range(0, 8), y => Assert.Equal((0, 0), (wide[y * 8], wide[y * 8 + 7])));
         Assert.All(DigitDrawing.ToImage([]), v => Assert.Equal(0, v));
     }
 }

@@ -56,7 +56,7 @@
                             <Bars Items="@Enumerable.Range(0, 10).Select(i => (i.ToString(), (double)(_guess?[i] ?? 0)))" />
                         </div>
                     </div>
-                    <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests.")</span>
+                    <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests. Nearly all its 7s had a bar across, for example, so a plain 7 can fool it.")</span>
                 </div>
 
                 <div class="nl-card nl-stack">

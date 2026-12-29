@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Neural Network Lab">
+  <rect width="256" height="256" rx="56" fill="#12263f"/>
+  <g stroke-width="8" stroke-linecap="round">
+    <g stroke="#4a9cf5"><path d="M56 88 128 52"/><path d="M56 88 128 128"/><path d="M56 168 128 204"/><path d="M128 52 200 128"/><path d="M128 128 200 128"/></g>
+    <g stroke="#f47230"><path d="M56 88 128 204"/><path d="M56 168 128 52"/><path d="M56 168 128 128"/><path d="M128 204 200 128"/></g>
+  </g>
+  <g fill="#fff"><circle cx="56" cy="88" r="19"/><circle cx="56" cy="168" r="19"/><circle cx="128" cy="52" r="19"/><circle cx="128" cy="128" r="19"/><circle cx="128" cy="204" r="19"/></g>
+  <circle cx="200" cy="128" r="29" fill="#f47230"/>
+</svg>

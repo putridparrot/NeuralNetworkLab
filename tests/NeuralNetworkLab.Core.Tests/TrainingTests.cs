@@ -21,20 +21,35 @@ public class TrainingTests
         return session.Current;
     }
 
-    [Fact]
-    public void XorNeedsAHiddenLayer()
+    [Theory]
+    [InlineData(ProblemKind.GateNot, "10")]
+    [InlineData(ProblemKind.GateAnd, "0001")]
+    [InlineData(ProblemKind.GateOr, "0111")]
+    [InlineData(ProblemKind.GateNand, "1110")]
+    [InlineData(ProblemKind.GateNor, "1000")]
+    [InlineData(ProblemKind.GateXor, "0110")]
+    [InlineData(ProblemKind.GateXnor, "1001")]
+    public void GatesHaveTheRightAnswers(ProblemKind gate, string answers) =>
+        Assert.Equal(answers, string.Concat(DatasetBuilder.Build(new ExperimentSpec { Problem = gate }.Normalised()).Train.Select(s => s.Class)));
+
+    [Theory]
+    [InlineData(ProblemKind.GateXor)]
+    [InlineData(ProblemKind.GateXnor)]
+    public void XorAndXnorNeedAHiddenLayer(ProblemKind kind)
     {
-        var gate = new ExperimentSpec { Problem = ProblemKind.GateXor, LearningRate = 0.03f };
+        var gate = new ExperimentSpec { Problem = kind, LearningRate = 0.03f };
         Assert.True(Train(gate with { HiddenLayers = [] }, 1000).TrainAccuracy < 1);
         Assert.Equal(1, Train(gate with { HiddenLayers = [new LayerSpec(4, ActivationKind.Tanh)] }, 1000).TrainAccuracy);
     }
 
     [Theory]
+    [InlineData(ProblemKind.GateNot)]
     [InlineData(ProblemKind.GateAnd)]
     [InlineData(ProblemKind.GateOr)]
     [InlineData(ProblemKind.GateNand)]
+    [InlineData(ProblemKind.GateNor)]
     public void OtherGatesDoNot(ProblemKind gate) =>
-        Assert.Equal(1, Train(new ExperimentSpec { Problem = gate, HiddenLayers = [], LearningRate = 0.05f }, 500).TrainAccuracy);
+        Assert.Equal(1, Train(new ExperimentSpec { Problem = gate, HiddenLayers = [], LearningRate = 0.05f }.Normalised(), 500).TrainAccuracy);
 
     [Theory]
     [InlineData(ProblemKind.Circles, 2)]
@@ -82,7 +97,13 @@ public class TrainingTests
             HiddenLayers = [new LayerSpec(32, ActivationKind.ReLU)], OutputActivation = ActivationKind.Softmax,
             Loss = LossKind.CategoricalCrossEntropy, Initialiser = InitialiserKind.He, LearningRate = 0.003f, BatchSize = 32
         };
-        Assert.True(Train(spec, 15, DigitsDataset.Load()).TestAccuracy > 0.9);
+        var now = Train(spec, 15, DigitsDataset.Load());
+        Assert.True(now.TestAccuracy > 0.9);
+
+        // a 6 drawn nearly as wide as it's tall, which used to be taken for a 4: a stem curving down, then round the loop
+        var six = Enumerable.Range(0, 20).Select(i => i / 20f).Select(t => (0.6f * (1 - t) * (1 - t), 0.7f * t * (1 - t) + 0.75f * t * t))
+            .Concat(Enumerable.Range(0, 41).Select(i => MathF.PI + i / 40f * MathF.Tau).Select(a => (0.4f + 0.4f * MathF.Cos(a), 0.75f + 0.25f * MathF.Sin(a)))).ToArray();
+        Assert.Equal(6, Dataset.Largest(now.Network.Forward(DigitDrawing.ToImage([six]))));
     }
 
     [Fact]

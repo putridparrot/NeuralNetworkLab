@@ -1,0 +1,29 @@
+@* Back and forward through the pages visited, in step with the mouse's own back button. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<div class="nl-history">
+    <FluentButton Appearance="Appearance.Stealth" OnClick="@(() => Go(-1))" Disabled="@(!_places[0])" Title="Back" aria-label="Back">
+        <FluentIcon Value="@(new Icons.Regular.Size20.ArrowLeft())" Color="Color.Neutral" />
+    </FluentButton>
+    <FluentButton Appearance="Appearance.Stealth" OnClick="@(() => Go(1))" Disabled="@(!_places[1])" Title="Forward" aria-label="Forward">
+        <FluentIcon Value="@(new Icons.Regular.Size20.ArrowRight())" Color="Color.Neutral" />
+    </FluentButton>
+</div>
+
+@code {
+    private bool[] _places = [false, false]; // whether there's anywhere to go back to, and forward to
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnMoved;
+
+    private void OnMoved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        _places = await JS.InvokeAsync<bool[]?>("NeuralNetworkLab.places") is [var back, var forward] ? [back, forward] : [false, false];
+        StateHasChanged();
+    });
+
+    private async Task Go(int by) => await JS.InvokeVoidAsync("NeuralNetworkLab.go", by);
+
+    public void Dispose() => Navigation.LocationChanged -= OnMoved;
+}
