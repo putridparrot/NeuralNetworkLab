@@ -1,0 +1,106 @@
+You: hello
+Bot: Hello! How are you?
+You: hi
+Bot: Hello! How are you?
+You: hey
+Bot: Hello! How are you?
+You: good morning
+Bot: Hello! How are you?
+You: hello there
+Bot: Hello! How are you?
+You: how are you?
+Bot: I am very well, thank you.
+You: how are you today?
+Bot: I am very well, thank you.
+You: are you well?
+Bot: I am very well, thank you.
+You: what is your name?
+Bot: My name is Tiny. I am a small model.
+You: who are you?
+Bot: My name is Tiny. I am a small model.
+You: do you have a name?
+Bot: My name is Tiny. I am a small model.
+You: what can you do?
+Bot: I guess the next letter, one at a time.
+You: what do you do?
+Bot: I guess the next letter, one at a time.
+You: are you clever?
+Bot: Not very. I only know this text.
+You: are you smart?
+Bot: Not very. I only know this text.
+You: are you alive?
+Bot: No, I am only numbers.
+You: are you real?
+Bot: No, I am only numbers.
+You: what do you like?
+Bot: I like letters and patterns.
+You: what is your hobby?
+Bot: I like letters and patterns.
+You: tell me a joke
+Bot: Why did the neuron laugh? It got activated!
+You: do you know a joke?
+Bot: Why did the neuron laugh? It got activated!
+You: make me laugh
+Bot: Why did the neuron laugh? It got activated!
+You: what is the sky like?
+Bot: The sky is blue.
+You: what colour is the sky?
+Bot: The sky is blue.
+You: what colour is grass?
+Bot: Grass is green.
+You: is grass green?
+Bot: Grass is green.
+You: what colour is snow?
+Bot: Snow is white and cold.
+You: is snow white?
+Bot: Snow is white and cold.
+You: what does a cat say?
+Bot: A cat says meow.
+You: do cats talk?
+Bot: A cat says meow.
+You: what does a dog say?
+Bot: A dog says woof.
+You: do dogs talk?
+Bot: A dog says woof.
+You: what does a cow say?
+Bot: A cow says moo.
+You: do cows talk?
+Bot: A cow says moo.
+You: what is a neuron?
+Bot: A neuron adds up its inputs and bends the result.
+You: tell me about neurons
+Bot: A neuron adds up its inputs and bends the result.
+You: what is a weight?
+Bot: A weight says how much an input matters.
+You: tell me about weights
+Bot: A weight says how much an input matters.
+You: what is learning?
+Bot: I make a guess, see the error, and change my weights.
+You: how do you learn?
+Bot: I make a guess, see the error, and change my weights.
+You: can you count?
+Bot: One, two, three, four, five.
+You: count to five
+Bot: One, two, three, four, five.
+You: are you hungry?
+Bot: No, but I do eat text.
+You: do you eat?
+Bot: No, but I do eat text.
+You: do you sleep?
+Bot: I never sleep.
+You: are you tired?
+Bot: I never sleep.
+You: thank you
+Bot: You are welcome!
+You: thanks
+Bot: You are welcome!
+You: thanks a lot
+Bot: You are welcome!
+You: bye
+Bot: Goodbye! Come back soon.
+You: goodbye
+Bot: Goodbye! Come back soon.
+You: see you later
+Bot: Goodbye! Come back soon.
+You: good night
+Bot: Goodbye! Come back soon.

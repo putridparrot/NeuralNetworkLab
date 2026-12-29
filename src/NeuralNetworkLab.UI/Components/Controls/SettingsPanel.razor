@@ -1,0 +1,102 @@
+@* The Lab's left column: the data, the inputs and what isn't needed every time. *@
+<div class="nl-stack sp">
+    <div class="nl-card nl-stack">
+        <Field Label="Problem" Concept="problem">
+            <select class="nl-select" aria-label="Problem" value="@Spec.Problem" @onchange="ChooseProblem">
+                @foreach (var group in Enum.GetValues<ProblemKind>().GroupBy(Problem.Group))
+                {
+                    <optgroup label="@Problem.GroupName(group.Key)">
+                        @foreach (var kind in group)
+                        {
+                            <option value="@kind" selected="@(kind == Spec.Problem)">@Problem.Name(kind)</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </Field>
+        @if (Problem.HasClasses(Spec.Problem))
+        {
+            <Field Label="Classes" Concept="classes">
+                <Pick Options="@([2, 3, 4])" Value="Spec.Classes" Title="Classes" ValueChanged="@((int v) => Change(Spec with { Classes = v }))" />
+            </Field>
+        }
+        @if (Problem.IsGenerated(Spec.Problem))
+        {
+            <Field Label="Points" Concept="samples" Value="@Spec.SampleCount.ToString()">
+                <Slider Min="20" Max="600" Step="20" Value="Spec.SampleCount" Title="Number of points" ValueChanged="@(v => Change(Spec with { SampleCount = (int)v }))" />
+            </Field>
+            <Field Label="Noise" Concept="noise" Value="@Spec.Noise.ToString("0.00", CultureInfo.InvariantCulture)">
+                <Slider Max="0.5f" Step="0.01f" Value="Spec.Noise" Title="Noise" ValueChanged="@(v => Change(Spec with { Noise = v }))" />
+            </Field>
+            <Field Label="Kept for testing" Concept="test-set" Value="@($"{Spec.TestShare * 100:0}%")">
+                <Slider Max="0.8f" Step="0.1f" Value="Spec.TestShare" Title="Share kept for testing" ValueChanged="@(v => Change(Spec with { TestShare = v }))" />
+            </Field>
+            <button type="button" class="nl-chip" @onclick="@(() => Change(Spec with { DataSeed = Spec.DataSeed + 1 }))">New points</button>
+        }
+    </div>
+
+    @if (Spec.AvailableFeatures.Count > 0)
+    {
+        <div class="nl-card">
+            <Field Label="Inputs" Concept="inputs">
+                <div class="nl-chips">
+                    @foreach (var feature in Spec.AvailableFeatures)
+                    {
+                        var on = Spec.Features.Contains(feature);
+                        <button type="button" class="nl-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="@(() => Toggle(feature))">@InputFeatures.Name(feature, Spec.Group == ProblemGroup.Curve)</button>
+                    }
+                </div>
+            </Field>
+        </div>
+    }
+
+    <div class="nl-card nl-stack">
+        <Field Label="Loss" Concept="loss">
+            <Pick Options="Spec.AvailableLosses" Value="Spec.Loss" Text="Loss.Name" Title="Loss function" Disabled="@(Spec.AvailableLosses.Count == 1)"
+                  ValueChanged="@((LossKind v) => Change(Spec with { Loss = v }))" />
+        </Field>
+        <Field Label="Starting weights" Concept="initialisation">
+            <Pick Options="Enum.GetValues<InitialiserKind>()" Value="Spec.Initialiser" Text="Initialiser.Name" Title="Starting weights"
+                  ValueChanged="@((InitialiserKind v) => Change(Spec with { Initialiser = v }))" />
+        </Field>
+        <Field Label="Seed" Concept="seed">
+            <div class="nl-row sp-seed">
+                <input class="nl-input" type="number" min="0" aria-label="Seed" value="@Spec.Seed" @onchange="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) return Change(Spec with { Seed = v }); return Task.CompletedTask; })" />
+                <button type="button" class="nl-chip" title="Try different starting weights" @onclick="@(() => Change(Spec with { Seed = Spec.Seed + 1 }))">New</button>
+            </div>
+        </Field>
+    </div>
+
+    <div class="nl-card nl-stack">
+        <Field Label="L1" Concept="regularisation">
+            <Pick Options="Pulls" Value="Spec.L1" Text="Off" Title="L1 regularisation" ValueChanged="@((float v) => Change(Spec with { L1 = v }))" />
+        </Field>
+        <Field Label="L2" Concept="regularisation">
+            <Pick Options="Pulls" Value="Spec.L2" Text="Off" Title="L2 regularisation" ValueChanged="@((float v) => Change(Spec with { L2 = v }))" />
+        </Field>
+        <Field Label="Dropout" Concept="dropout" Value="@($"{Spec.Dropout * 100:0}%")">
+            <Slider Max="0.8f" Step="0.05f" Value="Spec.Dropout" Title="Dropout" ValueChanged="@(v => Change(Spec with { Dropout = v }))" />
+        </Field>
+    </div>
+</div>
+
+@code {
+    private static readonly float[] Pulls = [0, 0.0001f, 0.0003f, 0.001f, 0.003f, 0.01f, 0.03f, 0.1f];
+
+    [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
+    [Parameter] public EventCallback<ExperimentSpec> OnChange { get; set; }
+
+    private static string Off(float v) => v == 0 ? "Off" : v.ToString("0.####", CultureInfo.InvariantCulture);
+
+    private Task Change(ExperimentSpec spec) => OnChange.InvokeAsync(spec);
+
+    private Task ChooseProblem(ChangeEventArgs e) =>
+        Enum.TryParse<ProblemKind>(e.Value?.ToString(), out var kind) ? Change(Spec.WithProblem(kind)) : Task.CompletedTask;
+
+    private Task Toggle(InputFeature feature) => Change(Spec with
+    {
+        Features = Spec.Features.Contains(feature)
+            ? Spec.Features.Count > 1 ? Spec.Features.Where(f => f != feature).ToArray() : Spec.Features // at least one
+            : [.. Spec.Features, feature]
+    });
+}

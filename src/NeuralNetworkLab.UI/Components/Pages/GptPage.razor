@@ -1,0 +1,284 @@
+@page "/gpt"
+@inherits LiveComponent
+@inject GptState Gpt
+@inject ThemeState Theme
+@inject IJSRuntime JS
+
+<div class="nl-page">
+    <LessonPanel />
+    <div>
+        <h1>Tiny GPT</h1>
+        <p class="nl-dim">The design behind ChatGPT, millions of times smaller. It learns to guess the next character of a text, then writes by guessing over and over. <Explain Id="chatgpt" /></p>
+    </div>
+
+    <div class="nl-toolbar">
+        <RunButtons Running="@(Session?.IsRunning ?? false)" Disabled="@(Session is null)" OnToggle="Toggle" OnReset="@(() => { Gpt.Reset(); Look(); })">
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(() => Session?.Step()))" Disabled="@(Session is null)" Title="Learn from one batch, then stop">Step</FluentButton>
+        </RunButtons>
+        <Field Label="Learning rate" Concept="learning-rate">
+            <Pick Options="@([0.0003f, 0.001f, 0.003f, 0.01f, 0.03f])" Value="Spec.LearningRate" Text="@(v => v.ToString("0.####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Gpt.Change(Spec with { LearningRate = v }))" />
+        </Field>
+        <Field Label="Batch size" Concept="batch-size">
+            <Pick Options="@([2, 4, 8, 16, 32])" Value="Spec.BatchSize" Title="Batch size" ValueChanged="@((int v) => Gpt.Change(Spec with { BatchSize = v }))" />
+        </Field>
+        <Field Label="Context length" Concept="context">
+            <Pick Options="@([8, 16, 32, 48, 64, 96])" Value="Spec.Shape.ContextLength" Title="Context length" ValueChanged="@((int v) => Shape(Spec.Shape with { ContextLength = v }))" />
+        </Field>
+        <Field Label="Embedding size" Concept="embedding">
+            <Pick Options="@([16, 32, 48, 64, 96])" Value="Spec.Shape.Width" Title="Embedding size" ValueChanged="@((int v) => Shape(Spec.Shape with { Width = v }))" />
+        </Field>
+        <Field Label="Heads" Concept="heads">
+            <Pick Options="@([1, 2, 4, 8])" Value="Spec.Shape.Heads" Title="Attention heads" ValueChanged="@((int v) => Shape(Spec.Shape with { Heads = v }))" />
+        </Field>
+        <Field Label="Blocks" Concept="blocks">
+            <Pick Options="@([1, 2, 3, 4])" Value="Spec.Shape.Blocks" Title="Transformer blocks" ValueChanged="@((int v) => Shape(Spec.Shape with { Blocks = v }))" />
+        </Field>
+    </div>
+
+    <div class="gp-columns">
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <Field Label="Text to learn from" Concept="token">
+                    <Pick Options="TextIds" Value="Gpt.TextId" Text="TextName" Title="Training text" ValueChanged="@((string v) => { Gpt.ChooseText(v); Look(); })" />
+                </Field>
+                @if (Gpt.TextId == GptState.OwnText)
+                {
+                    <textarea class="nl-input" rows="6" aria-label="Your own text" placeholder="Paste a few paragraphs here. A page or two with some repetition works best." value="@Gpt.PastedText" @onchange="@(e => { Gpt.Paste(e.Value?.ToString() ?? ""); Look(); })"></textarea>
+                    @if (!Gpt.HasEnoughText)
+                    {
+                        <span class="nl-dim">It needs at least @GptTrainingSession.MinimumText(Spec.Shape) characters. It stays on this computer.</span>
+                    }
+                }
+                else
+                {
+                    <pre class="gp-text">@Gpt.Text[..Math.Min(360, Gpt.Text.Length)]…</pre>
+                }
+                @if (Session is { } s)
+                {
+                    <span class="nl-dim">@Gpt.Text.Length.ToString("N0") characters, @s.Tokeniser.Count different ones.</span>
+                }
+            </div>
+
+            @if (Now is { } now)
+            {
+                <div class="nl-card nl-stack">
+                    <div class="nl-stats">
+                        <div class="nl-stat"><b>@now.Steps.ToString("N0")</b><span>Steps</span></div>
+                        <div class="nl-stat"><b>@Svg.Short(Math.Round(now.Loss, 2))</b><span>Loss (guessing blindly: @Svg.Short(Math.Round(Session!.StartingLoss, 2)))</span></div>
+                        <div class="nl-stat"><b>@now.Model.ParameterCount.ToString("N0")</b><span>parameters</span></div>
+                    </div>
+                    @if (now.Diverged)
+                    {
+                        <div class="nl-advice problem"><span class="mark">✗</span><div><b>Training blew up</b><div>Lower the learning rate and reset.</div></div></div>
+                    }
+                    <LossChart XName="Step" Height="140" Lines="@([new("Training", "s1", now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray())])" />
+                </div>
+                <div class="nl-card nl-stack">
+                    <span class="nl-card-title">What it writes as it learns</span>
+                    <div class="gp-samples">
+                        @foreach (var sample in now.Samples.Reverse())
+                        {
+                            <div><span class="nl-dim">Step @sample.Step.ToString("N0")</span><pre>@sample.Text</pre></div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <span class="nl-card-title">@(Gpt.IsChat ? "Chat to it" : "Start a sentence for it")</span>
+                <div class="gp-chat" @ref="_chatBox" aria-live="polite">
+                    @if (Gpt.Chat.Count == 0)
+                    {
+                        <span class="nl-dim">@(Gpt.IsChat ? "Try hello, tell me a joke, or what does a cat say? It only knows its training text, so other questions get odd answers." : "Type the start of something and it will carry on.")</span>
+                    }
+                    @foreach (var line in Gpt.Chat)
+                    {
+                        <div class="gp-line @(line.FromUser ? "you" : "bot")">@line.Text</div>
+                    }
+                </div>
+                <form class="nl-row gp-ask" @onsubmit="Send" @onsubmit:preventDefault>
+                    <input class="nl-input" placeholder="@(Gpt.IsChat ? "Say something" : "Once upon a time")" aria-label="Message" @bind="_message" @bind:event="oninput" />
+                    <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Accent" Disabled="@(_writing || Session is null)">Send</FluentButton>
+                </form>
+                <div class="gp-dials">
+                    <Field Label="Temperature" Concept="temperature" Value="@_temperature.ToString("0.0", CultureInfo.InvariantCulture)">
+                        <Slider Max="2" Step="0.1f" Value="_temperature" Title="Temperature" ValueChanged="@(v => { _temperature = v; Look(); })" />
+                    </Field>
+                    <Field Label="Top-k" Concept="top-k" Value="@(_topK == 0 ? "off" : _topK.ToString())">
+                        <Slider Max="20" Step="1" Value="_topK" Title="Top-k" ValueChanged="@(v => { _topK = (int)v; Look(); })" />
+                    </Field>
+                </div>
+            </div>
+
+            @if (Session is not null)
+            {
+                <div class="nl-card nl-stack">
+                    <span class="nl-card-title">Inside its head</span>
+                    <input class="nl-input" aria-label="Text to look at" value="@Probe" @oninput="@(e => { _probe = e.Value?.ToString() ?? ""; Look(); })" />
+                    @if (_tokens.Length == 0)
+                    {
+                        <span class="nl-dim">Type something using characters from the training text.</span>
+                    }
+                    else
+                    {
+                        <div class="gp-tokens" title="Each character and its number">
+                            @foreach (var token in _tokens)
+                            {
+                                <span><b>@Session.Tokeniser.Show(token)</b>@token</span>
+                            }
+                        </div>
+                        <div class="gp-inside">
+                            <div class="nl-stack">
+                                <div class="nl-row">
+                                    <span>What it looks back at</span><Explain Id="attention" />
+                                </div>
+                                <div class="nl-row">
+                                    @for (var b = 0; b < _attention.Count; b++)
+                                    {
+                                        for (var h = 0; h < _attention[b].Length; h++)
+                                        {
+                                            var (block, head) = (b, h);
+                                            <button type="button" class="nl-chip @((b, h) == _head ? "on" : "")" aria-pressed="@((b, h) == _head ? "true" : "false")" @onclick="@(() => _head = (block, head))" title="@($"Block {b + 1}, head {h + 1}")">@(b + 1).@(h + 1)</button>
+                                        }
+                                    }
+                                </div>
+                                <AttentionView Weights="_attention[Math.Min(_head.Block, _attention.Count - 1)][Math.Min(_head.Head, _attention[0].Length - 1)]" Labels="_tokens.Select(Session.Tokeniser.Show).ToArray()" />
+                            </div>
+                            <div class="nl-stack">
+                                <span>What it thinks comes next</span>
+                                <Bars Items="_next" />
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int MaxProbe = 20;
+    private static readonly string[] TextIds = [.. TrainingTexts.All.Select(t => t.Id), GptState.OwnText];
+
+    private readonly CancellationTokenSource _leaving = new();
+    private ElementReference _chatBox;
+    private string _message = string.Empty;
+    private string? _probe;
+    private float _temperature = 0.3f;
+    private int _topK;
+    private bool _writing;
+    private (int Block, int Head) _head;
+    private int[] _tokens = [];
+    private IReadOnlyList<float[][,]> _attention = [];
+    private (string, double)[] _next = [];
+
+    private GptSpec Spec => Gpt.Spec;
+    private GptTrainingSession? Session => Gpt.Session;
+    private GptSnapshot? Now => Session?.Current;
+    private string Probe => _probe ?? (Gpt.IsChat ? "a cat says" : Gpt.TextId == "rhymes" ? "Humpty Dumpty sat" : "Alice was");
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(200);
+    protected override object Watched => (Now, Session?.IsRunning, Theme.IsDark);
+
+    protected override Task PrepareAsync()
+    {
+        Look();
+        return Task.CompletedTask;
+    }
+
+    private static string TextName(string id) => TrainingTexts.All.FirstOrDefault(t => t.Id == id) is { } t ? $"{t.Name}: {t.Description}" : "Your own text";
+
+    // what is on screen has to match the model that is there now: another text has other characters
+    private void Shape(GptShape shape)
+    {
+        Gpt.Change(Spec with { Shape = shape });
+        Look();
+    }
+
+    private void Toggle()
+    {
+        if (Session!.IsRunning)
+        {
+            Session.Pause();
+        }
+        else
+        {
+            Session.Start();
+        }
+    }
+
+    /// <summary>Runs the probe text through the model, keeping what it attended to and what it expects next.</summary>
+    private void Look()
+    {
+        if (Session is not { } session)
+        {
+            _tokens = [];
+            return;
+        }
+
+        var limit = Math.Min(MaxProbe, Spec.Shape.ContextLength);
+        var tokens = session.Tokeniser.Encode(Probe);
+        _tokens = tokens[Math.Max(0, tokens.Length - limit)..];
+        if (_tokens.Length == 0)
+        {
+            return;
+        }
+
+        var pass = session.Current.Model.Forward(_tokens);
+        _attention = pass.Attention;
+        _next = Sampler.Probabilities(pass.Scores.Row(_tokens.Length - 1).ToArray(), _temperature, _topK)
+            .Select((p, i) => (session.Tokeniser.Show(i), (double)p)).OrderByDescending(p => p.Item2).Take(8).ToArray();
+    }
+
+    private async Task Send()
+    {
+        if (Session is not { } session || _writing || string.IsNullOrWhiteSpace(_message))
+        {
+            return;
+        }
+
+        var (message, chat, isChat) = (_message.Trim(), Gpt.Chat, Gpt.IsChat);
+        _message = string.Empty;
+        chat.Add(new ChatLine(true, message));
+        // the model only ever continues text: a chat is text laid out as one, stopping at the end of the bot's line
+        var prompt = session.Tokeniser.Encode(isChat ? $"{TrainingTexts.ChatUser}{message}\n{TrainingTexts.ChatBot}" : message);
+        if (prompt.Length == 0)
+        {
+            chat.Add(new ChatLine(false, "(None of those characters are in its training text, so it can't read them.)"));
+            return;
+        }
+
+        int? stop = isChat ? session.Tokeniser.Encode("\n")[0] : null;
+        _writing = true;
+        chat.Add(new ChatLine(false, "…"));
+        var written = new List<int>();
+        try
+        {
+            using var writer = Sampler.Generate(session.Current.Model, prompt, isChat ? 100 : 160, _temperature, _topK, Random.Shared, stop).GetEnumerator();
+            while (await Task.Run(writer.MoveNext) && !_leaving.IsCancellationRequested && chat.Count > 0)
+            {
+                written.Add(writer.Current);
+                chat[^1] = new ChatLine(false, (isChat ? "" : message) + session.Tokeniser.Decode(written));
+                StateHasChanged();
+                await JS.InvokeVoidAsync("NeuralNetworkLab.scrollToEnd", _chatBox);
+            }
+
+            if (written.Count == 0 && chat.Count > 0)
+            {
+                chat[^1] = new ChatLine(false, "(It chose to say nothing. Train it a little longer.)");
+            }
+        }
+        finally
+        {
+            _writing = false;
+        }
+    }
+
+    public override void Dispose()
+    {
+        _leaving.Cancel();
+        base.Dispose();
+    }
+}

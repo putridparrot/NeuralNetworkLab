@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neural Network Lab</title>
+    <base href="/" />
+    <script>
+        // the theme picked in the app, for the splash before the app loads; without one the splash follows the OS
+        try {
+            var theme = localStorage.getItem("nl-theme");
+            if (theme === "dark" || theme === "light") {
+                document.documentElement.className = "nl-theme-" + theme;
+            }
+        } catch (e) { /* storage refused: the OS's setting */ }
+
+        // a per-launch suffix, so the web view can't keep serving a stale copy after an update
+        (function () {
+            var v = "?v=" + Date.now();
+            document.write('<link rel="stylesheet" href="_content/NeuralNetworkLab.UI/css/app.css' + v + '" />');
+            document.write('<link rel="stylesheet" href="NeuralNetworkLab.styles.css' + v + '" />');
+            document.write('<script src="_content/NeuralNetworkLab.UI/lab.js' + v + '"><\/script>');
+        })();
+    </script>
+    <script src="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.lib.module.js" type="module" async></script>
+    <style>
+        .nl-splash {
+            position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            background: #fafafa; color: #242424; font: 600 22px "Segoe UI", system-ui, sans-serif; transition: opacity 250ms ease-out;
+        }
+        .nl-splash.out { opacity: 0; pointer-events: none; }
+        @media (prefers-color-scheme: dark) { .nl-splash { background: #1f1f1f; color: #f0f0f0; } }
+        .nl-theme-dark .nl-splash { background: #1f1f1f; color: #f0f0f0; }
+        .nl-theme-light .nl-splash { background: #fafafa; color: #242424; }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+
+    <!-- over the app while it loads; MainLayout takes it away, and the timeout does if Blazor never gets that far -->
+    <div id="nl-splash" class="nl-splash" role="status" aria-label="Loading Neural Network Lab">
+        <img src="_content/NeuralNetworkLab.UI/img/logo.svg" alt="" width="112" height="112" />
+        Neural Network Lab
+    </div>
+    <script>setTimeout(function () { window.NeuralNetworkLab && window.NeuralNetworkLab.hideSplash(); }, 20000);</script>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webview.js"></script>
+</body>
+
+</html>

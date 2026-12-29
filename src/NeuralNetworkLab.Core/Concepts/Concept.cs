@@ -1,0 +1,102 @@
+namespace NeuralNetworkLab.Concepts;
+
+/// <summary>An idea explained: shown beside the options it's about, and on the Concepts page.</summary>
+/// <param name="Id">What the UI refers to it by.</param>
+/// <param name="Summary">A sentence or two, enough on its own.</param>
+/// <param name="Detail">What changes when you change it, and what to try.</param>
+/// <param name="Formula">The maths, where it helps.</param>
+public sealed record Concept(string Id, string Section, string Title, string Summary, string Detail, string? Formula = null);
+
+public static class ConceptLibrary
+{
+    private const string Network = "The network";
+    private const string Learning = "Learning";
+    private const string Trouble = "When it goes wrong";
+    private const string Data = "Data";
+    private const string Language = "Language models";
+
+    public static readonly IReadOnlyList<Concept> All =
+    [
+        new("neuron", Network, "Neuron", "A neuron multiplies each input by a weight, adds them up with a bias, and passes the total through an activation function.",
+            "On its own it can only split things with one straight line. Everything clever comes from combining many of them.", "z = w₁x₁ + w₂x₂ + … + b,   a = f(z)"),
+        new("weight", Network, "Weight", "How much an input matters to a neuron. Positive pushes the neuron up, negative pushes it down, and near zero ignores the input.",
+            "In the diagram blue lines are positive and orange are negative; thicker means larger. Click a neuron to change its weights by hand."),
+        new("bias", Network, "Bias", "A number added to the weighted sum whatever the inputs are. It moves the point where the neuron switches on.",
+            "Without it, every neuron's dividing line would have to pass through the origin."),
+        new("inputs", Network, "Inputs", "What the network is given. The basic ones are the point's coordinates; the others are the same coordinates already bent.",
+            "The right input can replace a whole hidden layer. Try the circle with only x₁² and x₂² and no hidden layers. Choosing them by hand is called feature engineering."),
+        new("outputs", Network, "Outputs", "The last layer: the network's answer. Two classes need one output (how likely is it blue?); more classes get one output each.",
+            "Choose Softmax to give two classes an output each, and watch the outputs always add up to 1."),
+        new("hidden-layer", Network, "Hidden layers", "Layers between the inputs and the output. Each combines what the layer before found into something more complex.",
+            "In the diagram, first-layer neurons show simple edges, and later ones show shapes built from them. More layers can express more, but are harder to train."),
+        new("neurons", Network, "Neurons per layer", "How many different things a layer can look for at once.",
+            "Too few and the network can't fit the pattern. Too many and it can memorise the examples instead of learning from them, and it's slower."),
+        new("activation", Network, "Activation function", "What a neuron does with its sum. It adds the bend that lets layers build curves; with Linear everywhere, any number of layers equals one.",
+            "ReLU is quick and gives straight-edged shapes. Tanh and Sigmoid give smooth ones but flatten out for large sums, which slows learning. Leaky ReLU, ELU and GELU are ReLU with its flat side softened."),
+        new("softmax", Network, "Softmax", "Turns a layer of scores into probabilities that add up to 1. Used on the output when exactly one answer is right.",
+            "Raising one score lowers every other probability.", "aᵢ = e^zᵢ / Σ e^zⱼ"),
+        new("initialisation", Network, "Starting weights", "Weights start random so that neurons begin different. If they start equal, they stay equal.",
+            "Xavier and He choose the size to suit the layer, so signals neither fade nor explode. Xavier suits Tanh and Sigmoid; He suits ReLU. Try All zeros to see why random matters."),
+        new("seed", Network, "Seed", "Picks which random numbers are used. The same seed always gives the same run.",
+            "Change it to see how much was luck. If a network only works with some seeds, it's probably too small."),
+
+        new("training", Learning, "Training", "Guess, measure the error, work out each weight's part in it, nudge the weights, and repeat.",
+            "Everything the network knows ends up in its weights. Use Step through to follow one round with real numbers."),
+        new("loss", Learning, "Loss", "One number for how wrong the network is. Training only ever tries to make it smaller.",
+            "Mean squared error suits predicting amounts. Cross-entropy suits choosing a class, because it punishes being confidently wrong far more."),
+        new("backpropagation", Learning, "Backpropagation", "Works out how the loss changes with every weight, by passing blame from the output back through the layers.",
+            "Each neuron's blame is the next layer's blame, carried back along the weights, times its own slope. A flat slope stops it.", "δ = f'(z) · Σ w δ(next),   gradient of w = δ · input"),
+        new("gradient", Learning, "Gradient", "How the loss changes as one weight goes up. Its sign says which way is worse; its size says how steeply.",
+            "Moving every weight a little against its gradient makes the loss go down. That's gradient descent."),
+        new("learning-rate", Learning, "Learning rate", "How big a step to take each time. The setting that matters most.",
+            "Too small and learning crawls. Too big and it overshoots, jumps about or blows up. It can change while training: try raising it slowly until the loss gets rough.", "w ← w − rate × gradient"),
+        new("batch-size", Learning, "Batch size", "How many examples to average over before each nudge.",
+            "Small batches give many quick, noisy steps; the noise can even help. Large ones give fewer, smoother steps."),
+        new("epoch", Learning, "Epoch", "One pass through all the training examples.", "With 160 examples and a batch size of 16, an epoch is 10 steps."),
+        new("optimiser", Learning, "Optimiser", "The rule for turning gradients into steps.",
+            "SGD steps straight downhill. Momentum builds up speed. RMSProp gives every weight its own step size. Adam does both and is the usual choice. SGD normally needs a larger learning rate than Adam."),
+        new("regularisation", Learning, "L1 and L2", "A pull on every weight towards zero, so the network only keeps weights that earn their place.",
+            "L2 keeps all weights small and the shapes smooth. L1 pushes unimportant weights to nearly zero: watch lines disappear from the diagram. Too much and it can't learn at all."),
+        new("dropout", Learning, "Dropout", "Switches off random neurons at each training step, so the network can't rely on any one of them.",
+            "It helps big networks that overfit. Small networks need all their neurons, so expect it to hurt here unless layers are wide."),
+
+        new("problem", Data, "Problem", "What the network has to learn. Points to sort, a curve to follow, or a table of answers.",
+            "Start with the circle. Spirals are the hardest: they need a bigger network and patience."),
+        new("classes", Data, "Classes", "How many groups there are to tell apart.", "Each class gets its own output when there are more than two."),
+        new("noise", Data, "Noise", "Random error added to the examples, as real measurements have.",
+            "With a lot of noise a perfect score on the training points means the network has learnt the noise too."),
+        new("samples", Data, "Number of points", "How many examples there are, before some are held back for testing.",
+            "More examples are the best cure for overfitting."),
+        new("test-set", Data, "Test set", "Examples kept back and never trained on, to see whether the network learnt the pattern or just the examples.",
+            "Trust the test loss rather than the training loss."),
+
+        new("overfitting", Trouble, "Overfitting", "The network has memorised its examples, so it does well on them and worse on new ones.",
+            "The sign is the test loss rising while the training loss falls. Use more examples, a smaller network, L2 or dropout, or stop earlier."),
+        new("vanishing-gradients", Trouble, "Vanishing gradients", "Blame shrinks at each layer on its way back, so the first layers of a deep network hardly learn.",
+            "Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole."),
+        new("dead-relu", Trouble, "Dead neurons", "A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.",
+            "A big step usually causes it. Leaky ReLU avoids it by keeping a small slope on the negative side."),
+
+        new("token", Language, "Token", "A piece of text as a number. Here each character is a token; large models use pieces of words.",
+            "The model never sees letters, only which entry in its list each one is."),
+        new("embedding", Language, "Embedding", "The list of numbers that stands for a token inside the model. It's learnt, so tokens used in similar ways end up with similar numbers.",
+            "A larger size can hold more about each token but is slower. A second embedding says where in the text the token is."),
+        new("context", Language, "Context length", "How many tokens the model can look back over. It forgets anything earlier.",
+            "Short contexts train faster but lose the thread of a sentence."),
+        new("attention", Language, "Attention", "How a token gathers information from earlier ones. Each one asks a question, and takes most from the tokens that answer it best.",
+            "In the picture, each row is a character and the bright squares are what it looked at. It can't look ahead, so half the picture is empty.", "softmax(QKᵀ / √width) V"),
+        new("heads", Language, "Attention heads", "Several attentions side by side, each free to look for something different.",
+            "One head often looks at the character just before, while another looks for the start of the word."),
+        new("blocks", Language, "Blocks", "A block is attention followed by a small network. Stacking them lets later blocks work on what earlier ones found.",
+            "GPT-3 had 96 blocks. This has one to four."),
+        new("temperature", Language, "Temperature", "How adventurous to be when choosing the next token.",
+            "Near 0 it always takes its favourite. Around 0.8 is lively. Above 1.5 it falls apart."),
+        new("top-k", Language, "Top-k", "Only choose from this many of the likeliest tokens.", "It stops the occasional wild choice. 0 turns it off."),
+        new("chatgpt", Language, "How this relates to ChatGPT", "ChatGPT's models are this same design: guess the next token, add it, repeat. They have millions of times more parameters, and far more text.",
+            "They are also trained further on examples of good answers and on people's feedback. This one only copies the style of a page of text, so expect it to repeat it or talk nonsense.")
+    ];
+
+    private static readonly Dictionary<string, Concept> ById = All.ToDictionary(c => c.Id);
+
+    public static Concept Get(string id) => ById[id];
+}

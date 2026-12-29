@@ -1,0 +1,25 @@
+@* How much each character (row) took from each earlier one (column): stronger blue is more. *@
+<svg class="av" viewBox="0 0 @(Side) @(Side)" role="img" aria-label="Attention: a row for each character, showing which earlier ones it looked at" @onmouseleave="@(() => _over = null)">
+    @for (var i = 0; i < Labels.Count; i++)
+    {
+        <SvgText X="@(Edge - 5)" Y="@(Edge + (i + 0.5) * Cell + 4)" Anchor="end" Text="@Labels[i]" />
+        <SvgText X="@(Edge + (i + 0.5) * Cell)" Y="@(Edge - 6)" Anchor="middle" Text="@Labels[i]" />
+        @for (var j = 0; j <= i; j++)
+        {
+            var at = (i, j);
+            <rect x="@Svg.N(Edge + j * Cell + 0.5)" y="@Svg.N(Edge + i * Cell + 0.5)" width="@Svg.N(Cell - 1)" height="@Svg.N(Cell - 1)" rx="1.5"
+                  fill-opacity="@Svg.N(0.05 + 0.95 * Weights[i, j])" @onmouseenter="@(() => _over = at)" />
+        }
+    }
+</svg>
+<span class="nl-dim">@(_over is { } o && o.Row < Labels.Count ? $"“{Labels[o.Row]}” takes {Weights[o.Row, o.Column]:P0} from “{Labels[o.Column]}”" : "Point at a square to read it.")</span>
+
+@code {
+    private const double Side = 300, Edge = 20;
+    private (int Row, int Column)? _over;
+
+    [Parameter, EditorRequired] public float[,] Weights { get; set; } = new float[0, 0];
+    [Parameter, EditorRequired] public IReadOnlyList<string> Labels { get; set; } = [];
+
+    private double Cell => (Side - Edge) / Math.Max(Labels.Count, 6);
+}

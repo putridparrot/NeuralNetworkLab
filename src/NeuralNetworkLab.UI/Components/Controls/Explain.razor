@@ -1,0 +1,26 @@
+@* A "?" beside an option: what it is and what changing it does. *@
+<button type="button" class="nl-explain" title="@($"What is this? ({Concept.Title})")" aria-label="@($"About {Concept.Title}")" @onclick="Open" @onclick:preventDefault>?</button>
+@if (_at is { } at)
+{
+    <div class="nl-explain-away" @onclick="@(() => _at = null)"></div>
+    <div class="nl-explain-card" role="dialog" aria-label="@Concept.Title"
+         style="left: min(@(Svg.N(at.X))px, calc(100vw - 356px)); top: min(@(Svg.N(at.Y + 12))px, calc(100vh - 290px))">
+        <div class="nl-explain-title">@Concept.Title</div>
+        <p>@Concept.Summary</p>
+        <p class="nl-dim">@Concept.Detail</p>
+        @if (Concept.Formula is not null)
+        {
+            <code>@Concept.Formula</code>
+        }
+        <a href="/concepts#@Concept.Id">All concepts</a>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+
+    private (double X, double Y)? _at;
+    private Concept Concept => ConceptLibrary.Get(Id);
+
+    private void Open(MouseEventArgs e) => _at = _at is null ? (e.ClientX, e.ClientY) : null;
+}

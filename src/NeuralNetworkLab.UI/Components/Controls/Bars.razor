@@ -1,0 +1,13 @@
+@* A bar per choice, for probabilities. *@
+<div class="bars">
+    @foreach (var (name, share) in Items)
+    {
+        <span class="bars-name">@name</span>
+        <div class="bars-track" title="@($"{name}: {share:P1}")"><div style="width: @Svg.Percent(share)"></div></div>
+        <span class="bars-value">@share.ToString("P0")</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<(string Name, double Share)> Items { get; set; } = [];
+}

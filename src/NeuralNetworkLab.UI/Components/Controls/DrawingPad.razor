@@ -1,0 +1,43 @@
+@inject IJSRuntime JS
+@* Somewhere to draw with a mouse, pen or finger. Points are shares of the pad, from the top left. *@
+<svg @ref="_pad" class="dp" width="@Size" height="@Size" viewBox="0 0 @Size @Size" role="img" aria-label="Draw a digit here"
+     @onpointerdown="Down" @onpointermove="Move" @onpointerup="Up" @onpointercancel="Up">
+    @foreach (var stroke in Strokes)
+    {
+        <polyline points="@string.Join(' ', stroke.Select(p => $"{Svg.N(p.X * Size)},{Svg.N(p.Y * Size)}"))" />
+    }
+</svg>
+
+@code {
+    private const int Size = 224;
+    private ElementReference _pad;
+    private bool _drawing;
+
+    [Parameter, EditorRequired] public List<List<(float X, float Y)>> Strokes { get; set; } = [];
+    [Parameter] public EventCallback OnDrawn { get; set; }
+
+    private async Task Down(PointerEventArgs e)
+    {
+        _drawing = true;
+        var at = At(e);
+        Strokes.Add([at, at]); // twice, so a dot shows
+        await JS.InvokeVoidAsync("NeuralNetworkLab.capturePointer", _pad, e.PointerId);
+        await OnDrawn.InvokeAsync();
+    }
+
+    private Task Move(PointerEventArgs e)
+    {
+        if (!_drawing || Strokes.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        Strokes[^1].Add(At(e));
+        return OnDrawn.InvokeAsync();
+    }
+
+    private void Up() => _drawing = false;
+
+    private static (float, float) At(PointerEventArgs e) =>
+        (Math.Clamp((float)e.OffsetX / Size, 0, 1), Math.Clamp((float)e.OffsetY / Size, 0, 1));
+}

@@ -1,0 +1,16 @@
+.gp-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .gp-columns { grid-template-columns: 1fr; } }
+pre { margin: 0; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gp-text { max-height: 110px; overflow: auto; padding: 8px 10px; border-radius: 4px; background: var(--neutral-fill-layer-rest); font-size: 12px; }
+.gp-samples { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.gp-samples span { font-size: 11px; }
+.gp-chat { height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 6px; background: var(--neutral-fill-layer-rest); }
+.gp-line { max-width: 85%; padding: 5px 11px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gp-line.you { align-self: flex-end; background: var(--accent-fill-rest); color: var(--foreground-on-accent-rest, #fff); }
+.gp-line.bot { align-self: flex-start; background: var(--nl-card); border: 1px solid var(--neutral-stroke-divider-rest); }
+.gp-ask { flex-wrap: nowrap; }
+.gp-dials { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.gp-tokens { display: flex; flex-wrap: wrap; gap: 3px; }
+.gp-tokens span { display: flex; flex-direction: column; align-items: center; min-width: 20px; padding: 1px 3px; font-size: 10px; color: var(--nl-dim-text); border: 1px solid var(--neutral-stroke-divider-rest); border-radius: 3px; }
+.gp-tokens b { font-size: 13px; color: var(--neutral-foreground-rest); }
+.gp-inside { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; }

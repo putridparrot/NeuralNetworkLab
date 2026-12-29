@@ -1,0 +1,50 @@
+@* The network's curve through the examples. *@
+<div class="cv">
+    <svg viewBox="0 0 @W @H" role="img" aria-label="The network's curve through the examples">
+        <line x1="@X(0)" x2="@X(0)" y1="0" y2="@H" class="cv-axis" />
+        <line x1="0" x2="@W" y1="@Y(0)" y2="@Y(0)" class="cv-axis" />
+        @foreach (var sample in Data.Train)
+        {
+            <circle cx="@X(sample.Position.X)" cy="@Y(sample.Position.Y)" r="3.2" class="cv-point" />
+        }
+        @if (_showTest)
+        {
+            @foreach (var sample in Data.Test)
+            {
+                <circle cx="@X(sample.Position.X)" cy="@Y(sample.Position.Y)" r="3.2" class="cv-point test" />
+            }
+        }
+        @if (_showTrue)
+        {
+            <path d="@TruePath" class="cv-true" />
+        }
+        <path d="@PathOf(Curve)" class="cv-curve" />
+    </svg>
+</div>
+<div class="nl-row nl-dim">
+    <span><span class="cv-key"></span>the network</span>
+    <label class="nl-check"><input type="checkbox" @bind="_showTrue" />True curve (dashed)</label>
+    @if (Data.Test.Count > 0)
+    {
+        <label class="nl-check"><input type="checkbox" @bind="_showTest" />Test points (hollow)</label>
+    }
+</div>
+
+@code {
+    private const int W = 320, H = 260;
+    private const float Reach = 1.4f; // y runs from -1.4 to 1.4
+    private bool _showTrue;
+    private bool _showTest;
+
+    [Parameter, EditorRequired] public Dataset Data { get; set; } = default!;
+    [Parameter, EditorRequired] public ProblemKind Problem { get; set; }
+    [Parameter] public IReadOnlyList<(float X, float Y)> Curve { get; set; } = [];
+
+    private static string X(float x) => Svg.N((x + 1.05) / 2.1 * W);
+    private static string Y(float y) => Svg.N((1 - (Math.Clamp(y, -3, 3) + Reach) / (2 * Reach)) * H);
+
+    private string TruePath => PathOf(Enumerable.Range(0, 201).Select(i => i / 100f - 1).Select(x => (x, DatasetBuilder.CurveValue(Problem, x))));
+
+    private static string PathOf(IEnumerable<(float X, float Y)> points) =>
+        string.Concat(points.Where(p => float.IsFinite(p.Y)).Select((p, i) => $"{(i == 0 ? 'M' : 'L')}{X(p.X)} {Y(p.Y)}"));
+}

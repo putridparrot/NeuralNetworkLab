@@ -1,0 +1,16 @@
+<input type="range" class="nl-slider" min="@Text(Min)" max="@Text(Max)" step="@Text(Step)" value="@Text(Value)" title="@Title" aria-label="@Title"
+       @oninput="Moved" />
+
+@code {
+    [Parameter, EditorRequired] public float Value { get; set; }
+    [Parameter] public EventCallback<float> ValueChanged { get; set; }
+    [Parameter] public float Min { get; set; }
+    [Parameter] public float Max { get; set; } = 1;
+    [Parameter] public float Step { get; set; } = 0.01f;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    private static string Text(float value) => value.ToString("0.#####", CultureInfo.InvariantCulture);
+
+    private Task Moved(ChangeEventArgs e) =>
+        float.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out var value) ? ValueChanged.InvokeAsync(value) : Task.CompletedTask;
+}

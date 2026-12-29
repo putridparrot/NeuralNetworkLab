@@ -1,0 +1,188 @@
+@*
+    The network as a picture: a column per layer, a square per neuron showing what it responds to, and a line per weight
+    (blue positive, orange negative, thicker is larger). Lines are drawn together by colour and thickness, a dozen paths
+    instead of hundreds, so the picture keeps up with training.
+*@
+<div class="nd-scroll">
+    <div class="nd" style="max-width: @(TotalWidth)px; min-width: @(Columns * 92)px">
+        <div class="nd-heads">
+            <div class="nd-head">
+                <div class="nd-name">Inputs <Explain Id="inputs" /></div>
+                <div class="nl-dim">@Session.Data.InputNames.Count</div>
+            </div>
+            @for (var i = 0; i < Spec.HiddenLayers.Count; i++)
+            {
+                var index = i;
+                var layer = Spec.HiddenLayers[i];
+                <div class="nd-head">
+                    <div class="nd-name">Hidden @(i + 1)
+                        <button type="button" class="nl-x" title="Remove this layer" aria-label="@($"Remove hidden layer {i + 1}")" @onclick="@(() => RemoveLayer(index))">×</button></div>
+                    <div class="nd-count">
+                        <button type="button" class="nl-mini" title="One neuron fewer" aria-label="@($"Remove a neuron from hidden layer {i + 1}")" disabled="@(layer.Neurons <= 1)" @onclick="@(() => SetLayer(index, layer with { Neurons = layer.Neurons - 1 }))">−</button>
+                        <span title="Neurons in this layer">@layer.Neurons</span>
+                        <button type="button" class="nl-mini" title="One neuron more" aria-label="@($"Add a neuron to hidden layer {i + 1}")" disabled="@(layer.Neurons >= ExperimentSpec.MaxNeurons)" @onclick="@(() => SetLayer(index, layer with { Neurons = layer.Neurons + 1 }))">+</button>
+                    </div>
+                    <Pick Options="Activation.Hidden" Value="layer.Activation" Text="Activation.Name" Title="@($"Activation function of hidden layer {i + 1}")"
+                          ValueChanged="@((ActivationKind a) => SetLayer(index, layer with { Activation = a }))" />
+                </div>
+            }
+            <div class="nd-head">
+                <div class="nd-name">Output <Explain Id="outputs" /></div>
+                <div class="nl-dim">@Session.Data.OutputNames.Count</div>
+                <Pick Options="Spec.AvailableOutputs" Value="Spec.OutputActivation" Text="Activation.Name" Title="Activation function of the output layer"
+                      ValueChanged="@((ActivationKind a) => OnChange.InvokeAsync(Spec with { OutputActivation = a }))" />
+            </div>
+        </div>
+
+        <svg viewBox="0 0 @TotalWidth @TotalHeight" role="group" aria-label="@($"Network with {Spec.HiddenLayers.Count} hidden layers")">
+            @foreach (var edge in Edges())
+            {
+                <path @key="edge.Key" d="@edge.Path" class="nd-edge @(edge.Positive ? "pos" : "neg")" stroke-width="@Svg.N(edge.Width)" opacity="@Svg.N(edge.Opacity)" />
+            }
+            @if (Snapshot.Network.Layers.Sum(l => l.Weights.Count) <= 200)
+            {
+                @* wide invisible lines to click on *@
+                @for (var l = 0; l < Snapshot.Network.Layers.Count; l++)
+                {
+                    var layer = Snapshot.Network.Layers[l];
+                    for (var n = 0; n < layer.NeuronCount; n++)
+                    {
+                        for (var i = 0; i < layer.InputCount; i++)
+                        {
+                            var pick = new NeuronPick(l, n, i);
+                            <line x1="@Svg.N(X(l) + Size / 2)" y1="@Svg.N(Y(l, i))" x2="@Svg.N(X(l + 1) - Size / 2)" y2="@Svg.N(Y(l + 1, n))" class="nd-edge-hit" @onclick="@(() => OnPick.InvokeAsync(pick))" />
+                        }
+                    }
+                }
+            }
+            @if (Picked is { } p && p.Layer < Snapshot.Network.Layers.Count && p.Neuron < Snapshot.Network.Layers[p.Layer].NeuronCount)
+            {
+                <rect x="@Svg.N(X(p.Layer + 1) - Size / 2 - 4)" y="@Svg.N(Y(p.Layer + 1, p.Neuron) - Size / 2 - 4)" width="@Svg.N(Size + 8)" height="@Svg.N(Size + 8)" rx="8" class="nd-picked" />
+            }
+            @for (var c = 0; c <= Snapshot.Network.Layers.Count; c++)
+            {
+                for (var n = 0; n < CountIn(c); n++)
+                {
+                    var pick = new NeuronPick(c - 1, n);
+                    var picture = Picture(c, n);
+                    var name = NameOf(c, n);
+                    <g class="@(c > 0 ? "nd-neuron" : "nd-input")" @onclick="@(() => pick.Layer < 0 ? Task.CompletedTask : OnPick.InvokeAsync(pick))">
+                        @if (picture is not null)
+                        {
+                            <image href="@picture" x="@Svg.N(X(c) - Size / 2)" y="@Svg.N(Y(c, n) - Size / 2)" width="@Svg.N(Size)" height="@Svg.N(Size)" preserveAspectRatio="none" />
+                        }
+                        <rect x="@Svg.N(X(c) - Size / 2)" y="@Svg.N(Y(c, n) - Size / 2)" width="@Svg.N(Size)" height="@Svg.N(Size)" rx="4" class="nd-box @(picture is null ? "plain" : "")">
+                            <title>@(c == 0 ? name : $"{name}: click to see and change its weights")</title>
+                        </rect>
+                        @if (c == 0)
+                        {
+                            <SvgText X="@(X(c) - Size / 2 - 6)" Y="@(Y(c, n) + 4)" Anchor="end" Text="@name" />
+                        }
+                        else if (c == Snapshot.Network.Layers.Count)
+                        {
+                            <SvgText X="@(X(c) + Size / 2 + 6)" Y="@(Y(c, n) + 4)" Text="@name" />
+                        }
+                    </g>
+                }
+            }
+        </svg>
+
+        @* how hard each layer is being pushed to learn: vanishing gradients show here *@
+        <div class="nd-heads nd-gradients">
+            <div class="nd-head"><div class="nl-dim">Gradient size <Explain Id="gradient" /></div></div>
+            @foreach (var health in Snapshot.Layers)
+            {
+                <div class="nd-head">
+                    <div class="nd-bar" title="Average gradient size in the last batch, on a scale where each step is ten times larger"><div style="width: @Svg.Percent(GradientBar(health.GradientSize))"></div></div>
+                    <div class="nl-dim">@Svg.Short(health.GradientSize)</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+<div class="nl-row">
+    <FluentButton Appearance="Appearance.Outline" OnClick="AddLayer" Disabled="@(Spec.HiddenLayers.Count >= ExperimentSpec.MaxHiddenLayers)">+ Hidden layer</FluentButton>
+    <Explain Id="hidden-layer" />
+    <span class="nl-dim">@(Snapshot.Network.ParameterCount) weights and biases. <span class="nd-key pos"></span>positive <span class="nd-key neg"></span>negative weight. Click a neuron or line to change it.</span>
+</div>
+
+@code {
+    private const int Buckets = 5;
+
+    [Parameter, EditorRequired] public TrainingSession Session { get; set; } = default!;
+    [Parameter, EditorRequired] public TrainingSnapshot Snapshot { get; set; } = default!;
+    [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
+    [Parameter] public NetworkPictures Pictures { get; set; } = NetworkPictures.None;
+    [Parameter] public NeuronPick? Picked { get; set; }
+    [Parameter] public EventCallback<NeuronPick> OnPick { get; set; }
+    [Parameter] public EventCallback<ExperimentSpec> OnChange { get; set; }
+
+    private int Columns => Snapshot.Network.Layers.Count + 1;
+    private int Column => Math.Clamp(700 / Columns, 116, 200);
+    private int TotalWidth => Column * Columns;
+    private int Tallest => Enumerable.Range(0, Columns).Max(CountIn);
+    private double Row => Math.Clamp(420.0 / Tallest, 26, 54);
+    private double Size => Math.Min(38, Row - 6);
+    private int TotalHeight => (int)Math.Ceiling(Row * Math.Max(Tallest, 3));
+
+    private int CountIn(int column) => column == 0 ? Snapshot.Network.InputCount : Snapshot.Network.Layers[column - 1].NeuronCount;
+    private double X(int column) => Column * (column + 0.5);
+    private double Y(int column, int n) => TotalHeight / 2.0 + (n - (CountIn(column) - 1) / 2.0) * Row;
+
+    private string NameOf(int column, int n) => column == 0 ? Session.Data.InputNames[n]
+        : column == Columns - 1 ? Session.Data.OutputNames[n] : $"Hidden layer {column}, neuron {n + 1}";
+
+    // the pictures come a moment after the network, so they may still be of one with a different shape
+    private string? Picture(int column, int n) => column == 0
+        ? Pictures.Inputs.ElementAtOrDefault(n)
+        : Pictures.Neurons.Length == Columns - 1 ? Pictures.Neurons[column - 1].ElementAtOrDefault(n) : null;
+
+    private static double GradientBar(double size) => size <= 0 || !double.IsFinite(size) ? 0 : Math.Clamp((Math.Log10(size) + 7) / 7, 0, 1);
+
+    private readonly record struct Edge(int Key, string Path, bool Positive, double Width, double Opacity);
+
+    private IEnumerable<Edge> Edges()
+    {
+        var paths = new System.Text.StringBuilder?[2 * Buckets];
+        for (var l = 0; l < Snapshot.Network.Layers.Count; l++)
+        {
+            var layer = Snapshot.Network.Layers[l];
+            // thickness is relative to the layer's largest weight, unless they're all tiny
+            var largest = Math.Max(1, layer.Weights.Values.Max(MathF.Abs));
+            for (var n = 0; n < layer.NeuronCount; n++)
+            {
+                for (var i = 0; i < layer.InputCount; i++)
+                {
+                    var weight = layer.Weights[n, i];
+                    var share = Math.Abs(weight) / largest;
+                    if (!(share > 0.004)) // also skips NaN
+                    {
+                        continue;
+                    }
+
+                    var bucket = Math.Min(Buckets - 1, (int)(share * Buckets)) + (weight > 0 ? 0 : Buckets);
+                    (paths[bucket] ??= new()).Append('M').Append(Svg.N(X(l) + Size / 2)).Append(' ').Append(Svg.N(Y(l, i)))
+                        .Append('L').Append(Svg.N(X(l + 1) - Size / 2)).Append(' ').Append(Svg.N(Y(l + 1, n)));
+                }
+            }
+        }
+
+        for (var k = 0; k < paths.Length; k++)
+        {
+            if (paths[k] is { } path)
+            {
+                var strength = (k % Buckets + 0.5) / Buckets;
+                yield return new Edge(k, path.ToString(), k < Buckets, 0.6 + 4.4 * strength, 0.35 + 0.6 * strength);
+            }
+        }
+    }
+
+    private Task SetLayer(int index, LayerSpec layer) =>
+        OnChange.InvokeAsync(Spec with { HiddenLayers = Spec.HiddenLayers.Select((l, i) => i == index ? layer : l).ToArray() });
+
+    private Task RemoveLayer(int index) =>
+        OnChange.InvokeAsync(Spec with { HiddenLayers = Spec.HiddenLayers.Where((_, i) => i != index).ToArray() });
+
+    private Task AddLayer() =>
+        OnChange.InvokeAsync(Spec with { HiddenLayers = [.. Spec.HiddenLayers, Spec.HiddenLayers.LastOrDefault() ?? new LayerSpec(4, ActivationKind.Tanh)] });
+}

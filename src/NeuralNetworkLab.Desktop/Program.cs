@@ -1,0 +1,57 @@
+using Microsoft.Extensions.DependencyInjection;
+using NeuralNetworkLab.Components;
+using NeuralNetworkLab.Services;
+using Photino.Blazor;
+
+namespace NeuralNetworkLab.Desktop;
+
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        // serves _content/* from the static web assets manifest when running from a build output
+        var builder = PhotinoBlazorAppBuilder.CreateDefault(StaticWebAssetsFileProvider.Create(WebRoot()), args);
+        builder.Services.AddNeuralNetworkLabUI(AppIdentity.DataFolder);
+        builder.RootComponents.Add<Routes>("#app");
+
+        var app = builder.Build();
+        var settings = WindowSettings.Load();
+        var window = app.MainWindow
+            .SetLogVerbosity(0) // it would write every message to the console, several a second
+            .SetTitle(AppIdentity.DisplayName)
+            .SetUseOsDefaultSize(false)
+            .SetUseOsDefaultLocation(settings.Left is null)
+            .SetSize(settings.Width, settings.Height);
+
+        if (settings is { Left: { } left, Top: { } top })
+        {
+            window.SetLeft(left).SetTop(top);
+            window.RegisterWindowCreatedHandler((_, _) => WindowSettings.BringOnScreen(window, settings));
+        }
+
+        if (settings.Maximized)
+        {
+            window.SetMaximized(true);
+        }
+
+        window.RegisterWindowClosingHandler((_, _) =>
+        {
+            WindowSettings.Save(window);
+            return false; // allow the window to close
+        });
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            window.ShowMessage($"{AppIdentity.DisplayName} - unexpected error", e.ExceptionObject.ToString());
+
+        app.Run();
+    }
+
+    // next to the executable, except in a macOS app bundle, where web assets have to live in Contents/Resources
+    private static string WebRoot()
+    {
+        var beside = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        var bundled = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Resources", "wwwroot"));
+        return !Directory.Exists(beside) && Directory.Exists(bundled) ? bundled : beside;
+    }
+}

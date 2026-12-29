@@ -1,0 +1,11 @@
+<FluentButton Appearance="Appearance.Accent" OnClick="OnToggle" Class="nl-run" Disabled="@Disabled">@(Running ? "⏸ Pause" : "▶ Run")</FluentButton>
+@ChildContent
+<FluentButton Appearance="Appearance.Outline" OnClick="OnReset" Title="Back to untrained weights" Disabled="@Disabled">↺ Reset</FluentButton>
+
+@code {
+    [Parameter, EditorRequired] public bool Running { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+    [Parameter] public EventCallback OnReset { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

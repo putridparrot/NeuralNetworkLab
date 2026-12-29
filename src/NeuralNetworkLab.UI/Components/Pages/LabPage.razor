@@ -1,0 +1,182 @@
+@page "/"
+@inherits LiveComponent
+@inject LabState Lab
+@inject ThemeState Theme
+@inject ExperimentLibrary Library
+
+<div class="nl-page">
+    <LessonPanel Done="Lab.LessonStepDone" />
+
+    <div class="nl-toolbar">
+        <RunButtons Running="Lab.Session.IsRunning" OnToggle="Lab.ToggleRun" OnReset="Lab.Reset">
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Lab.Session.StepBatch())" Title="Learn from one batch, then stop">Step</FluentButton>
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Lab.Session.StepEpoch())" Title="Go through the training points once, then stop">Epoch</FluentButton>
+        </RunButtons>
+        <Field Label="Speed">
+            <Pick Options="Speeds" Value="Lab.Speed" Text="SpeedName" Title="Speed" ValueChanged="@((double v) => Lab.SetSpeed(v))" />
+        </Field>
+        <Field Label="Learning rate" Concept="learning-rate">
+            <Pick Options="Rates" Value="Spec.LearningRate" Text="@(v => v.ToString("0.#####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Lab.Change(Spec with { LearningRate = v }))" />
+        </Field>
+        <Field Label="Optimiser" Concept="optimiser">
+            <Pick Options="Enum.GetValues<OptimiserKind>()" Value="Spec.Optimiser" Text="Optimiser.Name" Title="Optimiser" ValueChanged="@((OptimiserKind v) => Lab.Change(Spec with { Optimiser = v }))" />
+        </Field>
+        <Field Label="Batch size" Concept="batch-size">
+            <Pick Options="@([1, 4, 8, 16, 32, 64, 128])" Value="Spec.BatchSize" Title="Batch size" ValueChanged="@((int v) => Lab.Change(Spec with { BatchSize = v }))" />
+        </Field>
+        <span class="nl-spacer"></span>
+        <FluentButton Appearance="Appearance.Outline" OnClick="Lab.Keep" Disabled="@(Now.Epoch == 0)" Title="Keep this run's curve on the chart, to compare the next one with">Keep run</FluentButton>
+        <FluentButton Appearance="Appearance.Outline" OnClick="@(() => _files = !_files)">Save or open</FluentButton>
+    </div>
+
+    @if (_files)
+    {
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <input class="nl-input lab-name" placeholder="Name this experiment" aria-label="Experiment name" @bind="_name" @bind:event="oninput" />
+                <FluentButton Appearance="Appearance.Accent" OnClick="Save" Disabled="@string.IsNullOrWhiteSpace(_name)">Save</FluentButton>
+                @foreach (var name in Library.Names())
+                {
+                    <button type="button" class="nl-chip" title="Open this experiment" @onclick="@(() => Open(name))">@name</button>
+                }
+            </div>
+            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights) as a JSON file in {Library.Folder}.")</span>
+        </div>
+    }
+
+    <div class="nl-columns">
+        <SettingsPanel Spec="Spec" OnChange="Lab.Change" />
+
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <NetworkDiagram Session="Lab.Session" Snapshot="Now" Spec="Spec" Pictures="_pictures" Picked="Picked" OnPick="@(p => _picked = p)" OnChange="Lab.Change" />
+            </div>
+            @if (Spec.Group == ProblemGroup.Table)
+            {
+                <div class="nl-card nl-stack">
+                    <span class="nl-card-title">Your examples, and what the network makes of them</span>
+                    <ExamplesTable Data="Data" Network="Now.Network" Table="Spec.Table" OnTable="@(t => Lab.Change(Spec with { Table = t }))" />
+                </div>
+            }
+            @if (Picked is { } picked)
+            {
+                <NeuronInspector Session="Lab.Session" Snapshot="Now" Pick="picked" OnClose="@(() => _picked = null)" />
+            }
+            <div class="nl-stack">
+                <AdviceList Advice="TrainingAdvisor.Review(Now, Spec)" />
+            </div>
+        </div>
+
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <div class="nl-stats">
+                    <div class="nl-stat"><b>@Now.Epoch.ToString("N0")</b><span>Epoch <Explain Id="epoch" /></span></div>
+                    @if (Now.TrainAccuracy is { } right)
+                    {
+                        <div class="nl-stat"><b>@right.ToString("P0")</b><span>right (training)</span></div>
+                    }
+                    @if (Now.TestAccuracy is { } testRight)
+                    {
+                        <div class="nl-stat"><b>@testRight.ToString("P0")</b><span>right (test) <Explain Id="test-set" /></span></div>
+                    }
+                </div>
+                @switch (Data.View)
+                {
+                    case ProblemView.Plane:
+                        <PlaneView Data="Data" Picture="@_pictures.Output" IsGate="@(Spec.Group == ProblemGroup.Gate)" />
+                        break;
+                    case ProblemView.Curve:
+                        <CurveView Data="Data" Problem="Spec.Problem" Curve="_pictures.Curve" />
+                        break;
+                }
+                @if (Spec.Group == ProblemGroup.Gate)
+                {
+                    <ExamplesTable Data="Data" Network="Now.Network" />
+                }
+            </div>
+            <div class="nl-card nl-stack">
+                <LossChart Lines="Lines()" />
+                @foreach (var run in Lab.Kept)
+                {
+                    var differences = Spec.DifferencesFrom(run.Spec);
+                    <div class="nl-dim"><b>Now, compared with run @run.Number:</b> @(differences.Count == 0 ? "the same settings" : string.Join("; ", differences))</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly double[] Speeds = [1, 5, 30, 200, 0];
+    private static readonly float[] Rates = [0.0001f, 0.0003f, 0.0005f, 0.001f, 0.003f, 0.01f, 0.02f, 0.03f, 0.05f, 0.1f, 0.3f, 1, 3, 10, 30];
+
+    private NetworkPictures _pictures = NetworkPictures.None;
+    private NeuronPick? _picked;
+    private bool _files;
+    private string _name = string.Empty;
+    private string? _message;
+
+    private ExperimentSpec Spec => Lab.Spec;
+    private TrainingSnapshot Now => Lab.Session.Current;
+    private Dataset Data => Lab.Session.Data;
+
+    // the picked neuron, if the network still has it
+    private NeuronPick? Picked => _picked is { } p && p.Layer < Now.Network.Layers.Count && p.Neuron < Now.Network.Layers[p.Layer].NeuronCount ? p : null;
+
+    protected override object Watched => (Now, Lab.Session.IsRunning, Theme.IsDark);
+
+    protected override void OnInitialized() => Lab.Changed += OnLabChanged;
+
+    protected override async Task PrepareAsync()
+    {
+        var (snapshot, spec, data, dark) = (Now, Spec, Data, Theme.IsDark);
+        var pictures = await Task.Run(() => NetworkPictures.Draw(snapshot, spec, data, dark));
+        if (ReferenceEquals(data, Data)) // unless the problem changed while they were being drawn
+        {
+            _pictures = pictures;
+        }
+
+        Lab.CheckLesson();
+    }
+
+    private void OnLabChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private static string SpeedName(double v) => v == 0 ? "Fastest" : $"{v:0} epoch{(v == 1 ? "" : "s")}/s";
+
+    private List<LossChart.Line> Lines()
+    {
+        var lines = new List<LossChart.Line> { new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray()) };
+        if (Now.TestLoss is not null)
+        {
+            lines.Add(new LossChart.Line("Test", "s2", Now.History.Select(p => ((double)p.Epoch, p.Test ?? 0)).ToArray()));
+        }
+
+        // a run keeps its colour while it's kept
+        lines.AddRange(Lab.Kept.Select(run => new LossChart.Line($"Run {run.Number} ({(run.Result.TestLoss is null ? "training" : "test")})", $"s{3 + (run.Number - 1) % LabState.MaxKept}",
+            run.Result.History.Select(p => ((double)p.Epoch, p.Test ?? p.Train)).ToArray(), () => Lab.Forget(run))));
+        return lines;
+    }
+
+    private void Save()
+    {
+        _message = Library.Save(_name, Spec) ?? $"Saved {_name.Trim()}.";
+    }
+
+    private void Open(string name)
+    {
+        var (spec, error) = Library.Load(name);
+        if (spec is not null)
+        {
+            Lab.Change(spec);
+            _name = name;
+        }
+
+        _message = error ?? $"Opened {name}.";
+    }
+
+    public override void Dispose()
+    {
+        Lab.Changed -= OnLabChanged;
+        base.Dispose();
+    }
+}

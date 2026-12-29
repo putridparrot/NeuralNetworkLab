@@ -1,0 +1,4 @@
+.cn-find { max-width: 300px; }
+.cn { gap: 6px; scroll-margin-top: 12px; }
+.cn b { font-size: 14px; }
+.cn:target { border-color: var(--accent-fill-rest); }

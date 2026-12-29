@@ -1,0 +1,211 @@
+@page "/digits"
+@inherits LiveComponent
+@inject DigitsState Digits
+@inject ThemeState Theme
+
+<div class="nl-page">
+    <div>
+        <h1>Handwritten digits</h1>
+        <p class="nl-dim">3,823 real digits as 8×8 pictures: 64 inputs, ten outputs. The test digits were written by different people.</p>
+    </div>
+
+    @if (_session is null)
+    {
+        <span class="nl-dim">Loading the digits…</span>
+    }
+    else
+    {
+        <div class="nl-toolbar">
+            <RunButtons Running="_session.IsRunning" OnToggle="Toggle" OnReset="Reset">
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(_session.StepEpoch))" Title="Go through the training digits once, then stop">Epoch</FluentButton>
+            </RunButtons>
+            <Field Label="Hidden layers" Concept="hidden-layer">
+                <Pick Options="@([0, 1, 2, 3])" Value="Spec.HiddenLayers.Count" Title="Hidden layers" ValueChanged="@((int v) => Shape(v, Neurons, Kind))" />
+            </Field>
+            <Field Label="Neurons in each" Concept="neurons">
+                <Pick Options="@([4, 8, 16, 24, 32, 64])" Value="Neurons" Title="Neurons in each hidden layer" Disabled="@(Spec.HiddenLayers.Count == 0)" ValueChanged="@((int v) => Shape(Spec.HiddenLayers.Count, v, Kind))" />
+            </Field>
+            <Field Label="Activation" Concept="activation">
+                <Pick Options="Activation.Hidden" Value="Kind" Text="Activation.Name" Title="Activation function" Disabled="@(Spec.HiddenLayers.Count == 0)" ValueChanged="@((ActivationKind v) => Shape(Spec.HiddenLayers.Count, Neurons, v))" />
+            </Field>
+            <Field Label="Learning rate" Concept="learning-rate">
+                <Pick Options="@([0.0001f, 0.0005f, 0.001f, 0.002f, 0.005f, 0.01f, 0.03f, 0.1f])" Value="Spec.LearningRate" Text="@(v => v.ToString("0.####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Digits.Change(Spec with { LearningRate = v }))" />
+            </Field>
+            <Field Label="Batch size" Concept="batch-size">
+                <Pick Options="@([8, 16, 32, 64, 128])" Value="Spec.BatchSize" Title="Batch size" ValueChanged="@((int v) => Digits.Change(Spec with { BatchSize = v }))" />
+            </Field>
+            <Field Label="Dropout" Concept="dropout">
+                <Pick Options="@([0f, 0.1f, 0.2f, 0.3f, 0.5f])" Value="Spec.Dropout" Text="@(v => $"{v * 100:0}%")" Title="Dropout" ValueChanged="@((float v) => Digits.Change(Spec with { Dropout = v }))" />
+            </Field>
+        </div>
+
+        <div class="dg-columns">
+            <div class="nl-stack">
+                <div class="nl-card nl-stack">
+                    <div class="nl-row"><span class="nl-card-title">Draw a digit</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="Clear">Clear</button></div>
+                    <div class="dg-draw">
+                        <DrawingPad Strokes="Digits.Strokes" OnDrawn="Recognise" />
+                        <div class="nl-stack">
+                            <div>
+                                <div class="nl-dim">What the network is given</div>
+                                <img class="dg-seen" src="@_seen" alt="Your drawing as 8 by 8 pixels" />
+                            </div>
+                        </div>
+                        <div class="dg-guess">
+                            <div class="nl-stat"><b>@(_guess is null ? "–" : Dataset.Largest(_guess).ToString())</b><span>its guess <Explain Id="softmax" /></span></div>
+                            <Bars Items="@Enumerable.Range(0, 10).Select(i => (i.ToString(), (double)(_guess?[i] ?? 0)))" />
+                        </div>
+                    </div>
+                    <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests.")</span>
+                </div>
+
+                <div class="nl-card nl-stack">
+                    <div class="nl-row"><span class="nl-card-title">@(Spec.HiddenLayers.Count == 0 ? "What each output looks for" : "What each first-layer neuron looks for")</span><Explain Id="weight" /></div>
+                    <span class="nl-dim">Each square is a neuron's 64 weights laid out as a picture. Blue pixels excite it and orange ones put it off.</span>
+                    <div class="dg-weights">
+                        @for (var i = 0; i < _weights.Length; i++)
+                        {
+                            <figure><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)</figcaption></figure>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="nl-stack">
+                <div class="nl-card nl-stack">
+                    <div class="nl-stats">
+                        <div class="nl-stat"><b>@Now.Epoch</b><span>Epoch <Explain Id="epoch" /></span></div>
+                        <div class="nl-stat"><b>@((Now.TrainAccuracy ?? 0).ToString("P1"))</b><span>right (training)</span></div>
+                        <div class="nl-stat"><b>@((Now.TestAccuracy ?? 0).ToString("P1"))</b><span>right (test) <Explain Id="test-set" /></span></div>
+                        <div class="nl-stat"><b>@Now.Network.ParameterCount.ToString("N0")</b><span>parameters</span></div>
+                    </div>
+                    <LossChart Lines="@([new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray()), new("Test", "s2", Now.History.Select(p => ((double)p.Epoch, p.Test ?? 0)).ToArray())])" />
+                    @if (Now.Diverged)
+                    {
+                        <AdviceList Advice="TrainingAdvisor.Review(Now, Spec)" />
+                    }
+                </div>
+                <div class="nl-card nl-stack">
+                    <span class="nl-card-title">Which digits get mixed up</span>
+                    <span class="nl-dim">Test digits: the real one down the side, the network's guess along the top. Mistakes are off the diagonal.</span>
+                    <table class="dg-confusion">
+                        <thead><tr><th></th>@for (var g = 0; g < 10; g++) { <th>@g</th> }</tr></thead>
+                        <tbody>
+                            @for (var real = 0; real < 10; real++)
+                            {
+                                <tr>
+                                    <th>@real</th>
+                                    @for (var g = 0; g < 10; g++)
+                                    {
+                                        var count = _confusion[real, g];
+                                        <td title="@($"{count} real {real}s taken for {g}")" class="@(count == 0 ? "" : real == g ? "right" : "wrong")" style="--share: @Svg.N(Math.Min(1, count / (real == g ? 180.0 : 25)))">@(count == 0 ? "" : count)</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private TrainingSession? _session;
+    private float[]? _guess;
+    private string? _seen;
+    private string[] _weights = [];
+    private int[,] _confusion = new int[10, 10];
+
+    private ExperimentSpec Spec => Digits.Spec;
+    private TrainingSnapshot Now => _session!.Current;
+    private int Neurons => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Neurons : 24;
+    private ActivationKind Kind => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Activation : ActivationKind.ReLU;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(150);
+
+    // a change of settings replaces the session, so the state is asked for it each time
+    protected override object Watched => (Digits.Spec, _session?.Current, _session?.IsRunning, Theme.IsDark);
+
+    protected override async Task PrepareAsync()
+    {
+        var dark = Theme.IsDark;
+        var session = await Task.Run(() => Digits.Session); // reads the digits the first time
+        var snapshot = session.Current;
+        (_weights, _confusion) = await Task.Run(() => (Weights(snapshot, dark), Confusion(snapshot, session.Data)));
+        _session = session;
+        Recognise();
+    }
+
+    private static string[] Weights(TrainingSnapshot snapshot, bool dark)
+    {
+        var layer = snapshot.Network.Layers[0];
+        return Enumerable.Range(0, layer.NeuronCount).Select(n =>
+        {
+            var row = layer.Weights.Values.AsSpan(n * layer.InputCount, layer.InputCount);
+            var largest = 1e-6f;
+            foreach (var w in row)
+            {
+                largest = MathF.Max(largest, MathF.Abs(w));
+            }
+
+            var levels = new byte[row.Length];
+            for (var i = 0; i < row.Length; i++)
+            {
+                levels[i] = Palette.Level(row[i] / largest);
+            }
+
+            return Bitmap.FromLevels(DigitsDataset.Side, DigitsDataset.Side, levels, Palette.DivergingLevels(dark));
+        }).ToArray();
+    }
+
+    private static int[,] Confusion(TrainingSnapshot snapshot, Dataset data)
+    {
+        var network = snapshot.Network.Clone();
+        var counts = new int[10, 10];
+        foreach (var sample in data.Test)
+        {
+            counts[sample.Class, Dataset.Largest(network.Forward(sample.Inputs))]++;
+        }
+
+        return counts;
+    }
+
+    private void Recognise()
+    {
+        var image = DigitDrawing.ToImage(Digits.Strokes);
+        var (from, to) = Theme.IsDark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        _seen = Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, image.Select(v => Palette.Blend(from, to, v)).ToArray());
+        _guess = Digits.Strokes.Count == 0 || _session is null ? null : _session.Current.Network.Clone().Forward(image).ToArray();
+    }
+
+    private void Clear()
+    {
+        Digits.Strokes.Clear();
+        Recognise();
+    }
+
+    private void Toggle()
+    {
+        if (_session!.IsRunning)
+        {
+            _session.Pause();
+        }
+        else
+        {
+            _session.Start();
+        }
+    }
+
+    private void Reset()
+    {
+        Digits.Reset();
+        _session = Digits.Session;
+    }
+
+    private void Shape(int layers, int neurons, ActivationKind activation)
+    {
+        Digits.Change(Spec with { HiddenLayers = Enumerable.Repeat(new LayerSpec(neurons, activation), layers).ToArray() });
+        _session = Digits.Session;
+    }
+}

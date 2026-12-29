@@ -1,0 +1,19 @@
+@foreach (var advice in Advice)
+{
+    <div class="nl-advice @advice.Level.ToString().ToLowerInvariant()">
+        <span class="mark" aria-hidden="true">@Mark(advice.Level)</span>
+        <div><b>@advice.Title <Explain Id="@advice.Concept" /></b><div>@advice.Text</div></div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Advice> Advice { get; set; } = [];
+
+    private static string Mark(AdviceLevel level) => level switch
+    {
+        AdviceLevel.Good => "✓",
+        AdviceLevel.Warning => "⚠",
+        AdviceLevel.Problem => "✗",
+        _ => "›"
+    };
+}

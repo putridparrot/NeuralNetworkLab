@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Components.Web
+@using NeuralNetworkLab.Components
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@AppIdentity.DisplayName</title>
+    <base href="/" />
+    <link rel="stylesheet" href="_content/NeuralNetworkLab.UI/css/app.css" />
+    <link rel="stylesheet" href="NeuralNetworkLab.Preview.styles.css" />
+    <script src="_content/NeuralNetworkLab.UI/lab.js"></script>
+</head>
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

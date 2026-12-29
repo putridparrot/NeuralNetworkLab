@@ -1,0 +1,24 @@
+@inherits LiveComponent
+@inject LabState Lab
+@inject DigitsState Digits
+@inject GptState Gpt
+
+@* what's training, whichever page is open *@
+<footer class="nl-status">
+    <span class="nl-status-item"><span class="nl-dot @(Lab.Session.IsRunning ? "ok" : "")"></span>Lab: @(Lab.Session.IsRunning ? "training" : "paused"), epoch @Lab.Session.Current.Epoch.ToString("N0")</span>
+    @if (Digits.IsRunning)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Digits: training</span>
+    }
+    @if (Gpt.IsRunning)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Tiny GPT: training</span>
+    }
+    <span class="nl-spacer"></span>
+    <span class="nl-dim">@Lab.Session.Current.Network.ParameterCount.ToString("N0") parameters in the Lab's network</span>
+</footer>
+
+@code {
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(400);
+    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, Digits.IsRunning, Gpt.IsRunning);
+}

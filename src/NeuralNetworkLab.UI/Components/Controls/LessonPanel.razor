@@ -1,0 +1,55 @@
+@inject LabState Lab
+
+@if (Lab.Lesson is { } lesson)
+{
+    var step = lesson.Steps[Lab.LessonStep];
+    var last = Lab.LessonStep == lesson.Steps.Count - 1;
+    <section class="lp" aria-label="Lesson">
+        <div class="nl-row">
+            <b>@lesson.Title</b>
+            <span class="nl-dim">Step @(Lab.LessonStep + 1) of @lesson.Steps.Count</span>
+            @foreach (var id in lesson.Concepts)
+            {
+                <span class="nl-row lp-concept">@ConceptLibrary.Get(id).Title <Explain Id="@id" /></span>
+            }
+            <span class="nl-spacer"></span>
+            <button type="button" class="nl-x" title="Leave the lesson" aria-label="Leave the lesson" @onclick="@(() => Lab.StartLesson(null))">×</button>
+        </div>
+        <p>@step.Task</p>
+        @if (Done && step.Done is not null)
+        {
+            <p class="lp-finding"><b>✓ What you're seeing:</b> @step.Finding</p>
+        }
+        else if (step.Done is null)
+        {
+            <details><summary>What you should see</summary>@step.Finding</details>
+        }
+        <div class="nl-row">
+            @if (Lab.LessonStep > 0)
+            {
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Lab.GoToStep(Lab.LessonStep - 1))">Back</FluentButton>
+            }
+            @if (last)
+            {
+                <FluentButton Appearance="Appearance.Accent" OnClick="Finish">Finish</FluentButton>
+            }
+            else
+            {
+                <FluentButton Appearance="@(Done ? Appearance.Accent : Appearance.Outline)" OnClick="@(() => Lab.GoToStep(Lab.LessonStep + 1))">Next</FluentButton>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>Whether the step has been done. A parameter, so the panel redraws when it changes.</summary>
+    [Parameter] public bool Done { get; set; }
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private void Finish()
+    {
+        Lab.StartLesson(null);
+        Navigation.NavigateTo("/lessons");
+    }
+}

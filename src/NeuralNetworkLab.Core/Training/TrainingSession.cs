@@ -1,0 +1,236 @@
+using NeuralNetworkLab.Activations;
+using NeuralNetworkLab.Datasets;
+using NeuralNetworkLab.Losses;
+using NeuralNetworkLab.Networks;
+using NeuralNetworkLab.Optimisers;
+
+namespace NeuralNetworkLab.Training;
+
+/// <summary>
+/// Trains one network on one dataset. The whole of learning is in <see cref="TrainBatch"/>: guess, measure the error,
+/// find each weight's part in it, nudge the weights, repeat.
+/// </summary>
+public sealed class TrainingSession : BackgroundTrainer
+{
+    private const int MaxHistory = 1000;
+
+    private readonly DenseNetwork _network;
+    private readonly Random _random;
+    private readonly int[] _order;
+    private readonly List<LossPoint> _history = [];
+    private readonly double[] _gradientSizes;
+    private readonly int[] _dead;
+    private int _historyEvery = 1;
+    private int _position;
+    private int _epoch;
+    private long _steps;
+    private bool _diverged;
+    private Optimiser _optimiser;
+    private OptimiserKind _optimiserKind;
+    private (double Loss, double? Accuracy) _train;
+    private (double Loss, double? Accuracy)? _test;
+    private volatile ExperimentSpec _spec;
+    private volatile TrainingSnapshot _current;
+
+    public TrainingSession(ExperimentSpec spec, Dataset? dataset = null, DenseNetwork? network = null)
+    {
+        _spec = dataset is null ? spec.Normalised() : spec;
+        Data = dataset ?? DatasetBuilder.Build(_spec);
+        _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed);
+        _random = new Random(_spec.Seed);
+        _order = Enumerable.Range(0, Data.Train.Count).ToArray();
+        _random.Shuffle(_order);
+        _optimiserKind = _spec.Optimiser;
+        _optimiser = Optimiser.Create(_optimiserKind);
+        _gradientSizes = new double[_network.Layers.Count];
+        _dead = new int[_network.Layers.Count];
+        Evaluate();
+        Record();
+        _current = Snapshot();
+    }
+
+    public Dataset Data { get; }
+
+    /// <summary>The latest published state.</summary>
+    public TrainingSnapshot Current => _current;
+
+    public ExperimentSpec Spec => _spec;
+
+    /// <summary>
+    /// Applies settings that can change mid-run (learning rate, batch size, optimiser, regularisation). The rest need a
+    /// new session: see <see cref="ExperimentSpec.NeedsRestart"/>.
+    /// </summary>
+    public void Update(ExperimentSpec spec) => _spec = spec;
+
+    /// <summary>One batch, then stop.</summary>
+    public void StepBatch()
+    {
+        Pause();
+        WithState(() =>
+        {
+            if (!_diverged)
+            {
+                TrainBatch(_spec);
+                Evaluate();
+            }
+        });
+    }
+
+    /// <summary>One pass over the training examples, then stop.</summary>
+    public void StepEpoch()
+    {
+        Pause();
+        WithState(() => Advance());
+    }
+
+    /// <summary>Changes one weight, or a neuron's bias (<paramref name="input"/> null), by hand.</summary>
+    public void SetWeight(int layer, int neuron, int? input, float value) => WithState(() =>
+    {
+        var target = _network.Layers[layer];
+        if (input is { } i)
+        {
+            target.Weights[neuron, i] = value;
+        }
+        else
+        {
+            target.Biases[neuron, 0] = value;
+        }
+
+        Evaluate();
+    });
+
+    protected override bool Advance()
+    {
+        if (_diverged)
+        {
+            return false;
+        }
+
+        var spec = _spec;
+        while (!TrainBatch(spec))
+        {
+        }
+
+        Evaluate();
+        Record();
+        return !_diverged;
+    }
+
+    /// <summary>One step of learning. True when it finished an epoch.</summary>
+    private bool TrainBatch(ExperimentSpec spec)
+    {
+        if (_optimiserKind != spec.Optimiser)
+        {
+            _optimiserKind = spec.Optimiser;
+            _optimiser = Optimiser.Create(_optimiserKind);
+        }
+
+        var count = Math.Min(spec.BatchSize, _order.Length - _position);
+        _network.ClearGradients();
+        for (var i = 0; i < count; i++)
+        {
+            var sample = Data.Train[_order[_position + i]];
+            _network.Forward(sample.Inputs, spec.Dropout, _random);
+            _network.Backward(sample.Target, spec.Loss);
+        }
+
+        Average(count, spec);
+        _optimiser.Update(_network.Parameters, spec.LearningRate);
+        _steps++;
+        _position += count;
+        if (_position < _order.Length)
+        {
+            return false;
+        }
+
+        _position = 0;
+        _epoch++;
+        _random.Shuffle(_order); // a new order each time, so the batches differ
+        return true;
+    }
+
+    /// <summary>The batch's average gradient, plus the pull towards smaller weights that L1 and L2 add.</summary>
+    private void Average(int count, ExperimentSpec spec)
+    {
+        for (var l = 0; l < _network.Layers.Count; l++)
+        {
+            var weights = _network.Layers[l].Weights;
+            double size = 0;
+            for (var i = 0; i < weights.Count; i++)
+            {
+                weights.Gradients[i] /= count;
+                size += Math.Abs(weights.Gradients[i]);
+                weights.Gradients[i] += spec.L2 * weights.Values[i] + spec.L1 * MathF.Sign(Finite(weights.Values[i]));
+            }
+
+            _gradientSizes[l] = size / weights.Count;
+            var biases = _network.Layers[l].Biases.Gradients;
+            for (var i = 0; i < biases.Length; i++)
+            {
+                biases[i] /= count;
+            }
+        }
+    }
+
+    private static float Finite(float value) => float.IsNaN(value) ? 0 : value; // Math.Sign throws on NaN
+
+    private void Evaluate()
+    {
+        var active = _network.Layers.Select(l => new bool[l.NeuronCount]).ToArray();
+        _train = Measure(Data.Train, active);
+        for (var l = 0; l < active.Length; l++)
+        {
+            _dead[l] = _network.Layers[l].Activation == ActivationKind.ReLU ? active[l].Count(a => !a) : 0;
+        }
+
+        _test = Data.Test.Count > 0 ? Measure(Data.Test, null) : null;
+        _diverged = !double.IsFinite(_train.Loss) || _train.Loss > 1e6;
+    }
+
+    private (double Loss, double? Accuracy) Measure(IReadOnlyList<Sample> samples, bool[][]? active)
+    {
+        double loss = 0;
+        var correct = 0;
+        foreach (var sample in samples)
+        {
+            var output = _network.Forward(sample.Inputs);
+            loss += Loss.Value(_spec.Loss, output, sample.Target);
+            if (Data.IsClassification && Data.IsCorrect(output, sample.Target))
+            {
+                correct++;
+            }
+
+            for (var l = 0; active is not null && l < active.Length; l++)
+            {
+                var outputs = _network.Layers[l].Outputs;
+                for (var n = 0; n < outputs.Length; n++)
+                {
+                    active[l][n] |= outputs[n] != 0;
+                }
+            }
+        }
+
+        return (loss / samples.Count, Data.IsClassification ? (double)correct / samples.Count : null);
+    }
+
+    /// <summary>Adds to the loss history. When it gets long, every other point goes and half as many are added from then on.</summary>
+    private void Record()
+    {
+        if (_epoch % _historyEvery != 0 || _diverged)
+        {
+            return;
+        }
+
+        _history.Add(new LossPoint(_epoch, _train.Loss, _test?.Loss));
+        if (_history.Count > MaxHistory)
+        {
+            _historyEvery *= 2;
+            _history.RemoveAll(p => p.Epoch % _historyEvery != 0);
+        }
+    }
+
+    protected override void Publish() => _current = Snapshot();
+
+    private TrainingSnapshot Snapshot() => new(_network.Clone(), _epoch, _steps, _train.Loss, _test?.Loss, _train.Accuracy, _test?.Accuracy,
+        _history.ToArray(), _gradientSizes.Zip(_dead, (g, d) => new LayerHealth(g, d)).ToArray(), _diverged);
+}

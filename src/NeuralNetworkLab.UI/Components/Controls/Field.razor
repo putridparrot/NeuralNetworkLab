@@ -1,0 +1,23 @@
+@* An option: its name, a "?" that explains it, its value if the control doesn't show it, and the control. *@
+<div class="nl-field @Class">
+    <div class="nl-field-head">
+        <span>@Label</span>
+        @if (Concept is not null)
+        {
+            <Explain Id="@Concept" />
+        }
+        @if (Value is not null)
+        {
+            <span class="nl-field-value">@Value</span>
+        }
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Concept { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
