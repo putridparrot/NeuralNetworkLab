@@ -1,0 +1,34 @@
+using NeuralNetworkLab;
+using NeuralNetworkLab.Components;
+using NeuralNetworkLab.Preview;
+
+// The app's own UI on http://127.0.0.1:5210, without the desktop window. For one person: everyone connected shares
+// the same experiment. Shots.RunAsync (dotnet run -- --shots <folder>) drives it in headless Edge and saves pictures.
+var port = int.Parse(Environment.GetEnvironmentVariable("PREVIEW_PORT") ?? "5210"); // the browser is driven on the next one up
+var address = $"http://127.0.0.1:{port}";
+var shots = args is ["--shots", var folder, ..] ? folder : null;
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+builder.WebHost.UseStaticWebAssets();
+builder.WebHost.UseUrls(address);
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddNeuralNetworkLabUI(Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview")); // not your own settings
+
+var app = builder.Build();
+app.UseStaticFiles();
+app.UseAntiforgery();
+app.MapStaticAssets();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode().AddAdditionalAssemblies(typeof(Routes).Assembly);
+
+if (shots is null)
+{
+    Console.WriteLine($"Open {address}");
+    app.Run();
+    return 0;
+}
+
+await app.StartAsync();
+var failures = await Shots.RunAsync(address, port + 1, Path.GetFullPath(shots), args.Skip(2).ToHashSet());
+await app.StopAsync();
+return failures;

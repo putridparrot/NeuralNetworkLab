@@ -1,0 +1,35 @@
+@page "/concepts"
+
+<div class="nl-page narrow">
+    <div>
+        <h1>Concepts</h1>
+        <p class="nl-dim">Everything the ? buttons explain, in one place.</p>
+    </div>
+    <input class="nl-input cn-find" placeholder="Find a concept" aria-label="Find a concept" @bind="_find" @bind:event="oninput" />
+    @foreach (var section in Found.GroupBy(c => c.Section))
+    {
+        <h2>@section.Key</h2>
+        @foreach (var concept in section)
+        {
+            <article class="nl-card nl-stack cn" id="@concept.Id">
+                <b>@concept.Title</b>
+                <p>@concept.Summary</p>
+                <p class="nl-dim">@concept.Detail</p>
+                @if (concept.Formula is not null)
+                {
+                    <code>@concept.Formula</code>
+                }
+            </article>
+        }
+    }
+    @if (!Found.Any())
+    {
+        <p class="nl-dim">Nothing matches “@_find”.</p>
+    }
+</div>
+
+@code {
+    private string _find = string.Empty;
+
+    private IEnumerable<Concept> Found => ConceptLibrary.All.Where(c => $"{c.Title} {c.Summary} {c.Detail}".Contains(_find.Trim(), StringComparison.CurrentCultureIgnoreCase));
+}

@@ -1,0 +1,2 @@
+.dp { border: 1px solid var(--nl-axis); border-radius: 6px; background: var(--neutral-fill-layer-rest); touch-action: none; cursor: crosshair; flex: none; }
+.dp polyline { fill: none; stroke: var(--neutral-foreground-rest); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }

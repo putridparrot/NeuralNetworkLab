@@ -1,0 +1,34 @@
+@page "/lessons"
+@inject LabState Lab
+@inject NavigationManager Navigation
+
+<div class="nl-page narrow">
+    <div>
+        <h1>Lessons</h1>
+        <p class="nl-dim">Short experiments, each answering one question. They set the Lab up for you; your settings there are replaced, so save them first if you want to keep them.</p>
+    </div>
+    <div class="ls-grid">
+        @for (var i = 0; i < LessonLibrary.All.Count; i++)
+        {
+            var lesson = LessonLibrary.All[i];
+            <button type="button" class="ls-card" @onclick="@(() => Start(lesson))">
+                <span class="nl-dim">@(i + 1)</span>
+                <b>@lesson.Title</b>
+                <span>@lesson.Question</span>
+                <span class="nl-dim">@lesson.Steps.Count steps@(lesson == Lab.Lesson ? ", in progress" : "")</span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    private void Start(Lesson lesson)
+    {
+        if (lesson != Lab.Lesson)
+        {
+            Lab.StartLesson(lesson);
+        }
+
+        Navigation.NavigateTo(lesson.Page);
+    }
+}

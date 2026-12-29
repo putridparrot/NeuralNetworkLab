@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NeuralNetworkLab.Core/NeuralNetworkLab.Core.csproj" />
+    <Project Path="src/NeuralNetworkLab.Desktop/NeuralNetworkLab.Desktop.csproj" />
+    <Project Path="src/NeuralNetworkLab.UI/NeuralNetworkLab.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NeuralNetworkLab.Core.Tests/NeuralNetworkLab.Core.Tests.csproj" />
+    <Project Path="tests/NeuralNetworkLab.UI.Tests/NeuralNetworkLab.UI.Tests.csproj" />
+  </Folder>
+</Solution>

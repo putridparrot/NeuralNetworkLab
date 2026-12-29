@@ -1,0 +1,90 @@
+@* Every example with the network's answer beside the right one. For the table problem the numbers can be changed. *@
+<div class="nl-scroll">
+    <table class="nl-table">
+        <thead>
+            <tr>
+                @foreach (var name in Names) { <th>@name</th> }
+                @foreach (var name in Data.OutputNames) { <th>@name</th> }
+                @foreach (var name in Data.OutputNames) { <th class="nl-dim">Network's @(Data.OutputNames.Count > 1 ? name : "answer")</th> }
+                <th></th>
+                @if (Table is not null) { <th></th> }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var r = 0; r < Data.Train.Count; r++)
+            {
+                var row = r;
+                var sample = Data.Train[r];
+                var output = _network.Forward(sample.Inputs).ToArray();
+                <tr>
+                    @if (Table is { } table && r < table.Rows.Count)
+                    {
+                        @for (var c = 0; c < table.ColumnCount; c++)
+                        {
+                            var column = c;
+                            <td><input class="nl-input et-cell" inputmode="decimal" aria-label="@($"Row {r + 1}, column {c + 1}")" value="@table.Rows[r][c].ToString(CultureInfo.InvariantCulture)" @onchange="@(e => Edit(row, column, e))" /></td>
+                        }
+                    }
+                    else
+                    {
+                        <td>@Svg.Short(sample.Position.X)</td>
+                        <td>@Svg.Short(sample.Position.Y)</td>
+                        @foreach (var value in sample.Target) { <td>@Svg.Short(value)</td> }
+                    }
+                    @foreach (var value in output) { <td><b>@value.ToString("0.00", CultureInfo.InvariantCulture)</b></td> }
+                    <td>
+                        @if (Data.IsClassification)
+                        {
+                            @(Data.IsCorrect(output, sample.Target) ? "✓" : "✗")
+                        }
+                    </td>
+                    @if (Table is not null)
+                    {
+                        <td class="et-remove">
+                            @if (Table.Rows.Count > 1)
+                            {
+                                <button type="button" class="nl-x" title="Remove this row" aria-label="@($"Remove row {r + 1}")" @onclick="@(() => OnTable.InvokeAsync(Table.WithoutRow(row)))">×</button>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Table is not null)
+{
+    <div class="nl-row">
+        <button type="button" class="nl-chip" disabled="@(Table.Rows.Count >= TableData.MaxRows)" @onclick="@(() => OnTable.InvokeAsync(Table.WithRow()))">+ Row</button>
+        <span class="nl-dim">Inputs</span>
+        <button type="button" class="nl-mini" aria-label="One input fewer" disabled="@(Table.InputNames.Count <= 1)" @onclick="@(() => OnTable.InvokeAsync(Table.WithInputs(Table.InputNames.Count - 1)))">−</button>
+        <span>@Table.InputNames.Count</span>
+        <button type="button" class="nl-mini" aria-label="One input more" disabled="@(Table.InputNames.Count >= TableData.MaxColumns)" @onclick="@(() => OnTable.InvokeAsync(Table.WithInputs(Table.InputNames.Count + 1)))">+</button>
+        <span class="nl-dim">Outputs</span>
+        <button type="button" class="nl-mini" aria-label="One output fewer" disabled="@(Table.OutputNames.Count <= 1)" @onclick="@(() => OnTable.InvokeAsync(Table.WithOutputs(Table.OutputNames.Count - 1)))">−</button>
+        <span>@Table.OutputNames.Count</span>
+        <button type="button" class="nl-mini" aria-label="One output more" disabled="@(Table.OutputNames.Count >= TableData.MaxColumns)" @onclick="@(() => OnTable.InvokeAsync(Table.WithOutputs(Table.OutputNames.Count + 1)))">+</button>
+    </div>
+    <span class="nl-dim">Answers of only 0 and 1 are marked right or wrong. Any other numbers work too; keeping them between about -1 and 1 makes learning easier.</span>
+}
+
+@code {
+    private DenseNetwork _network = default!;
+
+    [Parameter, EditorRequired] public Dataset Data { get; set; } = default!;
+    [Parameter, EditorRequired] public DenseNetwork Network { get; set; } = default!;
+
+    /// <summary>The table being trained on, if it can be edited.</summary>
+    [Parameter] public TableData? Table { get; set; }
+
+    [Parameter] public EventCallback<TableData> OnTable { get; set; }
+
+    private IEnumerable<string> Names => Table is null ? ["x₁", "x₂"] : Data.InputNames;
+
+    protected override void OnParametersSet() => _network = Network.Clone();
+
+    private Task Edit(int row, int column, ChangeEventArgs e) =>
+        float.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value)
+            ? OnTable.InvokeAsync(Table!.WithCell(row, column, Math.Clamp(value, -1000, 1000)))
+            : Task.CompletedTask;
+}

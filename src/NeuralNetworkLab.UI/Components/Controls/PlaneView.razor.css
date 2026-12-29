@@ -1,0 +1,7 @@
+.pv { border: 1px solid var(--nl-axis); border-radius: 4px; overflow: hidden; line-height: 0; }
+.pv svg { width: 100%; height: auto; display: block; }
+.pv-axis { stroke: var(--nl-dim-text); stroke-opacity: 0.4; stroke-width: 1; }
+.pv-point { stroke: var(--nl-card); stroke-width: 1.2; }
+.pv-point.test { stroke: var(--neutral-foreground-rest); stroke-width: 1.6; }
+.c0 { fill: var(--nl-negative); } .c1 { fill: var(--nl-positive); } .c2 { fill: var(--nl-class-2); } .c3 { fill: var(--nl-class-3); }
+.pv-key { display: inline-flex; align-items: center; gap: 3px; }

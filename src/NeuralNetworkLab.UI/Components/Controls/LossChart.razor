@@ -1,0 +1,143 @@
+@*
+    The loss over time: training, test and any runs kept to compare with. One axis, a legend with the latest values, a
+    crosshair that reads out every line, and the numbers as a table. The SVG stretches; its text is HTML laid over it.
+*@
+<figure class="lc" aria-label="@Title">
+    <figcaption class="lc-head">
+        <span class="nl-card-title">@Title @if (Concept is not null)
+            {
+                <Explain Id="@Concept" />
+            }</span>
+        <label class="nl-check nl-dim" title="Equal steps up the chart mean ten times more, so small losses can still be told apart">
+            <input type="checkbox" @bind="_log" />Log scale</label>
+    </figcaption>
+
+    <div class="lc-legend">
+        @foreach (var line in Lines)
+        {
+            <span class="lc-key"><span class="lc-swatch @line.Style"></span>@line.Name <b>@(line.Points.Count > 0 ? Svg.Short(line.Points[^1].Value) : "")</b>
+                @if (line.OnRemove is { } remove)
+                {
+                    <button type="button" class="nl-x" title="@($"Remove {line.Name}")" aria-label="@($"Remove {line.Name}")" @onclick="@(() => remove())">×</button>
+                }
+            </span>
+        }
+    </div>
+
+    <div class="lc-plot" style="height: @(Height)px" @onmouseleave="@(() => _hover = null)">
+        @foreach (var tick in Ticks())
+        {
+            <div class="lc-grid" style="bottom: @Svg.Percent(Up(tick))"><span>@Svg.Short(tick)</span></div>
+        }
+        <svg viewBox="0 0 @Width @Height" preserveAspectRatio="none" role="img" aria-label="@Summary">
+            @foreach (var line in Lines)
+            {
+                <path d="@Path(line)" class="lc-line @line.Style" vector-effect="non-scaling-stroke" />
+            }
+            @if (_hover is { } h)
+            {
+                <line x1="@Svg.N(Across(h) * Width)" x2="@Svg.N(Across(h) * Width)" y1="0" y2="@Height" class="lc-cross" vector-effect="non-scaling-stroke" />
+            }
+            @* bands under the pointer, rather than measuring the page from JavaScript *@
+            @for (var i = 0; i < Bands; i++)
+            {
+                var at = (i + 0.5) / Bands;
+                <rect x="@Svg.N((double)Width * i / Bands)" y="0" width="@Svg.N((double)Width / Bands)" height="@Height" class="lc-hit" @onmouseenter="@(() => _hover = at * _lastX)" />
+            }
+        </svg>
+        @if (_hover is { } hovered)
+        {
+            <div class="lc-tip" style="left: @Svg.Percent(Across(hovered)); transform: translateX(@(Across(hovered) > 0.5 ? "calc(-100% - 8px)" : "8px"))">
+                <div class="nl-dim">@XName @hovered.ToString("N0")</div>
+                @foreach (var line in Lines.Where(l => l.Points.Count > 0 && l.Points[^1].X >= hovered))
+                {
+                    <div><span class="lc-swatch @line.Style"></span>@line.Name <b>@Svg.Short(ValueAt(line, hovered))</b></div>
+                }
+            </div>
+        }
+    </div>
+    <div class="lc-axis nl-dim"><span>0</span><span>@XName @_lastX.ToString("N0")</span></div>
+
+    <details class="nl-dim">
+        <summary>Numbers</summary>
+        <table class="nl-table">
+            <thead><tr><th>@XName</th>@foreach (var line in Lines) { <th>@line.Name</th> }</tr></thead>
+            <tbody>
+                @for (var i = 0; i <= 8; i++)
+                {
+                    var x = Math.Round(_lastX * i / 8);
+                    <tr>
+                        <td>@x.ToString("N0")</td>
+                        @foreach (var line in Lines)
+                        {
+                            <td>@(line.Points.Count > 0 && line.Points[^1].X >= x ? Svg.Short(ValueAt(line, x)) : "")</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</figure>
+
+@code {
+    private const int Width = 600;
+    private const int Bands = 60;
+    private const int MaxPoints = 240;
+
+    private bool _log;
+    private double? _hover;
+    private double _lastX = 1;
+    private double _top = 1;
+    private double _bottom = 0.1;
+
+    /// <param name="Style">A colour class: s1 to s5.</param>
+    public sealed record Line(string Name, string Style, IReadOnlyList<(double X, double Value)> Points, Action? OnRemove = null);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Line> Lines { get; set; } = [];
+    [Parameter] public string Title { get; set; } = "Loss";
+    [Parameter] public string? Concept { get; set; } = "loss";
+    [Parameter] public string XName { get; set; } = "Epoch";
+    [Parameter] public int Height { get; set; } = 170;
+
+    private string Summary => string.Join(". ", Lines.Where(l => l.Points.Count > 0).Select(l => $"{l.Name}: from {Svg.Short(l.Points[0].Value)} to {Svg.Short(l.Points[^1].Value)}"));
+
+    protected override void OnParametersSet()
+    {
+        var points = Lines.SelectMany(l => l.Points).ToArray();
+        _lastX = Math.Max(1, points.Length == 0 ? 1 : points.Max(p => p.X));
+        // a run that leaps about can peak hundreds of times higher than the rest: leave the peaks off the top
+        var starts = Lines.Where(l => l.Points.Count > 0).Select(l => l.Points[0].Value).DefaultIfEmpty(1).Max();
+        var highest = points.Select(p => p.Value).Where(double.IsFinite).DefaultIfEmpty(1).Max();
+        _top = Math.Max(1e-6, Math.Min(highest, 3 * starts) * 1.05);
+        _bottom = Math.Max(1e-7, points.Select(p => p.Value).Where(v => v > 0).DefaultIfEmpty(0.1).Min() * 0.8);
+    }
+
+    private double Across(double x) => x / _lastX;
+
+    private double Up(double value) => Math.Clamp(_log
+        ? (Math.Log(Math.Max(value, _bottom)) - Math.Log(_bottom)) / (Math.Log(_top) - Math.Log(_bottom))
+        : value / _top, 0, 1);
+
+    private IEnumerable<double> Ticks() => _log
+        ? Enumerable.Range(-8, 14).Select(p => Math.Pow(10, p)).Where(v => v >= _bottom && v <= _top).DefaultIfEmpty(_top)
+        : [0, _top / 2, _top];
+
+    private string Path(Line line)
+    {
+        var step = Math.Max(1, line.Points.Count / MaxPoints);
+        var text = new System.Text.StringBuilder();
+        for (var i = 0; i < line.Points.Count; i++)
+        {
+            if (i % step == 0 || i == line.Points.Count - 1)
+            {
+                var (x, value) = line.Points[i];
+                text.Append(text.Length == 0 ? 'M' : 'L').Append(Svg.N(Across(x) * Width)).Append(' ').Append(Svg.N((1 - Up(value)) * Height));
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static double ValueAt(Line line, double x) => line.Points.MinBy(p => Math.Abs(p.X - x)).Value;
+
+}

@@ -1,0 +1,24 @@
+.nd-scroll { overflow-x: auto; }
+.nd { margin: 0 auto; }
+.nd-heads { display: flex; }
+.nd-head { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 0 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
+.nd-name { font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.nd-count { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.nd-gradients { margin-top: 6px; }
+.nd-bar { width: 100%; height: 5px; border-radius: 3px; background: var(--nl-grid); overflow: hidden; }
+.nd-bar > div { height: 100%; border-radius: 3px; background: var(--nl-dim-text); }
+svg { display: block; width: 100%; height: auto; margin-top: 10px; }
+svg ::deep text { font-size: 12px; fill: var(--neutral-foreground-rest); }
+.nd-edge { fill: none; }
+.nd-edge.pos { stroke: var(--nl-positive); }
+.nd-edge.neg { stroke: var(--nl-negative); }
+.nd-edge-hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
+.nd-edge-hit:hover { stroke: var(--neutral-foreground-rest); stroke-opacity: 0.18; }
+.nd-box { fill: transparent; stroke: var(--nl-dim-text); stroke-width: 1; }
+.nd-box.plain { fill: var(--neutral-fill-layer-rest); }
+.nd-neuron { cursor: pointer; }
+.nd-neuron:hover .nd-box { stroke: var(--accent-fill-rest); stroke-width: 2; }
+.nd-picked { fill: none; stroke: var(--accent-fill-rest); stroke-width: 2; }
+.nd-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin: 0 3px 0 6px; }
+.nd-key.pos { background: var(--nl-positive); }
+.nd-key.neg { background: var(--nl-negative); }

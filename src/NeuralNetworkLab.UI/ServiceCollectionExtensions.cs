@@ -1,0 +1,24 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FluentUI.AspNetCore.Components;
+using NeuralNetworkLab.Services;
+
+namespace NeuralNetworkLab;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>Registers everything the UI needs, whatever hosts it.</summary>
+    /// <param name="services">The host's services.</param>
+    /// <param name="dataFolder">Where settings and saved experiments go.</param>
+    public static IServiceCollection AddNeuralNetworkLabUI(this IServiceCollection services, string dataFolder)
+    {
+        services.AddFluentUIComponents();
+        services.AddSingleton(new SettingsService(Path.Combine(dataFolder, "settings.json")));
+        services.AddSingleton(new ExperimentLibrary(Path.Combine(dataFolder, "experiments")));
+        services.AddSingleton<ThemeState>();
+        // one of each for the whole app, so a run carries on while another page is open
+        services.AddSingleton<LabState>();
+        services.AddSingleton<DigitsState>();
+        services.AddSingleton<GptState>();
+        return services;
+    }
+}

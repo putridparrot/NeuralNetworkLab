@@ -1,0 +1,29 @@
+@typeparam T
+@* A drop-down list. A native select, as in KubeKeel, where Fluent's changed its value by itself as its options loaded. *@
+<select class="nl-select" title="@Title" aria-label="@(Label ?? Title)" value="@Index" @onchange="Choose" disabled="@Disabled">
+    @for (var i = 0; i < _shown.Count; i++)
+    {
+        <option value="@i" selected="@(i == Index)">@Text(_shown[i])</option>
+    }
+</select>
+
+@code {
+    private IReadOnlyList<T> _shown = [];
+
+    [Parameter, EditorRequired] public IReadOnlyList<T> Options { get; set; } = [];
+    [Parameter, EditorRequired] public T Value { get; set; } = default!;
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public Func<T, string> Text { get; set; } = v => v?.ToString() ?? string.Empty;
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private int Index => _shown.ToList().IndexOf(Value);
+
+    // a value from a file or a lesson may not be one of the usual ones: show it all the same
+    protected override void OnParametersSet() =>
+        _shown = Options.Contains(Value) ? Options : typeof(T) == typeof(float) || typeof(T) == typeof(int) ? Options.Append(Value).Order().ToArray() : [Value, .. Options];
+
+    private Task Choose(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var i) && i >= 0 && i < _shown.Count ? ValueChanged.InvokeAsync(_shown[i]) : Task.CompletedTask;
+}

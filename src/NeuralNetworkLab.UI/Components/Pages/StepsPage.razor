@@ -1,0 +1,222 @@
+@page "/steps"
+@inject LabState Lab
+
+<div class="nl-page narrow">
+    <div>
+        <h1>Step through</h1>
+        <p class="nl-dim">One round of learning on one example, with the real numbers. It uses a copy of the Lab's network, so nothing here changes your run.</p>
+    </div>
+
+    <div class="nl-toolbar">
+        <Field Label="Example">
+            <Pick Options="Enumerable.Range(0, Math.Min(12, _data.Train.Count)).ToArray()" Value="_example" Text="ExampleName" Title="Example" ValueChanged="@((int v) => { _example = v; Run(); })" />
+        </Field>
+        <Field Label="Learning rate" Concept="learning-rate">
+            <Pick Options="@([0.01f, 0.03f, 0.1f, 0.3f, 1f, 3f])" Value="_rate" Text="@(v => v.ToString("0.##", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => { _rate = v; Run(); })" />
+        </Field>
+        <FluentButton Appearance="Appearance.Outline" OnClick="UseSmall" Title="XOR with two hidden neurons: small enough to check by hand">Use a tiny network</FluentButton>
+        <FluentButton Appearance="Appearance.Outline" OnClick="UseLab">Use the Lab's network</FluentButton>
+        <span class="nl-spacer"></span>
+        <span class="nl-dim">@_rounds rounds taken</span>
+    </div>
+
+    <div class="st-stages" role="tablist">
+        @for (var i = 0; i < Stages.Length; i++)
+        {
+            var index = i;
+            <button type="button" role="tab" aria-selected="@(i == _stage ? "true" : "false")" class="st-stage @(i == _stage ? "on" : "")" @onclick="@(() => _stage = index)">
+                <b>@(i + 1). @Stages[i].Name</b><span>@Stages[i].Hint</span>
+            </button>
+        }
+    </div>
+
+    <div class="nl-card nl-stack">
+        @switch (_stage)
+        {
+            case 0:
+                <p>Each neuron multiplies its inputs by its weights, adds them up with its bias to get <b>z</b>, then bends that with its activation function to get <b>a</b>. Its a is an input to the next layer. <Explain Id="neuron" /></p>
+                <div class="nl-row">@foreach (var (name, value) in _data.InputNames.Zip(_trace.Inputs)) { <span class="st-pill">@name = <b>@F(value)</b></span> }</div>
+                @for (var l = 0; l < Before.Count; l++)
+                {
+                    var layer = Before[l];
+                    <h2>@LayerName(l) <span class="nl-dim">a = @Activation.Formula(layer.Activation)</span></h2>
+                    @for (var n = 0; n < Math.Min(MaxNeurons, layer.NeuronCount); n++)
+                    {
+                        <div class="st-line"><span class="st-name">@NeuronName(l, n)</span><code>z = @SumOf(layer, n) = <b>@F(layer.Sums[n])</b> → a = <b>@F(layer.Outputs[n])</b></code></div>
+                    }
+                    @More(layer.NeuronCount)
+                }
+                break;
+
+            case 1:
+                <p>The loss turns the difference between the answer and the right one into a single number. The whole aim is to make it smaller. <Explain Id="loss" /></p>
+                <table class="nl-table">
+                    <thead><tr><th>Output</th><th>Network said</th><th>Right answer</th><th>Difference</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < _trace.Target.Length; i++)
+                        {
+                            <tr><td>@_data.OutputNames[i]</td><td>@F(Before[^1].Outputs[i])</td><td>@F(_trace.Target[i])</td><td>@F(Before[^1].Outputs[i] - _trace.Target[i])</td></tr>
+                        }
+                    </tbody>
+                </table>
+                <code>@LossFormula</code>
+                <div class="nl-stat"><b>@F(_trace.LossBefore)</b><span>@Loss.Name(_trace.LossKind)</span></div>
+                break;
+
+            case 2:
+                <p>Now blame flows backwards. <b>δ</b> says how the loss changes as a neuron's z goes up. The output's comes from the loss; every other neuron adds up the δ of the neurons it feeds, through the weights it feeds them with, times its own slope f'(z). <Explain Id="backpropagation" /></p>
+                @for (var l = Before.Count - 1; l >= 0; l--)
+                {
+                    var layer = Before[l];
+                    var isOutput = l == Before.Count - 1;
+                    <h2>@LayerName(l)</h2>
+                    @for (var n = 0; n < Math.Min(MaxNeurons, layer.NeuronCount); n++)
+                    {
+                        <div class="st-line"><span class="st-name">@NeuronName(l, n)</span><code>@(isOutput ? OutputDelta(n) : HiddenDelta(l, n)) = <b>@F(layer.Deltas[n])</b></code></div>
+                    }
+                    @More(layer.NeuronCount)
+                }
+                break;
+
+            default:
+                <p>A weight's gradient is its neuron's δ times the input it carries. Every weight then moves a little the other way: <code>new = old − rate × gradient</code>. A bias's gradient is just δ. <Explain Id="gradient" /></p>
+                @for (var l = 0; l < Before.Count; l++)
+                {
+                    var (layer, after) = (Before[l], _trace.After.Layers[l]);
+                    <h2>@LayerName(l)</h2>
+                    <div class="nl-scroll">
+                        <table class="nl-table">
+                            <thead><tr><th>Neuron</th><th>Weight from</th><th>δ × input = gradient</th><th>Old − rate × gradient = new</th></tr></thead>
+                            <tbody>
+                                @for (var n = 0; n < Math.Min(3, layer.NeuronCount); n++)
+                                {
+                                    @for (var i = 0; i < Math.Min(4, layer.InputCount); i++)
+                                    {
+                                        var g = layer.Weights.Gradients[n * layer.InputCount + i];
+                                        <tr><td>@NeuronName(l, n)</td><td>@InputName(l, i)</td><td>@F(layer.Deltas[n]) × @F(layer.Inputs[i]) = <b>@F(g)</b></td><td>@F(layer.Weights[n, i]) − @F(_rate) × @F(g) = <b>@F(after.Weights[n, i])</b></td></tr>
+                                    }
+                                    <tr><td>@NeuronName(l, n)</td><td>bias</td><td><b>@F(layer.Biases.Gradients[n])</b></td><td>@F(layer.Biases[n, 0]) − @F(_rate) × @F(layer.Biases.Gradients[n]) = <b>@F(after.Biases[n, 0])</b></td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (layer.NeuronCount > 3 || layer.InputCount > 4)
+                    {
+                        <span class="nl-dim">Showing the first few of @layer.Weights.Count weights.</span>
+                    }
+                }
+                <div class="nl-stats">
+                    <div class="nl-stat"><b>@F(_trace.LossBefore)</b><span>Loss before</span></div>
+                    <div class="nl-stat"><b>@F(_trace.LossAfter)</b><span>Loss after, on the same example</span></div>
+                </div>
+                <p>@(_trace.LossAfter <= _trace.LossBefore ? "A little better. Training is this, thousands of times." : "Worse! The step was too big and went past the answer. Try a lower learning rate.")</p>
+                break;
+        }
+    </div>
+
+    <div class="nl-row">
+        <FluentButton Appearance="Appearance.Outline" OnClick="@(() => _stage--)" Disabled="@(_stage == 0)">Back</FluentButton>
+        @if (_stage < Stages.Length - 1)
+        {
+            <FluentButton Appearance="Appearance.Accent" OnClick="@(() => _stage++)">Next: @Stages[_stage + 1].Name.ToLowerInvariant()</FluentButton>
+        }
+        else
+        {
+            <FluentButton Appearance="Appearance.Accent" OnClick="TakeStep">Keep these weights and go to the next example</FluentButton>
+        }
+    </div>
+</div>
+
+@code {
+    private const int MaxNeurons = 8;
+    private const int MaxTerms = 4;
+    private static readonly (string Name, string Hint)[] Stages = [("Forward", "work out an answer"), ("Loss", "measure the error"), ("Backward", "share out the blame"), ("Update", "nudge the weights")];
+
+    private static readonly ExperimentSpec Small = new() { Problem = ProblemKind.GateXor, HiddenLayers = [new LayerSpec(2, ActivationKind.Tanh)], Seed = 3 };
+
+    private ExperimentSpec _spec = default!;
+    private Dataset _data = default!;
+    private DenseNetwork _network = default!;
+    private StepTrace _trace = default!;
+    private int _example;
+    private int _stage;
+    private int _rounds;
+    private float _rate = 0.3f;
+
+    private IReadOnlyList<Layer> Before => _trace.Before.Layers;
+
+    protected override void OnInitialized() => UseLab();
+
+    private void UseLab() => Use(Lab.Spec, Lab.Session.Data, Lab.Session.Current.Network.Clone());
+
+    private void UseSmall() => Use(Small, DatasetBuilder.Build(Small), Small.CreateNetwork());
+
+    private void Use(ExperimentSpec spec, Dataset data, DenseNetwork network)
+    {
+        (_spec, _data, _network, _example, _stage, _rounds) = (spec, data, network, Math.Min(1, data.Train.Count - 1), 0, 0);
+        Run();
+    }
+
+    private void Run()
+    {
+        var sample = _data.Train[_example];
+        _trace = StepTrace.Run(_network, sample.Inputs, sample.Target, _spec.Loss, _rate);
+    }
+
+    private void TakeStep()
+    {
+        _network = _trace.After;
+        _example = (_example + 1) % Math.Min(12, _data.Train.Count);
+        _stage = 0;
+        _rounds++;
+        Run();
+    }
+
+    private static string F(double value) => Svg.Short(Math.Round(value, 5));
+    private static string Signed(double value) => value < 0 ? $"({F(value)})" : F(value);
+
+    private string ExampleName(int i) => $"{i + 1}: " + string.Join(", ", _data.Train[i].Inputs.Take(3).Select(v => F(Math.Round(v, 2)))) + " → " + string.Join(", ", _data.Train[i].Target.Select(v => F(Math.Round(v, 2))));
+    private string LayerName(int l) => l == Before.Count - 1 ? "Output" : $"Hidden layer {l + 1}";
+    private string NeuronName(int l, int n) => l == Before.Count - 1 ? _data.OutputNames[n] : $"neuron {n + 1}";
+    private string InputName(int l, int i) => l == 0 ? _data.InputNames[i] : $"neuron {i + 1}";
+
+    private static string Sum(IEnumerable<string> terms, int count) => string.Join(" + ", terms.Take(MaxTerms)) + (count > MaxTerms ? $" + … ({count - MaxTerms} more)" : "");
+
+    private static string SumOf(Layer layer, int n) =>
+        Sum(Enumerable.Range(0, layer.InputCount).Select(i => $"{Signed(layer.Weights[n, i])}×{Signed(layer.Inputs[i])}"), layer.InputCount) + $" + {Signed(layer.Biases[n, 0])}";
+
+    private string HiddenDelta(int l, int n)
+    {
+        var (layer, next) = (Before[l], Before[l + 1]);
+        return $"δ = {F(Activation.Derivative(layer.Activation, layer.Sums[n]))} × ({Sum(Enumerable.Range(0, next.NeuronCount).Select(k => $"{Signed(next.Weights[k, n])}×{Signed(next.Deltas[k])}"), next.NeuronCount)})";
+    }
+
+    private string OutputDelta(int n)
+    {
+        var output = Before[^1];
+        var difference = $"({F(output.Outputs[n])} − {F(_trace.Target[n])})";
+        var count = output.NeuronCount;
+        return _trace.LossKind switch
+        {
+            LossKind.MeanSquaredError when output.Activation == ActivationKind.Softmax => "δ (through softmax, where every output affects the others)",
+            LossKind.MeanSquaredError => $"δ = {(count == 1 ? "2" : $"2/{count}")} × {difference} × {F(Activation.Derivative(output.Activation, output.Sums[n]))}",
+            LossKind.BinaryCrossEntropy when count > 1 => $"δ = {difference} / {count}",
+            _ => $"δ = {difference}"
+        };
+    }
+
+    private string LossFormula => _trace.LossKind switch
+    {
+        LossKind.MeanSquaredError => "the average of (said − right)²",
+        LossKind.BinaryCrossEntropy => "−log(said) if the right answer is 1, −log(1 − said) if it's 0",
+        _ => "−log(the probability it gave to the right class)"
+    };
+
+    private static RenderFragment More(int neurons) => __builder =>
+    {
+        if (neurons > MaxNeurons)
+        {
+            <span class="nl-dim">… and @(neurons - MaxNeurons) more neurons</span>
+        }
+    };
+}

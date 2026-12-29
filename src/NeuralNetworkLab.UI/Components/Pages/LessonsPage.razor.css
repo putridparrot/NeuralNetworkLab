@@ -1,0 +1,4 @@
+.ls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.ls-card { font: inherit; color: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 6px; border: 1px solid var(--neutral-stroke-divider-rest); background: var(--nl-card); cursor: pointer; }
+.ls-card:hover, .ls-card:focus-visible { border-color: var(--accent-fill-rest); outline: none; }
+.ls-card b { font-size: 15px; }

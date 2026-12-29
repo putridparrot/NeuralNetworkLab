@@ -1,0 +1,78 @@
+@* The answer at every point of the plane, with the examples on top. Classes differ in shape as well as colour. *@
+<div class="pv">
+    <svg viewBox="0 0 @S @S" role="img" aria-label="The network's answer at every point, with the examples on top">
+        @if (Picture is not null)
+        {
+            <image href="@Picture" width="@S" height="@S" preserveAspectRatio="none" />
+        }
+        <line x1="@X(0)" x2="@X(0)" y1="0" y2="@S" class="pv-axis" />
+        <line x1="0" x2="@S" y1="@Y(0)" y2="@Y(0)" class="pv-axis" />
+        @foreach (var sample in Data.Train.Take(MaxPoints))
+        {
+            <path d="@Shape(sample)" class="pv-point c@(ColourOf(sample))" />
+        }
+        @if (ShowTest)
+        {
+            @foreach (var sample in Data.Test.Take(MaxPoints))
+            {
+                <path d="@Shape(sample)" class="pv-point test c@(ColourOf(sample))" />
+            }
+        }
+    </svg>
+</div>
+<div class="nl-row nl-dim">
+    @for (var c = 0; c < Classes; c++)
+    {
+        <span class="pv-key"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="@Shape(7, 7, 5, c)" class="pv-point c@(c)" /></svg>@(IsGate ? c.ToString() : DatasetBuilder.ClassName(c))</span>
+    }
+    <span class="nl-spacer"></span>
+    @if (Data.Test.Count > 0)
+    {
+        <label class="nl-check"><input type="checkbox" @bind="ShowTest" />Show test points (ringed)</label>
+    }
+</div>
+
+@code {
+    private const int S = 320;
+    private const int MaxPoints = 500;
+
+    [Parameter, EditorRequired] public Dataset Data { get; set; } = default!;
+    [Parameter] public string? Picture { get; set; }
+    [Parameter] public bool IsGate { get; set; }
+    private bool ShowTest { get; set; }
+
+    private int Classes => Math.Max(2, Data.OutputNames.Count);
+    private static int ColourOf(Sample sample) => sample.Class;
+    private string X(float x) => Svg.N((x - Data.Min) / (Data.Max - Data.Min) * S);
+    private string Y(float y) => Svg.N((Data.Max - y) / (Data.Max - Data.Min) * S);
+
+    // the points only change when the data does: redrawing hundreds of them each time would be a waste
+    private Dictionary<Sample, string> _shapes = [];
+    private Dataset? _shapesOf;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shapesOf, Data))
+        {
+            _shapesOf = Data;
+            var radius = IsGate ? 9 : 4.2;
+            _shapes = Data.Train.Concat(Data.Test).ToDictionary(s => s, s => Shape((s.Position.X - Data.Min) / (Data.Max - Data.Min) * S,
+                (Data.Max - s.Position.Y) / (Data.Max - Data.Min) * S, radius, s.Class), ReferenceEqualityComparer.Instance as IEqualityComparer<Sample>);
+        }
+    }
+
+    private string Shape(Sample sample) => _shapes[sample];
+
+    /// <summary>Circle, square, triangle or diamond.</summary>
+    private static string Shape(double x, double y, double r, int c)
+    {
+        string N(double v) => Svg.N(v);
+        return c switch
+        {
+            1 => $"M{N(x - r)} {N(y)}a{N(r)} {N(r)} 0 1 0 {N(2 * r)} 0a{N(r)} {N(r)} 0 1 0 {N(-2 * r)} 0z",
+            0 => $"M{N(x - r * 0.88)} {N(y - r * 0.88)}h{N(1.76 * r)}v{N(1.76 * r)}h{N(-1.76 * r)}z",
+            2 => $"M{N(x)} {N(y - r * 1.15)}L{N(x + r * 1.1)} {N(y + r * 0.8)}H{N(x - r * 1.1)}z",
+            _ => $"M{N(x)} {N(y - r * 1.25)}L{N(x + r * 1.1)} {N(y)}L{N(x)} {N(y + r * 1.25)}L{N(x - r * 1.1)} {N(y)}z"
+        };
+    }
+}

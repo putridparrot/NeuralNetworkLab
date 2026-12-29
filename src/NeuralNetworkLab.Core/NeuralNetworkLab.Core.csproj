@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NeuralNetworkLab</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- handwritten digits (see Datasets/Digits/SOURCE.md) and the Tiny GPT training texts -->
+    <EmbeddedResource Include="Datasets\Digits\optdigits.*" LogicalName="NeuralNetworkLab.Digits.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Language\Texts\*.txt" LogicalName="NeuralNetworkLab.Texts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

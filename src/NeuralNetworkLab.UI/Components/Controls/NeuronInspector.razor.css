@@ -1,0 +1,2 @@
+.ni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 18px; }
+::deep .ni-picked { outline: 2px solid var(--accent-fill-rest); outline-offset: 4px; border-radius: 2px; }

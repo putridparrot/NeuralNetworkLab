@@ -1,0 +1,14 @@
+.dg-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .dg-columns { grid-template-columns: 1fr; } }
+.dg-draw { display: flex; gap: 18px; flex-wrap: wrap; }
+.dg-seen { width: 112px; height: 112px; image-rendering: pixelated; border: 1px solid var(--nl-axis); border-radius: 4px; margin-top: 4px; display: block; }
+.dg-guess { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 8px; }
+.dg-guess .nl-stat b { font-size: 34px; }
+.dg-weights { display: grid; grid-template-columns: repeat(auto-fill, 52px); gap: 8px; }
+.dg-weights figure { margin: 0; text-align: center; font-size: 11px; }
+.dg-weights img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; display: block; }
+.dg-confusion { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; width: 100%; max-width: 460px; }
+.dg-confusion th { font-weight: 600; padding: 2px; }
+.dg-confusion td { height: 24px; text-align: center; border-radius: 3px; background: var(--nl-grid); }
+.dg-confusion td.right { background: color-mix(in srgb, var(--nl-positive) calc(var(--share) * 45%), var(--nl-card)); }
+.dg-confusion td.wrong { background: color-mix(in srgb, var(--nl-negative) calc(25% + var(--share) * 60%), var(--nl-card)); font-weight: 600; }

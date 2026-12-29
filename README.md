@@ -1,0 +1,59 @@
+# Neural Network Lab
+
+A desktop app for seeing how neural networks work. Change the inputs, outputs, hidden layers, activation functions and training settings, and watch what each one does while the network learns.
+
+It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://www.tryphotino.io/)), for Windows, macOS and Linux. The networks are written from scratch too, with no machine learning library, so the code is there to read.
+
+## What's in it
+
+- **Lab**: sort points into groups, fit curves, learn logic gates or a table you type in. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
+- **Digits**: train on real handwriting, then draw your own.
+- **Tiny GPT**: a very small version of the design behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
+- **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
+- **Concepts**: every term explained. The same text is behind the **?** beside each option.
+
+## Run it
+
+You need the [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later.
+
+```
+dotnet run --project src/NeuralNetworkLab.Desktop -c Release
+```
+
+Use Release: training is noticeably slower in Debug. Windows needs the WebView2 runtime (part of Windows 11, and usually already on Windows 10). Linux needs WebKitGTK 4.1.
+
+To make a copy that runs without the SDK, for example for an Apple silicon Mac:
+
+```
+dotnet publish src/NeuralNetworkLab.Desktop -c Release -r osx-arm64 --self-contained -o publish/osx-arm64
+```
+
+Use `osx-x64`, `win-x64` or `linux-x64` for the others.
+
+Settings and saved experiments are in `.neuralnetworklab` in your home folder.
+
+## Find your way around the code
+
+| Where | What |
+|---|---|
+| `src/NeuralNetworkLab.Core` | The networks, training, data, lessons and explanations. No UI. |
+| `src/NeuralNetworkLab.UI` | The pages and controls, as a Razor class library. |
+| `src/NeuralNetworkLab.Desktop` | The window. |
+| `tests` | `dotnet test NeuralNetworkLab.slnx` |
+| `tools/preview` | The same UI as a local website, to check in a browser. |
+
+To see how learning works, read these in order:
+
+1. `Networks/Layer.cs`: what a layer does forwards, and how blame comes back through it.
+2. `Networks/DenseNetwork.cs`: the layers together.
+3. `Training/TrainingSession.cs`: `TrainBatch` is the whole of learning in one method.
+4. `Language/TinyGpt.cs` and `Language/Matrix.cs`: a transformer, including attention.
+
+`GradientTests` checks all the calculus by nudging every weight and seeing how the loss really changes.
+
+## Credits
+
+Digits: *Optical Recognition of Handwritten Digits*, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, [doi.org/10.24432/C50P49](https://doi.org/10.24432/C50P49), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data files are unchanged.
+
+Tiny GPT's other texts are traditional nursery rhymes and the opening of *Alice's Adventures in Wonderland* by Lewis Carroll (1865), both in the public domain.

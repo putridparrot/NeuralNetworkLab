@@ -1,0 +1,109 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject SettingsService Settings
+@inject ThemeState Theme
+@inject IJSRuntime JS
+
+<FluentDesignTheme Mode="@Mode" OnLuminanceChanged="@(e => Apply(e.IsDark))" />
+
+@* color-scheme: native controls (selects, sliders, scrollbars) follow the app's theme, not just the computer's *@
+<div class="nl-root @(Theme.IsDark ? "nl-dark" : "")" style="color-scheme: @(Theme.IsDark ? "dark" : "light")">
+    <header class="nl-header">
+        <a class="nl-brand" href="/">
+            <img src="_content/NeuralNetworkLab.UI/img/logo.svg" alt="" width="24" height="24" />
+            <span>@AppIdentity.DisplayName</span>
+        </a>
+        <span class="nl-spacer"></span>
+        <FluentButton Appearance="Appearance.Stealth" OnClick="ToggleTheme" Title="@(Theme.IsDark ? "Switch to light" : "Switch to dark")"
+                      aria-label="@(Theme.IsDark ? "Switch to light" : "Switch to dark")">
+            @if (Theme.IsDark)
+            {
+                <FluentIcon Value="@(new Icons.Regular.Size20.WeatherSunny())" Color="Color.Neutral" />
+            }
+            else
+            {
+                <FluentIcon Value="@(new Icons.Regular.Size20.WeatherMoon())" Color="Color.Neutral" />
+            }
+        </FluentButton>
+    </header>
+
+    <div class="nl-main">
+        <NavMenu />
+        <main class="nl-content">
+            <ErrorBoundary @ref="_errors">
+                <ChildContent>@Body</ChildContent>
+                <ErrorContent Context="ex">
+                    <div class="blazor-error-boundary">
+                        <details>
+                            <summary>@ex.Message</summary>
+                            <pre>@ex.ToString()</pre>
+                        </details>
+                        <FluentButton OnClick="@(() => _errors?.Recover())">Try again</FluentButton>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
+        </main>
+    </div>
+
+    <StatusBar />
+</div>
+
+@code {
+    private ErrorBoundary? _errors;
+    private ThemeMode _applied;
+
+    private DesignThemeModes Mode => Settings.Current.Theme switch
+    {
+        ThemeMode.Light => DesignThemeModes.Light,
+        ThemeMode.Dark => DesignThemeModes.Dark,
+        _ => DesignThemeModes.System
+    };
+
+    protected override void OnInitialized()
+    {
+        _applied = Settings.Current.Theme;
+        Theme.Set(_applied == ThemeMode.Dark);
+        Settings.Changed += OnSettingsChanged;
+    }
+
+    // a page that failed doesn't stop the next one
+    protected override void OnParametersSet() => _errors?.Recover();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ApplySettingAsync();
+            await JS.InvokeVoidAsync("NeuralNetworkLab.hideSplash");
+        }
+    }
+
+    private void ToggleTheme() =>
+        Settings.Update(Settings.Current with { Theme = Theme.IsDark ? ThemeMode.Light : ThemeMode.Dark });
+
+    private void OnSettingsChanged() => _ = InvokeAsync(async () =>
+    {
+        // FluentDesignTheme reports the computer's changes but not the app's own setting changing
+        if (Settings.Current.Theme != _applied)
+        {
+            _applied = Settings.Current.Theme;
+            await ApplySettingAsync();
+        }
+    });
+
+    private async Task ApplySettingAsync()
+    {
+        var mode = Settings.Current.Theme;
+        Apply(mode == ThemeMode.Dark || (mode == ThemeMode.System && await JS.InvokeAsync<bool>("NeuralNetworkLab.osPrefersDark")));
+        await JS.InvokeVoidAsync("NeuralNetworkLab.rememberTheme", mode.ToString().ToLowerInvariant());
+        StateHasChanged();
+    }
+
+    private void Apply(bool dark)
+    {
+        Theme.Set(dark);
+        StateHasChanged();
+    }
+
+    public void Dispose() => Settings.Changed -= OnSettingsChanged;
+}

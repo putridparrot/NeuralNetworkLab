@@ -1,0 +1,19 @@
+@page "/settings"
+@inject SettingsService Settings
+@inject ExperimentLibrary Library
+
+<div class="nl-page narrow">
+    <h1>Settings</h1>
+    <div class="nl-card nl-stack se">
+        <Field Label="Theme">
+            <Pick Options="Enum.GetValues<ThemeMode>()" Value="Settings.Current.Theme" Text="@(t => t == ThemeMode.System ? "Same as the computer" : t.ToString())" Title="Theme"
+                  ValueChanged="@((ThemeMode t) => Settings.Update(Settings.Current with { Theme = t }))" />
+        </Field>
+    </div>
+    <div class="nl-card nl-stack">
+        <b>Files</b>
+        <p>Saved experiments are in <code>@Library.Folder</code>. Copy the JSON files to share them.</p>
+        <b>Digits data</b>
+        <p class="nl-dim">Optical Recognition of Handwritten Digits, E. Alpaydin and C. Kaynak, UCI Machine Learning Repository (doi.org/10.24432/C50P49), licensed under CC BY 4.0.</p>
+    </div>
+</div>
