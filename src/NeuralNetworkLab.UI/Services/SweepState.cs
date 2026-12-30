@@ -83,7 +83,7 @@ public sealed class SweepState(LabState lab, DigitsState digits) : IDisposable
     public async Task StartAsync()
     {
         var (kind, values, seeds, epochs, onDigits) = (Kind, Chosen, Seeds, Epochs, OnDigits);
-        var sweep = await Task.Run(() => new Sweep(kind, values, seeds, epochs, onDigits ? DigitsDataset.Load() : null));
+        var sweep = await Task.Run(() => new Sweep(kind, values, seeds, epochs, onDigits ? digits.Data : null));
         Current?.Dispose();
         Current = sweep;
         _ = sweep.Start();

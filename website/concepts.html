@@ -52,6 +52,7 @@
     <li><a href="#embedding">Embedding</a></li>
     <li><a href="#epoch">Epoch</a></li>
     <li><a href="#filters">Filters</a></li>
+    <li><a href="#fine-tuning">Fine-tuning</a></li>
     <li><a href="#forecasting">Forecasting</a></li>
     <li><a href="#other-columns">Forecasting from other columns</a></li>
     <li><a href="#gradient">Gradient</a></li>
@@ -290,6 +291,12 @@
         <p>The score for not learning anything: always giving the commonest answer or the average amount, or forecasting that nothing will change.</p>
         <p class="soft">90% right sounds good, but not if 90% of the rows have the same answer. A network is only worth having if it beats this.</p>
         <p><a href="guide.html#csv">Use your own data</a></p>
+    </article>
+    <article class="concept" id="fine-tuning">
+        <h3>Fine-tuning</h3>
+        <p>Training a network a little further, on new examples, instead of starting again. It keeps most of what it knew.</p>
+        <p class="soft">A few examples would be lost among thousands, so each one is shown many times. The old examples stay in the mix: trained on the new ones alone, a network soon forgets the rest. The new ones only teach it what they show, so a few drawings by one person help most with that person's writing.</p>
+        <p><a href="guide.html#teach">Teach it your handwriting</a></p>
     </article>
 </section>
 

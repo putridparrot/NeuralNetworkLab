@@ -18,6 +18,14 @@ public static class DigitsDataset
 
     public static Dataset Load() => Loaded.Value;
 
+    /// <summary>A picture and the digit it is, to learn from.</summary>
+    public static Sample Example(float[] pixels, int digit)
+    {
+        var target = new float[10];
+        target[digit] = 1;
+        return new Sample(pixels, target);
+    }
+
     /// <summary>The same picture moved sideways. What goes over the edge is lost, but the outer columns are nearly always empty.</summary>
     /// <param name="across">How many pixels to the right, or to the left if it's negative.</param>
     public static float[] Moved(float[] pixels, int across)
@@ -55,9 +63,7 @@ public static class DigitsDataset
                 pixels[i] = int.Parse(numbers[i]) / 16f; // each is a count from 0 to 16
             }
 
-            var target = new float[10];
-            target[int.Parse(numbers[Pixels])] = 1;
-            samples.Add(new Sample(pixels, target));
+            samples.Add(Example(pixels, int.Parse(numbers[Pixels])));
         }
 
         return [.. samples];

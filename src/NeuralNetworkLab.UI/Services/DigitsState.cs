@@ -12,6 +12,15 @@ public sealed class DigitsState : IDisposable
 {
     private TrainingSession? _session;
 
+    /// <param name="own">The user's drawings to learn from too.</param>
+    public DigitsState(OwnDigits? own = null)
+    {
+        Own = own ?? new OwnDigits();
+        Own.Changed += () => _session?.AlsoLearn(Own.Examples, OwnDigits.Times);
+    }
+
+    public OwnDigits Own { get; }
+
     public ExperimentSpec Spec { get; private set; } = new()
     {
         HiddenLayers = [new LayerSpec(24, ActivationKind.ReLU)],
@@ -24,11 +33,18 @@ public sealed class DigitsState : IDisposable
     };
 
     /// <summary>Made on first use: loading the digits takes a moment.</summary>
-    public TrainingSession Session => _session ??= new TrainingSession(Spec, DigitsDataset.Load());
+    public TrainingSession Session => _session ??= Create();
+
+    /// <summary>The digits with the user's own among them, for a sweep.</summary>
+    public Dataset Data => Own.All.Count == 0 ? DigitsDataset.Load()
+        : DigitsDataset.Load() with { Train = [.. DigitsDataset.Load().Train, .. Enumerable.Repeat(Own.Examples, OwnDigits.Times).SelectMany(e => e)] };
 
     public bool IsRunning => _session?.IsRunning ?? false;
 
     public List<List<(float X, float Y)>> Strokes { get; } = [];
+
+    /// <summary>What the drawing on the pad was added to the user's own as, if it has been.</summary>
+    public OwnDigit? Taught { get; set; }
 
     /// <param name="spec">The new settings. <see cref="ExperimentSpec.Normalised"/> isn't used: it's for the Lab's problems.</param>
     public void Change(ExperimentSpec spec)
@@ -52,4 +68,15 @@ public sealed class DigitsState : IDisposable
     }
 
     public void Dispose() => _session?.Dispose();
+
+    private TrainingSession Create()
+    {
+        var session = new TrainingSession(Spec, DigitsDataset.Load());
+        if (Own.All.Count > 0)
+        {
+            session.AlsoLearn(Own.Examples, OwnDigits.Times);
+        }
+
+        return session;
+    }
 }
