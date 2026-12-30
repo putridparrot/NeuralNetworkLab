@@ -14,7 +14,7 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
-/// <param name="Page">Where it's done: "/" (the Lab) or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/digits" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -143,6 +143,17 @@ public static class LessonLibrary
             new("Now choose the XOR quadrants problem and find the one input that solves it with no hidden layer.",
                 "x₁x₂ is positive in two opposite corners and negative in the others: exactly the pattern.",
                 null, (s, e) => e is { Problem: ProblemKind.Xor, HiddenLayers.Count: 0 } && s.TrainAccuracy >= 0.95)
+        ]),
+        new("filters", "Seeing shapes", "Why do networks for pictures use filters?", "/digits", ["filters", "pooling", "test-set"],
+        [
+            new("Set Filters to Off and press Run. Pause after about 20 epochs. Note how many test digits it gets right, then how many when they're moved one pixel sideways.",
+                "About 95% right, but only about half once they've moved. It has a separate weight for every pixel, so a stroke one pixel along is something new to it."),
+            new("Set Filters to 16 and run it for about 20 epochs again.",
+                "About 97% right, and about two thirds when moved. That's better but not cured: the filters find a stroke anywhere, but the layers after them still care where it was."),
+            new("Draw a digit, and look at what each filter found in it.",
+                "Some filters light up along upright strokes, others along level or sloping ones, or at edges. Nobody told them to look for those. Some are harder to put into words."),
+            new("One run can be lucky. Go to the Sweep page, start from Digits, choose Filters as the setting to try and press Run.",
+                "Each number of filters is tried from several seeds. More filters score better, but take longer to train. Look at how much the dots for Off and 4 overlap: with one run of each, you could have been misled.")
         ]),
         new("next-character", "Predicting the next character", "How does ChatGPT write?", "/gpt", ["token", "attention", "temperature", "chatgpt"],
         [

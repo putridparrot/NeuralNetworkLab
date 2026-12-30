@@ -36,7 +36,7 @@ public sealed class TrainingSession : BackgroundTrainer
     {
         _spec = dataset is null ? spec.Normalised() : spec;
         Data = dataset ?? DatasetBuilder.Build(_spec);
-        _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed);
+        _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed, _spec.Filters);
         _random = new Random(_spec.Seed);
         _order = Enumerable.Range(0, Data.Train.Count).ToArray();
         _random.Shuffle(_order);
@@ -162,22 +162,32 @@ public sealed class TrainingSession : BackgroundTrainer
     {
         for (var l = 0; l < _network.Layers.Count; l++)
         {
-            var weights = _network.Layers[l].Weights;
-            double size = 0;
-            for (var i = 0; i < weights.Count; i++)
-            {
-                weights.Gradients[i] /= count;
-                size += Math.Abs(weights.Gradients[i]);
-                weights.Gradients[i] += spec.L2 * weights.Values[i] + spec.L1 * MathF.Sign(Finite(weights.Values[i]));
-            }
-
-            _gradientSizes[l] = size / weights.Count;
-            var biases = _network.Layers[l].Biases.Gradients;
-            for (var i = 0; i < biases.Length; i++)
-            {
-                biases[i] /= count;
-            }
+            _gradientSizes[l] = Average(_network.Layers[l].Weights, _network.Layers[l].Biases, count, spec);
         }
+
+        if (_network.Filters is { } filters)
+        {
+            Average(filters.Weights, filters.Biases, count, spec);
+        }
+    }
+
+    /// <summary>Gives back the average size of the weights' gradients, before L1 and L2.</summary>
+    private static double Average(Parameter weights, Parameter biases, int count, ExperimentSpec spec)
+    {
+        double size = 0;
+        for (var i = 0; i < weights.Count; i++)
+        {
+            weights.Gradients[i] /= count;
+            size += Math.Abs(weights.Gradients[i]);
+            weights.Gradients[i] += spec.L2 * weights.Values[i] + spec.L1 * MathF.Sign(Finite(weights.Values[i]));
+        }
+
+        for (var i = 0; i < biases.Count; i++)
+        {
+            biases.Gradients[i] /= count;
+        }
+
+        return size / weights.Count;
     }
 
     private static float Finite(float value) => float.IsNaN(value) ? 0 : value; // Math.Sign throws on NaN

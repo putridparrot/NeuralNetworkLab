@@ -90,14 +90,20 @@ public sealed class Layer
     {
         for (var n = 0; n < NeuronCount; n++)
         {
-            var blame = 0f;
-            for (var k = 0; k < next.NeuronCount; k++)
-            {
-                blame += next.Weights.Values[k * next.InputCount + n] * next.Deltas[k];
-            }
-
-            Deltas[n] = blame * Kept[n] * Activations.Activation.Derivative(Activation, Sums[n]);
+            Deltas[n] = next.BlameFor(n) * Kept[n] * Activations.Activation.Derivative(Activation, Sums[n]);
         }
+    }
+
+    /// <summary>How the loss changes with one of this layer's inputs: every neuron's delta, through the weight it gave that input.</summary>
+    internal float BlameFor(int input)
+    {
+        var blame = 0f;
+        for (var n = 0; n < NeuronCount; n++)
+        {
+            blame += Weights.Values[n * InputCount + input] * Deltas[n];
+        }
+
+        return blame;
     }
 
     /// <summary>A weight's gradient is its neuron's delta times the input it carries. Adds to what's there, for batches.</summary>

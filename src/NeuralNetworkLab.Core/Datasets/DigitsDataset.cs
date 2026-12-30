@@ -1,3 +1,5 @@
+using NeuralNetworkLab.Networks;
+
 namespace NeuralNetworkLab.Datasets;
 
 /// <summary>
@@ -15,6 +17,28 @@ public static class DigitsDataset
         Enumerable.Range(0, 10).Select(i => i.ToString()).ToArray(), ProblemView.Table, true, true));
 
     public static Dataset Load() => Loaded.Value;
+
+    /// <summary>The same picture moved sideways. What goes over the edge is lost, but the outer columns are nearly always empty.</summary>
+    /// <param name="across">How many pixels to the right, or to the left if it's negative.</param>
+    public static float[] Moved(float[] pixels, int across)
+    {
+        var moved = new float[Pixels];
+        for (var i = 0; i < Pixels; i++)
+        {
+            var x = i % Side - across;
+            moved[i] = x is >= 0 and < Side ? pixels[i - across] : 0;
+        }
+
+        return moved;
+    }
+
+    /// <summary>The share of the test digits a network gets right when they're all one pixel to the left, or to the right.</summary>
+    public static double RightWhenMoved(DenseNetwork network)
+    {
+        var data = Load();
+        var copy = network.Clone();
+        return new[] { -1, 1 }.Average(across => (double)data.Test.Count(s => data.IsCorrect(copy.Forward(Moved(s.Inputs, across)), s.Target)) / data.Test.Count);
+    }
 
     private static Sample[] Read(string name)
     {

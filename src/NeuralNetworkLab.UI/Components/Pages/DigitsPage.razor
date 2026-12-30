@@ -1,9 +1,15 @@
 @page "/digits"
 @inherits LiveComponent
 @inject DigitsState Digits
+@inject LabState Lab
 @inject ThemeState Theme
 
 <div class="nl-page">
+    @if (Lab.Lesson?.Page == "/digits")
+    {
+        <LessonPanel />
+    }
+
     <div>
         <div class="nl-row"><h1>Handwritten digits</h1><About Guide="GuideLibrary.Digits" /></div>
         <p class="nl-dim">3,823 real digits as 8×8 pictures: 64 inputs, ten outputs. The test digits were written by different people.</p>
@@ -15,10 +21,13 @@
     }
     else
     {
-        <div class="nl-toolbar">
+        <div class="nl-toolbar dg-settings">
             <RunButtons Running="_session.IsRunning" OnToggle="Toggle" OnReset="Reset">
                 <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(_session.StepEpoch))" Title="Go through the training digits once, then stop">Epoch</FluentButton>
             </RunButtons>
+            <Field Label="Filters" Concept="filters">
+                <Pick Options="@([0, 4, 8, 16])" Value="Spec.Filters" Text="@(v => v == 0 ? "Off" : v.ToString())" Title="Filters" ValueChanged="@((int v) => Change(Spec with { Filters = v }))" />
+            </Field>
             <Field Label="Hidden layers" Concept="hidden-layer">
                 <Pick Options="@([0, 1, 2, 3])" Value="Spec.HiddenLayers.Count" Title="Hidden layers" ValueChanged="@((int v) => Shape(v, Neurons, Kind))" />
             </Field>
@@ -62,16 +71,36 @@
                     <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests. Nearly all its 7s had a bar across, for example, so a plain 7 can fool it.")</span>
                 </div>
 
-                <div class="nl-card nl-stack">
-                    <div class="nl-row"><span class="nl-card-title">@(Spec.HiddenLayers.Count == 0 ? "What each output looks for" : "What each first-layer neuron looks for")</span><Explain Id="weight" /></div>
-                    <span class="nl-dim">Each square is a neuron's 64 weights laid out as a picture. Blue pixels excite it and orange ones put it off.</span>
-                    <div class="dg-weights">
-                        @for (var i = 0; i < _weights.Length; i++)
-                        {
-                            <figure><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)</figcaption></figure>
-                        }
+                @if (_filters.Length > 0)
+                {
+                    <div class="nl-card nl-stack">
+                        <div class="nl-row"><span class="nl-card-title">What each filter looks for</span><Explain Id="filters" /></div>
+                        <span class="nl-dim">Each filter is 3×3 weights that slide over the picture. Blue pixels excite it and orange ones put it off. @(_maps.Length == 0 ? "Draw a digit to see where each one finds its pattern." : "Beside each is where it found its pattern in your drawing: the bluer, the stronger.")</span>
+                        <div class="dg-filters">
+                            @for (var i = 0; i < _filters.Length; i++)
+                            {
+                                <figure>
+                                    <div><img src="@_filters[i]" alt="@($"Weights of filter {i + 1}")" />@if (i < _maps.Length) {<img class="dg-map" src="@_maps[i]" alt="@($"Where filter {i + 1} found its pattern")" />}</div>
+                                    <figcaption class="nl-dim">@(i + 1)</figcaption>
+                                </figure>
+                            }
+                        </div>
+                        <span class="nl-dim">Pooling keeps the strongest of every 2×2 squares, so the next layer gets a 4×4 map from each filter. <Explain Id="pooling" /></span>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <div class="nl-card nl-stack">
+                        <div class="nl-row"><span class="nl-card-title">@(Spec.HiddenLayers.Count == 0 ? "What each output looks for" : "What each first-layer neuron looks for")</span><Explain Id="weight" /></div>
+                        <span class="nl-dim">Each square is a neuron's 64 weights laid out as a picture. Blue pixels excite it and orange ones put it off.</span>
+                        <div class="dg-weights">
+                            @for (var i = 0; i < _weights.Length; i++)
+                            {
+                                <figure><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)</figcaption></figure>
+                            }
+                        </div>
+                    </div>
+                }
             </div>
 
             <div class="nl-stack">
@@ -82,6 +111,7 @@
                         <div class="nl-stat"><b>@((Now.TestAccuracy ?? 0).ToString("P1"))</b><span>right (test) <Explain Id="test-set" /></span></div>
                         <div class="nl-stat"><b>@Now.Network.ParameterCount.ToString("N0")</b><span>parameters</span></div>
                     </div>
+                    <span class="nl-dim">With the test digits moved one pixel sideways, it gets <b class="dg-moved">@_moved.ToString("P0")</b> right.@(Now.Epoch == 0 ? "" : Spec.Filters == 0 ? " It learnt what each pixel means, not each shape. Turn on Filters and see whether that helps." : " Filters help, but the layers after them still care where things are.") Your own drawings are always put in the middle first.</span>
                     <LossChart Lines="@([new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray()), new("Test", "s2", Now.History.Select(p => ((double)p.Epoch, p.Test ?? 0)).ToArray())])" />
                     @if (Now.Diverged)
                     {
@@ -118,6 +148,9 @@
     private float[]? _guess;
     private string? _seen;
     private string[] _weights = [];
+    private string[] _filters = [];
+    private string[] _maps = [];
+    private double _moved;
     private int[,] _confusion = new int[10, 10];
 
     private ExperimentSpec Spec => Digits.Spec;
@@ -135,17 +168,19 @@
         var dark = Theme.IsDark;
         var session = await Task.Run(() => Digits.Session); // reads the digits the first time
         var snapshot = session.Current;
-        (_weights, _confusion) = await Task.Run(() => (Weights(snapshot, dark), Confusion(snapshot, session.Data)));
+        (_weights, _filters, _confusion, _moved) = await Task.Run(() => (
+            snapshot.Network.Filters is null ? Pictures(snapshot.Network.Layers[0].Weights, DigitsDataset.Side, dark) : [],
+            snapshot.Network.Filters is { } filters ? Pictures(filters.Weights, Convolution.Size, dark) : [],
+            Confusion(snapshot, session.Data), DigitsDataset.RightWhenMoved(snapshot.Network)));
         _session = session;
         Recognise();
     }
 
-    private static string[] Weights(TrainingSnapshot snapshot, bool dark)
-    {
-        var layer = snapshot.Network.Layers[0];
-        return Enumerable.Range(0, layer.NeuronCount).Select(n =>
+    /// <summary>Each row of weights as a square picture.</summary>
+    private static string[] Pictures(Parameter weights, int side, bool dark) =>
+        Enumerable.Range(0, weights.Rows).Select(n =>
         {
-            var row = layer.Weights.Values.AsSpan(n * layer.InputCount, layer.InputCount);
+            var row = weights.Values.AsSpan(n * weights.Columns, weights.Columns);
             var largest = 1e-6f;
             foreach (var w in row)
             {
@@ -158,8 +193,16 @@
                 levels[i] = Palette.Level(row[i] / largest);
             }
 
-            return Bitmap.FromLevels(DigitsDataset.Side, DigitsDataset.Side, levels, Palette.DivergingLevels(dark));
+            return Bitmap.FromLevels(side, side, levels, Palette.DivergingLevels(dark));
         }).ToArray();
+
+    /// <summary>How strongly each filter found its pattern at each pixel, all on one scale so they can be compared.</summary>
+    private static string[] Maps(Convolution filters, bool dark)
+    {
+        var strongest = MathF.Max(1e-6f, filters.Maps.Max());
+        var pixels = filters.Maps.Select(v => Palette.Diverging(v / strongest, dark)).ToArray();
+        var count = filters.Side * filters.Side;
+        return Enumerable.Range(0, filters.FilterCount).Select(f => Bitmap.FromPixels(filters.Side, filters.Side, pixels.AsSpan(f * count, count))).ToArray();
     }
 
     private static int[,] Confusion(TrainingSnapshot snapshot, Dataset data)
@@ -179,7 +222,15 @@
         var image = DigitDrawing.ToImage(Digits.Strokes);
         var (from, to) = Theme.IsDark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
         _seen = Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, image.Select(v => Palette.Blend(from, to, v)).ToArray());
-        _guess = Digits.Strokes.Count == 0 || _session is null ? null : _session.Current.Network.Clone().Forward(image).ToArray();
+        if (Digits.Strokes.Count == 0 || _session is null)
+        {
+            (_guess, _maps) = (null, []);
+            return;
+        }
+
+        var network = _session.Current.Network.Clone();
+        _guess = network.Forward(image).ToArray();
+        _maps = network.Filters is { } filters ? Maps(filters, Theme.IsDark) : [];
     }
 
     private void Clear()
@@ -206,9 +257,13 @@
         _session = Digits.Session;
     }
 
-    private void Shape(int layers, int neurons, ActivationKind activation)
+    private void Shape(int layers, int neurons, ActivationKind activation) =>
+        Change(Spec with { HiddenLayers = Enumerable.Repeat(new LayerSpec(neurons, activation), layers).ToArray() });
+
+    /// <summary>For changes that need a new network.</summary>
+    private void Change(ExperimentSpec spec)
     {
-        Digits.Change(Spec with { HiddenLayers = Enumerable.Repeat(new LayerSpec(neurons, activation), layers).ToArray() });
+        Digits.Change(spec);
         _session = Digits.Session;
     }
 }
