@@ -68,6 +68,11 @@ public static class GuideLibrary
             "It's given the inputs in a row and has to give back that row's outputs. All it knows is the rows in the table.",
             "The network's answers fill in beside each row, with a tick when they're right. The adder usually takes 50 to 300 epochs. Carry out comes first, because Sum is the harder of the two.",
             "Change one answer in the table and watch it learn the exception. Everything here is learnt by heart: no rows are held back to test on."),
+        ProblemKind.Csv => new("CSV file",
+            "Your file, one example to a row. It stays on this computer. Until you choose one there are 344 real penguins, measured near Palmer Station in Antarctica: the length and depth of the bill, flipper length and weight.",
+            "It's given the columns you choose as inputs and has to work out the answer column. Numbers are scaled so that grams and millimetres count alike, a column of words becomes an input for each word, and gaps are filled with the average. It never learns from the rows held back to test on.",
+            "Compare the score with the one for guessing, just below it: that's the bar to beat. The penguins usually pass 95% within 10 epochs. Real files are harder, and often no network can get them all, because the answer isn't in the columns.",
+            "Make body_mass_g the answer and see how close it gets in grams. Then take inputs away one at a time, to find out which ones matter."),
         _ => Gate(problem)
     };
 

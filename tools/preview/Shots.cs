@@ -27,6 +27,17 @@ internal static class Shots
             await p.Select("Learning rate", "3"); await p.Click("↺ Reset"); await p.Click("▶ Run"); await Task.Delay(2500); await p.Click("⏸ Pause");
         }),
         new("lab-table", "/", async p => { await p.Select("Problem", "Table"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await Task.Delay(3000); await p.Click("⏸ Pause"); }),
+        new("lab-csv", "/", async p =>
+        {
+            await p.Select("Problem", "Csv"); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause");
+            await p.Wait("document.querySelector('.cv-mix td.right')", 5, "the table of mistakes");
+        }),
+        new("lab-csv-amount", "/", async p =>
+        {
+            await p.Select("Problem", "Csv"); await p.Select("Answer to learn", "5"); await p.Click("island"); await p.Click("sex"); await p.Select("Speed", "3"); await p.Click("▶ Run");
+            await p.Wait("+document.querySelector('.nl-stat b').innerText > 60", 30, "60 epochs"); await p.Click("⏸ Pause"); await p.Click("Use it");
+            await p.Wait("document.querySelector('.ui-answer').innerText.startsWith('body_mass_g = ')", 5, "an answer in grams");
+        }),
         new("lab-gate", "/", async p => { await p.Select("Problem", "GateXor"); await p.Select("Learning rate", "7"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }, ".pv"),
         new("steps", "/steps", async p => { await p.Click("Use a tiny network"); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("steps-update", "/steps", async p => { await p.Click("Use a tiny network"); for (var i = 0; i < 3; i++) { await p.Eval("[...document.querySelectorAll('.st-stage')].at(-1).click()"); } await p.WaitForText("Loss after", 5); }),

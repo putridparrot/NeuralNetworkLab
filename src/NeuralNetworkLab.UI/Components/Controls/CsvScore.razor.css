@@ -1,0 +1,12 @@
+.cv-guess { display: flex; flex-direction: column; gap: 6px; }
+.cv-mix { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; width: 100%; }
+.cv-mix th { font-weight: 600; padding: 2px 4px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-mix tbody th { text-align: right; }
+.cv-mix tbody td { height: 26px; min-width: 24px; text-align: center; border-radius: 3px; background: var(--nl-grid); }
+.cv-mix td.right { background: color-mix(in srgb, var(--nl-positive) calc(var(--share) * 45%), var(--nl-card)); }
+.cv-mix td.wrong { background: color-mix(in srgb, var(--nl-negative) calc(25% + var(--share) * 60%), var(--nl-card)); font-weight: 600; }
+.cv-plot { display: block; width: 100%; height: auto; }
+.cv-plot ::deep text { font-size: 11px; fill: var(--nl-dim-text); }
+.cv-frame { fill: none; stroke: var(--nl-grid); }
+.cv-exact { stroke: var(--nl-dim-text); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.cv-row { fill: var(--nl-positive); fill-opacity: 0.7; stroke: var(--nl-card); stroke-width: 1; }

@@ -57,8 +57,8 @@ public sealed class SweepState(LabState lab, DigitsState digits) : IDisposable
                 return picked;
             }
 
-            var spec = Spec.ToJson();
-            var own = options.ToList().FindIndex(o => o.Spec.ToJson() == spec);
+            var spec = Spec;
+            var own = options.ToList().FindIndex(o => o.Spec.IsSameAs(spec));
             return options.Skip(Math.Clamp(own - 1, 0, Math.Max(0, options.Count - 4))).Take(4).ToArray();
         }
     }
