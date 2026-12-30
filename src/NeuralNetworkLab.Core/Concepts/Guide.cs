@@ -1,0 +1,125 @@
+using NeuralNetworkLab.Datasets;
+
+namespace NeuralNetworkLab.Concepts;
+
+/// <summary>What's going on in an experiment, for the "About this" card.</summary>
+/// <param name="Data">Where the examples come from.</param>
+/// <param name="Doing">What the network is given, and what it has to give back.</param>
+/// <param name="Expect">What to look for once it's running. The numbers are for the settings the app starts with.</param>
+/// <param name="Try">Something worth changing.</param>
+public sealed record Guide(string Title, string Data, string Doing, string Expect, string Try);
+
+public static class GuideLibrary
+{
+    private const string MadeUp = "The app makes the points up at random; nothing is downloaded. ";
+    private const string Held = " Some are held back to test on, and the network never learns from those.";
+    private const string Colours = "It's given a point's position, x₁ (across) and x₂ (up), and answers with how likely the point is to be blue. It's never told the rule, only shown points and their colours.";
+    private const string CurveDoing = "It's given x and has to answer with the height, y. There's no right or wrong colour here, only how far off it is, so the score is the loss.";
+
+    public static Guide For(ProblemKind problem) => problem switch
+    {
+        ProblemKind.Circles => new("Circle in a ring",
+            MadeUp + "Blue points are scattered in a circle in the middle and orange ones in a ring around it, with a gap between." + Held,
+            Colours,
+            "The background is its answer everywhere. It starts as a vague wash, then a blue patch forms and closes in around the blue points. It's usually solved in 20 to 50 epochs. The neurons in the first layer show straight edges, and the next layer combines them into a rounded shape.",
+            "Remove both hidden layers: it never gets much past 65%, because one straight line can't go round a circle."),
+        ProblemKind.Xor => new("XOR quadrants",
+            MadeUp + "The square is cut into four. Points in two opposite corners are blue and the other two corners are orange." + Held,
+            Colours,
+            "Two blue corners and two orange ones appear, meeting near the middle. It's usually solved in 15 to 50 epochs. Sometimes it gets three corners right first and has to work out the fourth.",
+            "Remove the hidden layers and it does no better than guessing. Then add the input x₁x₂, and one neuron can do it."),
+        ProblemKind.Blobs => new("Blobs",
+            MadeUp + "Each colour is a loose cluster of points around its own centre." + Held,
+            "It's given a point's position and says which cluster it belongs to. With more than two classes there's an output for each colour.",
+            "This is the easy one. Two clusters are solved almost at once and four in about 6 epochs, with nearly straight borders between the colours.",
+            "Set Classes to 4, or turn the noise up until the clusters overlap. Then nothing can get every point right."),
+        ProblemKind.Spirals => new("Spirals",
+            MadeUp + "Each colour is an arm winding out from the middle, wrapped around the others." + Held,
+            "It's given a point's position and says which arm it's on. Points close together can be on different arms, so the border has to wind between them.",
+            "This is the hard one. The loss falls, sticks, then falls again as it finds another bend. The network the app starts with needs hundreds of epochs and often doesn't manage it at all.",
+            "Set the speed to Fastest and give it more to work with: two layers of 16 usually do it in 100 to 400 epochs."),
+        ProblemKind.Moons => new("Two moons",
+            MadeUp + "Each colour is a crescent, and the two hook around each other." + Held,
+            Colours,
+            "A nearly straight border appears first and gets most points right. Then it slowly bends into an S to catch the tips of the crescents. The last few points can take anything from 40 to several hundred epochs.",
+            "Use 60 points with the noise at 0.28 and watch the two loss lines part. That's overfitting."),
+        ProblemKind.Sine => new("Sine wave",
+            MadeUp + "They lie along a smooth wave, each moved up or down a little by the noise." + Held,
+            CurveDoing,
+            "The line starts nearly flat, tilts, then bends into the wave one hump at a time. It's usually close after 60 to 200 epochs.",
+            "Add the input sin πx, or remove the hidden layers: without them it can only draw a straight line."),
+        ProblemKind.Step => new("Step",
+            MadeUp + "They lie on three flat levels with sudden jumps between, each moved up or down a little by the noise." + Held,
+            CurveDoing,
+            "It makes gentle slopes first, then sharpens them into jumps. That needs large weights, which take a while to grow, so expect 300 to 500 epochs. The corners stay slightly rounded.",
+            "Change the activations to ReLU and compare the corners."),
+        ProblemKind.Polynomial => new("Polynomial",
+            MadeUp + "They follow a cubic curve (x³ and x), each moved up or down a little by the noise." + Held,
+            CurveDoing,
+            "It finds the overall slope, then the bump and the dip. It's usually close after 75 to 250 epochs.",
+            "Take neurons away. How few can still make both bends?"),
+        ProblemKind.NoisyLine => new("Straight line",
+            MadeUp + "They lie along a straight line, each moved up or down a little by the noise." + Held,
+            CurveDoing,
+            "It's close within a few epochs. The loss never reaches 0, because the noise can't be predicted.",
+            "Remove the hidden layers. One neuron is all a straight line needs: its weight is the slope and its bias is the height."),
+        ProblemKind.Table => new("Table you type in",
+            "You type the examples in. It starts with a 1-bit adder: add A, B and a carry, and give back the sum and the new carry.",
+            "It's given the inputs in a row and has to give back that row's outputs. All it knows is the rows in the table.",
+            "The network's answers fill in beside each row, with a tick when they're right. The adder usually takes 50 to 300 epochs. Carry out comes first, because Sum is the harder of the two.",
+            "Change one answer in the table and watch it learn the exception. Everything here is learnt by heart: no rows are held back to test on."),
+        _ => Gate(problem)
+    };
+
+    public static readonly Guide Steps = new("Step through",
+        "The examples and the network are copies of the Lab's, or a tiny XOR network if you choose it. Nothing here changes your run.",
+        "One round of learning on one example. The four stages are the same ones that happen thousands of times when you press Run in the Lab.",
+        "The numbers in one stage carry on into the next. At the end, the loss on this example should be a little lower than before. If it went up, the learning rate was too big a step.",
+        "Choose the tiny network and check a sum or two with a calculator.");
+
+    public static readonly Guide Digits = new("Handwritten digits",
+        "Real handwriting, collected for research and shared by the UCI Machine Learning Repository: 3,823 digits to learn from and 1,797 to test on, written by different people. They come with the app. Each was scanned and shrunk to 8×8 grey squares.",
+        "It's given 64 numbers, how dark each square is, and answers with ten, how likely each digit is. It doesn't know what a line or a loop is, or even which squares are next to each other.",
+        "The test score passes 90% within a few epochs, then creeps up to about 96%. The weight pictures start as random specks and pick up faint patterns. Your own drawings go wrong more often than the score suggests.",
+        "Set Hidden layers to 0. It still does well, and each weight picture becomes a rough stencil of its digit.");
+
+    /// <param name="text">The training text's id, or anything else for the user's own.</param>
+    public static Guide Gpt(string text) => new("Tiny GPT",
+        text switch
+        {
+            "chat" => "A page of short questions and answers, written for this app. It's all the model ever sees.",
+            "rhymes" => "Traditional nursery rhymes, long out of copyright. They're all the model ever sees.",
+            "alice" => "The opening of Alice's Adventures in Wonderland by Lewis Carroll (1865), long out of copyright. It's all the model ever sees.",
+            _ => "The text you paste in. It stays on this computer, and it's all the model ever sees."
+        },
+        "It's shown a stretch of the text and has to guess the next character, thousands of times over. To write, it guesses one, adds it to the end, and guesses again.",
+        text == "chat"
+            ? "Noise at first, then word-like scraps, then whole lines. After about 1,500 steps it gives sensible answers to questions that are in its text, and odd ones to anything else."
+            : "Noise at first, then letters in likely proportions, then word-like scraps and real words. It picks up the look of the text long before the sense.",
+        "Move the temperature from 0 to 2 and ask the same thing each time.");
+
+    private static Guide Gate(ProblemKind gate)
+    {
+        var (rule, needsLayer) = gate switch
+        {
+            ProblemKind.GateNot => ("1 when its input is 0, and 0 when it's 1", false),
+            ProblemKind.GateAnd => ("1 only when both inputs are 1", false),
+            ProblemKind.GateOr => ("1 when either input is 1, or both are", false),
+            ProblemKind.GateNand => ("0 only when both inputs are 1: the opposite of AND", false),
+            ProblemKind.GateNor => ("1 only when both inputs are 0: the opposite of OR", false),
+            ProblemKind.GateXor => ("1 when the inputs are different", true),
+            _ => ("1 when the inputs are the same: the opposite of XOR", true)
+        };
+        var not = gate == ProblemKind.GateNot;
+        return new Guide($"{Problem.Name(gate)} gate",
+            $"There's nothing random here: the {(not ? "two" : "four")} rows of the gate's truth table are all the examples there are. The answer is {rule}.",
+            $"It's given {(not ? "one input, 0 or 1," : "two inputs, each 0 or 1,")} and has to answer 0 or 1. The marked points are the rows of the table, and the background is what it would say for the values between.",
+            needsLayer
+                ? "The 1s are in opposite corners, so it has to make a band or two separate patches. It usually takes 15 to 45 epochs. Now and then it settles with one row wrong and stays there: press New beside Seed to try another start."
+                : not ? "One border between 0 and 1, usually within a few epochs. After that it only grows surer of its answers."
+                    : "One border appears, with the 1s on one side and the 0s on the other, usually within 40 epochs. After that it only grows surer of its answers.",
+            needsLayer
+                ? "Remove the hidden layers. It never gets every row right, because no single straight line can separate opposite corners."
+                : "Remove the hidden layers. A single neuron can still do it, though it takes longer.");
+    }
+}

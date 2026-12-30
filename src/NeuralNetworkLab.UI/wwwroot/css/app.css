@@ -103,6 +103,10 @@ textarea.nl-input { height: auto; padding: 6px 8px; resize: vertical; }
     background: var(--nl-card); border: 1px solid var(--neutral-stroke-rest); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 .nl-explain-title { font-weight: 600; }
+/* no backdrop: the page can be used while this is open */
+.nl-about-card { width: 420px; max-height: min(550px, calc(100vh - 100px)); overflow-y: auto; }
+.nl-about-card h3 { font-size: 13px; font-weight: 600; margin: 5px 0 -4px; }
+.nl-about-card .nl-explain-title { font-size: 15px; }
 
 /* tables */
 .nl-table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }

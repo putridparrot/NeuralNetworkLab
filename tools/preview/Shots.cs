@@ -13,6 +13,7 @@ internal static class Shots
 
     private static readonly Shot[] All =
     [
+        new("about-lab", "/", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); await p.Select("Problem", "Circles"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }),
         new("lab", "/", async p => { await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }, ".nd"),
         new("lab-classes", "/", async p =>
         {
@@ -49,6 +50,9 @@ internal static class Shots
             await p.WaitForText("memorising its examples", 40); await p.WaitForText("What you're seeing", 40); await p.Click("⏸ Pause");
         }, ".nl-advice"), // last of the Lab ones: the experiment carries over from shot to shot
         new("concepts", "/concepts", _ => Task.CompletedTask),
+        new("about-digits", "/digits", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
+        new("about-gpt", "/gpt", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
+        new("about-steps", "/steps", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
         new("guide-gates", "/", async p => // the exercise in website/guide.html
         {
             const string Right = "document.querySelectorAll('.nl-stat b')[1].innerText";
