@@ -23,7 +23,7 @@
         </div>
         @if (Spec.Group == ProblemGroup.Forecast)
         {
-            <span class="nl-dim">These start as the latest values. Back 1 is the most recent. Change some and see what it says would come next.</span>
+            <span class="nl-dim">These start as the latest values. Back 1 is the most recent@(Spec.SeriesProblem!.Others.Any(o => o.Other.Known) ? ", and next is the time it's forecasting" : ""). Change some and see what it says would come next.</span>
         }
         @if (Values() is not { } values)
         {
@@ -150,7 +150,7 @@
             case ProblemGroup.Gate when output.Length == 1:
                 return [$"{Number(output[0])}, so {(output[0] >= 0.5f ? 1 : 0)}"];
             case ProblemGroup.Forecast:
-                return [$"next {Spec.SeriesOrExample.Value} = {SeriesChart.Exact(Spec.SeriesProblem!.Decode(output[0], Values()![^1]), Spec.SeriesProblem)}"];
+                return [$"next {Spec.SeriesOrExample.Value} = {SeriesChart.Exact(Spec.SeriesProblem!.Decode(output[0], Values()!), Spec.SeriesProblem)}"];
             case ProblemGroup.Csv when Spec.CsvProblem!.Answer is { } answer:
                 return [$"{answer.Name} = {CsvScore.Amount(Spec.CsvProblem.Unscale(output[0]))}"];
             case ProblemGroup.Csv when output.Length == 1:

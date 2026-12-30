@@ -42,7 +42,7 @@ public class ExportTests
             var expected = network.Forward(NetworkUse.Inputs(spec, values)).ToArray();
             if (spec.SeriesProblem is { } series)
             {
-                expected[0] = series.Decode(expected[0], values[^1]); // the code answers in the series' own units
+                expected[0] = series.Decode(expected[0], values); // the code answers in the series' own units
             }
 
             var answer = predict.Invoke(null, values.Cast<object>().ToArray());

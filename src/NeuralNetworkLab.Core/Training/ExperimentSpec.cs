@@ -96,7 +96,7 @@ public sealed record ExperimentSpec
     {
         ProblemGroup.Table => Table.InputNames.Count,
         ProblemGroup.Csv => CsvOrExample.InputCount,
-        ProblemGroup.Forecast => SeriesOrExample.Back,
+        ProblemGroup.Forecast => SeriesOrExample.InputCount,
         _ => Features.Count
     };
 
@@ -251,7 +251,7 @@ public sealed record ExperimentSpec
         ("Noise", Datasets.Problem.IsGenerated(Problem) ? $"{Noise:0.###}" : "none"),
         ("Test share", Datasets.Problem.IsGenerated(Problem) || Group is ProblemGroup.Csv or ProblemGroup.Forecast ? $"{TestShare:P0}" : "none"),
         ("Data seed", $"{DataSeed}"),
-        ("Inputs", Group == ProblemGroup.Forecast ? $"the last {SeriesOrExample.Back}" : Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : Group == ProblemGroup.Csv ? string.Join(", ", CsvOrExample.Inputs) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
+        ("Inputs", Group == ProblemGroup.Forecast ? string.Join("; ", (SeriesOrExample.Others ?? []).Select(o => o.Known ? $"{o.Column} known ahead" : $"the last {SeriesOrExample.OthersBack} of {o.Column}").Prepend($"the last {SeriesOrExample.Back}")) : Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : Group == ProblemGroup.Csv ? string.Join(", ", CsvOrExample.Inputs) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
         ("Hidden layers", HiddenLayers.Count == 0 ? "none" : string.Join(", ", HiddenLayers.Select(l => $"{l.Neurons} {Activations.Activation.Name(l.Activation)}"))),
         ("Output", Activations.Activation.Name(OutputActivation)),
         ("Loss", Losses.Loss.Name(Loss)),

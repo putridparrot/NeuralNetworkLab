@@ -8,7 +8,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 
 ## What's in it
 
-- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values, with help from other columns such as the weather or a price. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
 - **Use it**: ask a trained network about new values, see the sum, and take it away as a C# class or JSON.
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
 - **Sweep**: try several values of one setting, a few times each, and find out which is really better and which was lucky.
@@ -75,6 +75,8 @@ Digits: *Optical Recognition of Handwritten Digits*, E. Alpaydin and C. Kaynak (
 Penguins: Horst AM, Hill AP, Gorman KB (2020), *palmerpenguins: Palmer Archipelago (Antarctica) penguin data*, [doi.org/10.5281/zenodo.3960218](https://doi.org/10.5281/zenodo.3960218). Collected by Kristen Gorman and the Palmer Station LTER; public domain (CC0). The file is unchanged.
 
 Carbon dioxide: monthly averages at Mauna Loa, Dr. Xin Lan, NOAA Global Monitoring Laboratory, [gml.noaa.gov/ccgg/trends](https://gml.noaa.gov/ccgg/trends/), made freely available by NOAA. The app has the month and the average only, from May 1974.
+
+Bike hire: *Bike Sharing*, H. Fanaee-T (2013), UCI Machine Learning Repository, [doi.org/10.24432/C5W894](https://doi.org/10.24432/C5W894), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some columns are renamed or left out, and codes are words.
 
 Tiny GPT's other texts are traditional nursery rhymes and the opening of *Alice's Adventures in Wonderland* by Lewis Carroll (1865), both in the public domain.
 

@@ -145,11 +145,22 @@
         <li>It learns from the earlier part of the file and is scored on the latest part, so it never gets to peek at the future.</li>
         <li>Compare its error with the simple rules beside it, such as "same as last time". If it doesn't beat them, use the simple rule.</li>
         <li>One step ahead is the most reliable. After that it works from its own forecasts, so mistakes add up.</li>
-        <li>All it knows is the past values. It can carry on a pattern, but it can't see a surprise coming. Don't stake money on it.</li>
+        <li>All it knows is the past values, and any other columns you give it. It can carry on a pattern, but it can't see a surprise coming. Don't stake money on it.</li>
     </ul>
     <h3>Learn from the changes</h3>
     <p>This is ticked to begin with. The network is given how much the value changed each time, rather than the value. Untick it on the carbon dioxide and the forecasts fall far short: the recent values are higher than any it learnt from, and networks are poor at going further than their examples.</p>
-    <p>It uses the latest 5,000 rows, and one column at a time. Rows should be evenly spaced, and if the file mixes several things together, such as different shops, keep only one of them.</p>
+    <h3 id="other-columns">Learn from other columns</h3>
+    <p class="soft">This is new, and isn't in version 0.2.0. It will be in the next one.</p>
+    <p>Sales depend on more than earlier sales. If your file has other columns, such as the weather or the price, each is listed under <b>Other columns</b> with three choices:</p>
+    <ul>
+        <li><b>Not used</b>, to begin with.</li>
+        <li><b>Its past</b>: the network gets the values from before the one it's forecasting. This is always fair.</li>
+        <li><b>Known ahead</b>: it also gets the value for that very time. Choose it for what you'd really know beforehand, such as a price you set or the day of the week. For anything else it's cheating, and the real forecasts won't be as good as the score.</li>
+    </ul>
+    <p>Press <kbd>Bike hire</kbd> to try it on bikes rented each day in Washington, D.C. With the weather and holidays, the network is about 720 bikes out after 50 epochs. Without them it's about 820. It's given the weather as it turned out, so with only a weather forecast to go on it would do a little worse.</p>
+    <figure><a class="window" href="img/screens/lab-forecast-bikes.webp" title="Open full size"><picture><source srcset="img/screens/lab-forecast-bikes-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-forecast-bikes.webp" width="2880" height="1800" alt="Forecasting bike hire: a list of other columns with a choice beside each, and a chart of the forecasts" loading="lazy"></picture></a><figcaption>Each column can be left out, used for its past, or known ahead.</figcaption></figure>
+    <p>To see what comes next, it needs the known columns for later on too. Add rows to the end of your file with those filled in and the value to forecast left empty. To find out whether a column really helps, save the experiment with it and without it, then <a href="#side-by-side">compare the two</a>.</p>
+    <p>It uses the latest 5,000 rows, and forecasts one column at a time. Rows should be evenly spaced, and if the file mixes several things together, such as different shops, keep only one of them.</p>
 </section>
 
 <section id="gates">
@@ -303,6 +314,7 @@
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
     <div>Penguins: A. M. Horst, A. P. Hill and K. B. Gorman (2020), <i>palmerpenguins</i>, <a href="https://doi.org/10.5281/zenodo.3960218">doi.org/10.5281/zenodo.3960218</a>, collected by Kristen Gorman and the Palmer Station LTER, public domain (CC0).</div>
     <div>Carbon dioxide: Dr. Xin Lan, NOAA Global Monitoring Laboratory, <a href="https://gml.noaa.gov/ccgg/trends/">gml.noaa.gov/ccgg/trends</a>.</div>
+    <div>Bike hire: H. Fanaee-T (2013), <i>Bike Sharing</i>, UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C5W894">doi.org/10.24432/C5W894</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Some columns are renamed or left out, and codes are words.</div>
     <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
 </body>

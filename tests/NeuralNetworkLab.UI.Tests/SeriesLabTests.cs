@@ -74,7 +74,51 @@ public sealed class SeriesLabTests : IAsyncDisposable
         Assert.Contains("from 2024-01-01 to 2024-03-20", page.Markup);
         Act(page, () => page.Find("select[aria-label='Value to forecast']").Change("1"));
         Assert.Equal("visitors", _lab.Spec.Series!.Value);
-        Act(page, () => page.FindAll("button").Single(b => b.TextContent.Trim() == "Back to the example").Click());
+        Act(page, () => page.FindAll("button").Single(b => b.TextContent.Trim() == "Carbon dioxide").Click());
         Assert.Contains("co2.csv", page.Markup);
+    }
+
+    [Fact]
+    public void OtherColumnsCanBeUsed()
+    {
+        var page = _context.Render<LabPage>();
+        Settle(page);
+        Assert.Empty(page.FindAll(".se-others")); // the carbon dioxide has none
+        Act(page, () => page.FindAll("button").Single(b => b.TextContent.Trim() == "Bike hire").Click());
+        Assert.Equal(6, page.FindAll(".se-others select").Count);
+        Assert.Equal(14, page.FindAll(".nd-input").Count); // 7 days, and 7 for the other columns
+        Assert.NotEmpty(page.FindAll(".se-known"));
+        // it needs the weather for the day after the end
+        page.WaitForAssertion(() => Assert.Contains("it needs temp, humidity, wind, weather and holiday for 1 Jan 2013", page.Find(".sc-stops").TextContent));
+
+        void Use(string column, string how)
+        {
+            var select = page.Find($"select[aria-label='How to use {column}']");
+            Act(page, () => select.Change(select.QuerySelectorAll("option").Single(o => o.TextContent == how).GetAttribute("value")));
+        }
+
+        foreach (var column in new[] { "humidity", "wind", "weather", "holiday" })
+        {
+            Use(column, "Not used");
+        }
+
+        Use("temp", "Its past");
+        Assert.Equal([new SeriesOther("temp", false)], _lab.Spec.Series!.Others!);
+        Assert.Empty(page.FindAll(".se-known"));
+        Act(page, () => page.Find("input[title='How many earlier values of the other columns to look at'], input[aria-label='How many earlier values of the other columns to look at']").Input("3"));
+        Assert.Equal(10, page.FindAll(".nd-input").Count);
+
+        Use("weather", "Known ahead");
+        Act(page, () => { for (var i = 0; i < 3; i++) { _lab.Session.StepEpoch(); } });
+        Act(page, () => page.FindAll("fluent-button").Single(b => b.TextContent.Trim() == "Use it").Click());
+        var before = page.Find(".ui-answer").TextContent.Trim();
+        Assert.StartsWith("next rentals = ", before);
+        var weather = page.Find("select[aria-label='Value for weather next']");
+        Assert.Equal(["clear", "mist", "rain or snow"], weather.QuerySelectorAll("option").Select(o => o.TextContent));
+        Act(page, () => weather.Change("2"));
+        Assert.NotEqual(before, page.Find(".ui-answer").TextContent.Trim());
+
+        Act(page, () => page.FindAll("button").Single(b => b.TextContent.Trim() == "Carbon dioxide").Click());
+        Assert.Null(_lab.Spec.Series);
     }
 }

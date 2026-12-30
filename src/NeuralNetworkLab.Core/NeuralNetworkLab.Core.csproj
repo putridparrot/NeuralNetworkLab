@@ -8,10 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- handwritten digits (see Datasets/Digits/SOURCE.md), penguins (Datasets/Penguins/SOURCE.md), carbon dioxide (Datasets/CarbonDioxide/SOURCE.md) and the Tiny GPT training texts -->
+    <!-- handwritten digits (see Datasets/Digits/SOURCE.md), penguins (Datasets/Penguins/SOURCE.md), carbon dioxide (Datasets/CarbonDioxide/SOURCE.md), bike hire (Datasets/Bikes/SOURCE.md) and the Tiny GPT training texts -->
     <EmbeddedResource Include="Datasets\Digits\optdigits.*" LogicalName="NeuralNetworkLab.Digits.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Datasets\Penguins\penguins.csv" LogicalName="NeuralNetworkLab.penguins.csv" />
     <EmbeddedResource Include="Datasets\CarbonDioxide\co2.csv" LogicalName="NeuralNetworkLab.co2.csv" />
+    <EmbeddedResource Include="Datasets\Bikes\bikes.csv" LogicalName="NeuralNetworkLab.bikes.csv" />
     <EmbeddedResource Include="Language\Texts\*.txt" LogicalName="NeuralNetworkLab.Texts.%(Filename)%(Extension)" />
   </ItemGroup>
 

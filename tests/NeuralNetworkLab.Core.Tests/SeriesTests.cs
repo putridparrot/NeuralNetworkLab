@@ -85,12 +85,12 @@ public class SeriesTests
         var values = SeriesProblem.For(SeriesData.Read("a.csv", text) with { Back = 3, Changes = false }, 0);
         var sample = values.Build().Train[0];
         Assert.Equal([0, 1, 4], sample.Inputs.Select(v => MathF.Round(v * values.Spread + values.Average)));
-        Assert.Equal(9, values.Decode(sample.Target[0], 4), 0.01f);
+        Assert.Equal(9, values.Decode(sample.Target[0], [0, 1, 4]), 0.01f);
 
         var changes = SeriesProblem.For(SeriesData.Read("a.csv", text) with { Back = 3 }, 0);
         sample = changes.Build().Train[0];
         Assert.Equal([1, 3, 5], sample.Inputs.Select(v => MathF.Round(v * changes.Spread + changes.Average)));
-        Assert.Equal(16, changes.Decode(sample.Target[0], 9), 0.01f);
+        Assert.Equal(16, changes.Decode(sample.Target[0], [0, 1, 4, 9]), 0.01f);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class SeriesTests
                 var values = NetworkUse.Asks(spec).Select(a => a.Usual!.Value).ToArray();
                 Assert.Equal(429.18f, values[^1]);
                 var expected = SeriesReport.Make(session.Current, spec)!.Ahead[0];
-                Assert.Equal(expected, spec.SeriesProblem!.Decode(network.Forward(NetworkUse.Inputs(spec, values))[0], values[^1]), 1e-3f);
+                Assert.Equal(expected, spec.SeriesProblem!.Decode(network.Forward(NetworkUse.Inputs(spec, values))[0], values), 1e-3f);
                 var predict = ExportTests.Compile(NetworkExport.CSharp("Next", spec, session.Data, network, 10));
                 Assert.Equal(expected, (float)predict.Invoke(null, values.Cast<object>().ToArray())!, 2e-2f);
                 Assert.Contains("inputsAreChanges", NetworkExport.Json(spec, session.Data, network, 10));

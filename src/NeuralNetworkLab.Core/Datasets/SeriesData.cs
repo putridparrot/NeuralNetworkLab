@@ -10,7 +10,10 @@ namespace NeuralNetworkLab.Datasets;
 /// <param name="Back">How many earlier values the network is given.</param>
 /// <param name="Changes">Whether it's given how much the value changed each time, and forecasts the next change, rather than the value itself.</param>
 /// <param name="RowsInFile">How many rows the file had, if only some of them were kept.</param>
-public sealed record SeriesData(string Name, string Text, string? When, string Value, int Back = SeriesData.UsualBack, bool Changes = true, int? RowsInFile = null)
+/// <param name="Others">Other columns that help, if any.</param>
+/// <param name="OthersBack">How many earlier values it's given of each of those that isn't known beforehand.</param>
+public sealed record SeriesData(string Name, string Text, string? When, string Value, int Back = SeriesData.UsualBack, bool Changes = true, int? RowsInFile = null,
+    IReadOnlyList<SeriesOther>? Others = null, int OthersBack = 1)
 {
     public const int MaxBack = CsvData.MaxInputs;
     public const int UsualBack = 12;
@@ -24,16 +27,16 @@ public sealed record SeriesData(string Name, string Text, string? When, string V
 
     private static readonly ConditionalWeakTable<string, CsvTable> Tables = [];
 
-    private static readonly Lazy<SeriesData> CarbonDioxide = new(() =>
-    {
-        using var stream = typeof(SeriesData).Assembly.GetManifestResourceStream("NeuralNetworkLab.co2.csv")
-            ?? throw new InvalidOperationException("The carbon dioxide file is missing from the build.");
-        using var reader = new StreamReader(stream);
-        return new SeriesData("co2.csv", reader.ReadToEnd(), "month", "co2");
-    });
+    private static readonly Lazy<SeriesData> CarbonDioxide = new(() => new SeriesData("co2.csv", Resource("co2.csv"), "month", "co2"));
+
+    private static readonly Lazy<SeriesData> BikeHire = new(() => new SeriesData("bikes.csv", Resource("bikes.csv"), "date", "rentals", 7,
+        Others: [new("temp", true), new("humidity", true), new("wind", true), new("weather", true), new("holiday", true)]));
 
     /// <summary>Monthly carbon dioxide at Mauna Loa since 1974 (see Datasets/CarbonDioxide/SOURCE.md), to use until there's a file.</summary>
     public static SeriesData Example => CarbonDioxide.Value;
+
+    /// <summary>Bikes hired each day in Washington, D.C. (see Datasets/Bikes/SOURCE.md), an example with other columns to learn from.</summary>
+    public static SeriesData Bikes => BikeHire.Value;
 
     [JsonIgnore]
     public CsvTable Table => Tables.GetValue(Text, t => CsvTable.Parse(t, series: true));
@@ -48,9 +51,24 @@ public sealed record SeriesData(string Name, string Text, string? When, string V
     [JsonIgnore]
     public IReadOnlyList<CsvColumn> Values => Usable(Table, Times);
 
-    /// <summary>How far back it can look and still have enough examples.</summary>
+    /// <summary>The columns that could help with the forecast.</summary>
     [JsonIgnore]
-    public int FurthestBack => Math.Clamp(Furthest(ValueColumn, InOrder(Table, Times).ToArray()), 1, MaxBack);
+    public IReadOnlyList<CsvColumn> OtherColumns => Table.Columns.Where(c => c.Kind != CsvKind.Unusable && c.Name != Value && c.Name != When && !c.CountsRows).ToArray();
+
+    /// <summary>How many inputs the other columns make.</summary>
+    [JsonIgnore]
+    public int OtherInputs => Others?.Sum(o => CsvData.Width(Table.Column(o.Column)!) * (o.Known ? 1 : OthersBack)) ?? 0;
+
+    [JsonIgnore]
+    public int InputCount => Back + OtherInputs;
+
+    /// <summary>How far back it can look and still have enough examples, and room for the other columns.</summary>
+    [JsonIgnore]
+    public int FurthestBack => Math.Clamp(Math.Min(MaxBack - OtherInputs, Furthest(back => this with { Back = back })), 1, MaxBack);
+
+    /// <summary>The same for the other columns.</summary>
+    [JsonIgnore]
+    public int FurthestOthersBack => Math.Clamp(Furthest(back => this with { OthersBack = back }), 1, MaxBack);
 
     /// <summary>Reads a file and makes a first guess at which column is which.</summary>
     /// <exception cref="CsvException">It can't be used.</exception>
@@ -76,13 +94,66 @@ public sealed record SeriesData(string Name, string Text, string? When, string V
         return new SeriesData(name, text, when?.Column.Name, value.Name, RowsInFile: rows).Fitted();
     }
 
+    private static string Resource(string name)
+    {
+        using var stream = typeof(SeriesData).Assembly.GetManifestResourceStream($"NeuralNetworkLab.{name}")
+            ?? throw new InvalidOperationException($"{name} is missing from the build.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     /// <summary>The rows that can be put in order, earliest first.</summary>
     internal static IEnumerable<int> InOrder(CsvTable table, SeriesTimes? times) => times is null
         ? Enumerable.Range(0, table.Rows.Count)
         : Enumerable.Range(0, table.Rows.Count).Where(r => times.Order[r] is not null).OrderBy(r => times.Order[r]);
 
-    /// <summary>Looks back no further than there are values for.</summary>
-    public SeriesData Fitted() => Math.Clamp(Back, 1, FurthestBack) is var back && back == Back ? this : this with { Back = back };
+    /// <summary>Uses only other columns that are there, and looks back no further than there are values for.</summary>
+    public SeriesData Fitted()
+    {
+        var data = this;
+        if (Others is not null)
+        {
+            var there = OtherColumns.Select(c => c.Name).ToHashSet();
+            var others = Others.Where(o => o is not null && there.Contains(o.Column)).DistinctBy(o => o.Column).ToArray();
+            if (others.Length == 0)
+            {
+                data = data with { Others = null, OthersBack = 1 };
+            }
+            else
+            {
+                data = others.Length == Others.Count ? data : data with { Others = others };
+                data = Math.Clamp(OthersBack, 1, MaxBack) is var most && most == OthersBack ? data : data with { OthersBack = most };
+                if (data.FurthestOthersBack is var furthest && furthest < data.OthersBack)
+                {
+                    data = data with { OthersBack = furthest };
+                }
+
+                while (data.Others is { Count: > 0 } left && !data.Works)
+                {
+                    data = data with { Others = left.Count == 1 ? null : left.Take(left.Count - 1).ToArray() };
+                }
+            }
+        }
+
+        return Math.Clamp(data.Back, 1, data.FurthestBack) is var back && back == data.Back ? data : data with { Back = back };
+    }
+
+    /// <summary>Whether another column can be used, or used differently: there may be too many inputs, or too many gaps in it.</summary>
+    public bool CanUse(SeriesOther other) => With(other).Works;
+
+    /// <summary>Uses another column. It may have to look back less far to make room.</summary>
+    public SeriesData Use(SeriesOther other) => With(other).Fitted();
+
+    public SeriesData Without(string column) => (this with { Others = Others?.Where(o => o.Column != column).ToArray() }).Fitted();
+
+    // in the order of the file, whichever was chosen first
+    private SeriesData With(SeriesOther other) => this with
+    {
+        Others = (Others ?? []).Where(o => o.Column != other.Column).Append(other).OrderBy(o => Table.Column(o.Column)!.Index).ToArray()
+    };
+
+    /// <summary>Whether there's room for the other columns, and enough examples with all of them, looking back at least one.</summary>
+    private bool Works => OtherInputs < MaxBack && Examples(this with { Back = 1 }) >= MinExamples;
 
     /// <summary>Puts the rows in order by another column, or leaves them as they are in the file.</summary>
     public SeriesData WithWhen(string? when)
@@ -108,35 +179,43 @@ public sealed record SeriesData(string Name, string Text, string? When, string V
     private static CsvColumn[] Usable(CsvTable table, SeriesTimes? times)
     {
         var order = InOrder(table, times).ToArray();
-        return table.Columns.Where(c => c.Kind == CsvKind.Number && c.Name != times?.Column.Name && c.Numbers.Count(n => n is not null) >= MinValues && Furthest(c, order) >= 1).ToArray();
+        return table.Columns.Where(c => c.Kind == CsvKind.Number && c.Name != times?.Column.Name && c.Numbers.Count(n => n is not null) >= MinValues && Runs(SeriesInput.Read(table, c, order)).Count(r => r > 2) >= MinExamples).ToArray();
+    }
+
+    /// <summary>The most earlier values that still leaves enough examples, or 0.</summary>
+    private int Furthest(Func<int, SeriesData> looking)
+    {
+        var most = MaxBack;
+        while (most > 0 && (looking(most).Others is not null && looking(most).OtherInputs >= MaxBack || Examples(looking(most)) < MinExamples))
+        {
+            most--;
+        }
+
+        return most;
     }
 
     /// <summary>
-    /// The most earlier values that still leaves enough examples, or 0. Each needs its values in an unbroken run, with one
-    /// more in case it's the changes between them.
+    /// How many examples there would be. Each needs its values in an unbroken run, with one more in case it's the changes
+    /// between them, and the other columns' values too.
     /// </summary>
-    private static int Furthest(CsvColumn column, int[] order)
+    private static int Examples(SeriesData data)
     {
-        var runs = new List<int> { 0 };
-        foreach (var row in order)
+        var rows = InOrder(data.Table, data.Times).ToArray();
+        var runs = Runs(SeriesInput.Read(data.Table, data.ValueColumn, rows));
+        var others = (data.Others ?? []).Select(o => (Runs: Runs(SeriesInput.Read(data.Table, data.Table.Column(o.Column)!, rows)), Latest: o.Known ? 0 : 1, Needed: o.Known ? 2 : data.OthersBack + 1)).ToArray();
+        return Enumerable.Range(1, Math.Max(0, rows.Length - 1)).Count(p => runs[p] > data.Back + 1 && others.All(o => o.Runs[p - o.Latest] >= o.Needed));
+    }
+
+    /// <summary>How many values in a row there are up to each place, itself included.</summary>
+    private static int[] Runs(float[] values)
+    {
+        var runs = new int[values.Length];
+        for (var i = 0; i < values.Length; i++)
         {
-            if (column.Numbers[row] is null)
-            {
-                runs.Add(0);
-            }
-            else
-            {
-                runs[^1]++;
-            }
+            runs[i] = float.IsNaN(values[i]) ? 0 : i == 0 ? 1 : runs[i - 1] + 1;
         }
 
-        var back = MaxBack;
-        while (back > 0 && runs.Sum(r => Math.Max(0, r - back - 1)) < MinExamples)
-        {
-            back--;
-        }
-
-        return back;
+        return runs;
     }
 
     // a number that keeps rising may be the very thing to forecast, so it takes the right name to be taken for a time

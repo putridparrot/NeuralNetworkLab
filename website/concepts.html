@@ -52,6 +52,7 @@
     <li><a href="#embedding">Embedding</a></li>
     <li><a href="#epoch">Epoch</a></li>
     <li><a href="#forecasting">Forecasting</a></li>
+    <li><a href="#other-columns">Forecasting from other columns</a></li>
     <li><a href="#gradient">Gradient</a></li>
     <li><a href="#hidden-layer">Hidden layers</a></li>
     <li><a href="#chatgpt">How this relates to ChatGPT</a></li>
@@ -250,6 +251,12 @@
         <h3>Look back</h3>
         <p>How many earlier values the network is given to work out the next one.</p>
         <p class="soft">Far enough to see the pattern repeat is best: 12 for months in a year, 7 for days in a week. Too far leaves fewer examples and more weights to learn.</p>
+    </article>
+    <article class="concept" id="other-columns">
+        <h3>Forecasting from other columns</h3>
+        <p>Letting a forecast use more than its own past, such as the weather or the price as well as earlier sales.</p>
+        <p class="soft">There are two ways. Its past gives the network only the values from before, which is always fair. Known ahead also gives it the value for the very time being forecast. That suits a price you set or the day of the week, but for something you couldn't have known it's cheating: the score looks wonderful and the real forecasts won't be. Compare it with and without a column to see whether the column helps.</p>
+        <p><a href="guide.html#other-columns">How to use them</a></p>
     </article>
     <article class="concept" id="changes">
         <h3>Learning from the changes</h3>
