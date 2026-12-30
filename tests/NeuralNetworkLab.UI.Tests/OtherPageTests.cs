@@ -27,6 +27,25 @@ public sealed class OtherPageTests : IAsyncLifetime
     public Task InitializeAsync() => Task.CompletedTask;
     public async Task DisposeAsync() => await _context.DisposeAsync();
 
+    [Fact]
+    public void EveryProblemHasAnAboutCardThatFollowsIt()
+    {
+        var lab = _context.Services.GetRequiredService<LabState>();
+        var page = _context.Render<LabPage>();
+        Assert.Empty(page.FindAll(".nl-about-card"));
+        page.InvokeAsync(() => page.Find(".nl-about button").Click());
+        foreach (var problem in Enum.GetValues<ProblemKind>())
+        {
+            page.InvokeAsync(() => lab.Change(lab.Spec.WithProblem(problem)));
+            var guide = GuideLibrary.For(problem);
+            page.WaitForAssertion(() => Assert.Contains(guide.Expect, page.Find(".nl-about-card").TextContent));
+        }
+
+        Assert.Equal(Enum.GetValues<ProblemKind>().Length, Enum.GetValues<ProblemKind>().Select(p => GuideLibrary.For(p).Title).Distinct().Count());
+        page.InvokeAsync(() => page.Find(".nl-about-card .nl-x").Click());
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".nl-about-card")));
+    }
+
     /// <summary>The step view has words for every kind of network the Lab can make.</summary>
     [Fact]
     public void StepsWorkForEveryProblemAndOutput()

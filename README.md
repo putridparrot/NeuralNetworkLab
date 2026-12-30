@@ -13,6 +13,8 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
 - **Concepts**: every term explained. The same text is behind the **?** beside each option.
 
+Every problem and page has an **About** button: where the data comes from, what the network is doing and what to expect.
+
 ## Run it
 
 You need the [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later.

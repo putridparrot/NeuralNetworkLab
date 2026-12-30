@@ -1,0 +1,28 @@
+@* What an experiment is and what to look for, in a card that stays open while it runs. *@
+<div class="nl-about" @onkeydown="@(e => { if (e.Key == "Escape") _at = null; })">
+    <button type="button" class="nl-chip" aria-expanded="@(_at is null ? "false" : "true")" @onclick="Toggle">@Label</button>
+    @if (_at is { } at)
+    {
+        <div class="nl-explain-card nl-about-card" role="dialog" aria-label="@Guide.Title"
+             style="left: min(@(Svg.N(at.X))px, calc(100vw - 436px)); top: max(60px, min(@(Svg.N(at.Y + 16))px, calc(100vh - 570px)))">
+            <div class="nl-row"><span class="nl-explain-title">@Guide.Title</span><span class="nl-spacer"></span><button type="button" class="nl-x" title="Close" aria-label="Close" @onclick="@(() => _at = null)">×</button></div>
+            <h3>Where the data comes from</h3>
+            <p>@Guide.Data</p>
+            <h3>What the network is doing</h3>
+            <p>@Guide.Doing</p>
+            <h3>What to expect</h3>
+            <p>@Guide.Expect</p>
+            <h3>Try this</h3>
+            <p>@Guide.Try</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guide Guide { get; set; } = default!;
+    [Parameter] public string Label { get; set; } = "About this page";
+
+    private (double X, double Y)? _at;
+
+    private void Toggle(MouseEventArgs e) => _at = _at is null ? (e.ClientX, e.ClientY) : null;
+}
