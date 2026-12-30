@@ -24,6 +24,7 @@ public class ConceptsPageTests
         ["seed"] = ("guide.html#sweep", "Try many at once"),
         ["scaling"] = ("guide.html#csv", "Use your own data"),
         ["guessing"] = ("guide.html#csv", "Use your own data"),
+        ["other-columns"] = ("guide.html#other-columns", "How to use them"),
         ["test-set"] = ("tutorial.html#network", "Hold some back in C#"),
         ["overfitting"] = ("guide.html#warnings", "How the app warns you"),
         ["dead-relu"] = ("guide.html#warnings", "How the app warns you"),

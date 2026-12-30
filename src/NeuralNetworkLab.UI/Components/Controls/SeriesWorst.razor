@@ -17,7 +17,7 @@
         </tbody>
     </table>
 </div>
-<span class="nl-dim">Did something out of the ordinary happen then? All it has to go on is the values before.</span>
+<span class="nl-dim">Did something out of the ordinary happen then? @(Report.Problem.Others.Count == 0 ? "All it has to go on is the values before." : "It only knows the past values and the other columns you gave it.")</span>
 
 @code {
     [Parameter, EditorRequired] public SeriesReport Report { get; set; } = default!;

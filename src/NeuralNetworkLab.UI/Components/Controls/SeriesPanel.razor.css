@@ -5,3 +5,4 @@
 .cs-name { overflow-wrap: anywhere; }
 .cs-error { color: var(--nl-bad); }
 .se-warning { color: var(--nl-warn); }
+.se-others { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 8px; align-items: center; max-height: 260px; overflow-y: auto; }

@@ -50,7 +50,14 @@
 @if (Report.Ahead.Count > 0)
 {
     <div>Next, @Problem.TimeOf(Problem.Values.Count): <b class="sc-next">@Exact(Report.Ahead[0])</b></div>
-    <span class="nl-dim">Past the end it has only its own forecasts to go on, so mistakes add up. The further ahead, the less to trust it.</span>
+    @if (Report.Ahead.Count > 1)
+    {
+        <span class="nl-dim">Past the end it has only its own forecasts to go on, so mistakes add up. The further ahead, the less to trust it.</span>
+    }
+    @if (RunOut.Length > 0)
+    {
+        <span class="nl-dim sc-stops">It stops there because it needs @Names(RunOut) for later on. @HowToAdd</span>
+    }
     <details class="nl-dim">
         <summary>Numbers</summary>
         <table class="nl-table">
@@ -63,6 +70,10 @@
             </tbody>
         </table>
     </details>
+}
+else if (Problem.Latest is not null && RunOut.Length > 0)
+{
+    <span class="nl-dim sc-stops">To say what comes next, it needs @Names(RunOut) for @Problem.TimeOf(Problem.Values.Count). @HowToAdd Or type values of your own under Use it.</span>
 }
 else if (Problem.Latest is null)
 {
@@ -87,7 +98,13 @@ else if (Problem.Latest is null)
     [Parameter, EditorRequired] public SeriesReport Report { get; set; } = default!;
 
     private SeriesProblem Problem => Report.Problem;
+    private SeriesInput[] RunOut => Problem.RunOut(Report.Ahead.Count + 1).ToArray();
+    private string HowToAdd => $"To give it that, add rows to the end of the file with {List([.. Problem.Data.When is { } when ? [when] : Array.Empty<string>(), .. RunOut.Select(c => c.Column.Name)])} filled in and {Problem.Data.Value} left empty.";
     private string Summary => $"{Problem.Data.Value} from {Problem.TimeOf(_from)} to {Problem.TimeOf(_to)}, with forecasts typically {CsvScore.Amount(Report.TypicalError)} out";
+
+    private static string Names(SeriesInput[] columns) => List(columns.Select(c => c.Column.Name).ToArray());
+    private static string List(string[] names) => names.Length == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
+
 
     private string SpanName(Span span) => span switch
     {

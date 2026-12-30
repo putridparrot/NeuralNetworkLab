@@ -10,6 +10,7 @@ Data
 Digits: Optical Recognition of Handwritten Digits, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, https://doi.org/10.24432/C50P49, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Penguins: A. M. Horst, A. P. Hill and K. B. Gorman (2020), palmerpenguins, https://doi.org/10.5281/zenodo.3960218, public domain (CC0)
 Carbon dioxide: Dr. Xin Lan, NOAA Global Monitoring Laboratory, https://gml.noaa.gov/ccgg/trends/
+Bike hire: Fanaee-T, H. (2013), Bike Sharing, UCI Machine Learning Repository, https://doi.org/10.24432/C5W894, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed: some columns are renamed or left out, and codes are words.
 
 
 Fluent UI Blazor

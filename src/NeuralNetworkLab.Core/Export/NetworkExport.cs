@@ -39,7 +39,7 @@ public static class NetworkExport
         code.AppendLine($"// {Plain(Problem.Name(spec.Problem))}, learnt in {epochs:N0} epochs. Made by Neural Network Lab.");
         foreach (var (ask, argument) in asks.Zip(arguments))
         {
-            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}{(ask.AnyLevel ? "a value from before. Back 1 is the latest, and only the changes between them count." : ask.Choices is null ? $"learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing." : $"one of {string.Join(", ", ask.Choices.Select(Plain))}.")}");
+            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}{(ask.AnyLevel ? "only the changes from one time to the next count. Back 1 is the latest, and next is the time being forecast." : ask.Choices is null ? $"learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing." : $"one of {string.Join(", ", ask.Choices.Select(Plain))}.")}");
         }
 
         code.AppendLine($"public static class {className}").AppendLine("{");
@@ -96,6 +96,14 @@ public static class NetworkExport
             inputsAreChanges = series.Data.Changes,
             subtract = series.Average,
             thenDivideBy = series.Spread,
+            otherInputs = series.Others.Count == 0 ? null : series.Others.SelectMany(o => Enumerable.Range(0, o.Steps).SelectMany(s => o.Words.Select(w => new
+            {
+                column = o.Column.Name,
+                timesBack = o.Offset(s), // 0 is the time being forecast
+                oneIfEqualTo = w, // for a word. The change, if inputs are changes, is taken after this
+                subtract = o.Average,
+                thenDivideBy = o.Spread
+            }))).ToArray(),
             output = new { multiplyBy = series.Spread, thenAdd = series.Average, thenAddLatestValue = series.Data.Changes }
         } : null,
         layers = network.Layers.Select(l => new
@@ -191,9 +199,30 @@ public static class NetworkExport
             : $"({argument[i.Column.Name]} == {Quoted(i.Word)} ? 1f : 0f)").ToArray();
     }
 
-    /// <summary>Each value scaled, or the change from one to the next.</summary>
-    private static string[] SeriesInputs(SeriesProblem series, string[] arguments) => Enumerable.Range(0, series.Data.Back)
-        .Select(i => $"(({(series.Data.Changes ? $"{arguments[i + 1]} - {arguments[i]}" : arguments[i])} - {Literal(series.Average)}) / {Literal(series.Spread)})").ToArray();
+    /// <summary>Each value scaled, or the change from one to the next: the same sums as <see cref="SeriesProblem.Encode"/>, written out.</summary>
+    private static string[] SeriesInputs(SeriesProblem series, string[] arguments)
+    {
+        string Scaled(string value, float average, float spread) => $"(({value} - {Literal(average)}) / {Literal(spread)})";
+        var changes = series.Data.Changes;
+        var inputs = Enumerable.Range(0, series.Data.Back).Select(i => Scaled(changes ? $"{arguments[i + 1]} - {arguments[i]}" : arguments[i], series.Average, series.Spread)).ToList();
+        var from = series.Needed;
+        foreach (var other in series.Others)
+        {
+            for (var step = 0; step < other.Steps; step++)
+            {
+                foreach (var word in other.Words)
+                {
+                    string Value(int i) => word is null ? arguments[from + i] : $"({arguments[from + i]} == {Quoted(word)} ? 1f : 0f)";
+                    var value = changes ? $"{Value(step + 1)} - {Value(step)}" : Value(step);
+                    inputs.Add(word is null ? Scaled(value, other.Average, other.Spread) : changes ? $"({value})" : value);
+                }
+            }
+
+            from += other.Offsets.Count;
+        }
+
+        return [.. inputs];
+    }
 
     private static string Unscaled(ExperimentSpec spec, string output) =>
         spec.SeriesProblem is { } series ? $"({output}) * {Literal(series.Spread)} + {Literal(series.Average)}{(series.Data.Changes ? " + back1" : "")}" :

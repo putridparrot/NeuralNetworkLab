@@ -8,6 +8,14 @@
     <textarea class="nl-input" rows="5" aria-label="Cells to forecast from" placeholder="Copy cells from a spreadsheet, with their headings, and paste them here. One column is enough." @bind="_pasted" @bind:event="oninput"></textarea>
     <button type="button" class="nl-chip" disabled="@string.IsNullOrWhiteSpace(_pasted)" @onclick="@(() => Read("pasted cells", _pasted))">Use these cells</button>
 }
+<div class="nl-row" role="group" aria-label="Examples">
+    <span class="nl-dim">Or try</span>
+    @foreach (var (name, data) in Examples)
+    {
+        var on = Data.Text == data.Text;
+        <button type="button" class="nl-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="@(() => Change(data == SeriesData.Example ? null : data))">@name</button>
+    }
+</div>
 @if (_error is not null)
 {
     <span class="cs-error" role="alert">@_error</span>
@@ -15,7 +23,7 @@
 <div>
     <b class="cs-name">@Data.Name</b>
     <div class="nl-dim">
-        @(IsExample ? "An example to start with. " : "")@Problem.Values.Count.ToString("N0") in a row, from @Problem.TimeOf(0) to @Problem.TimeOf(Problem.Values.Count - 1).
+        @(IsExample ? "An example. " : "")@Problem.Values.Count.ToString("N0") in a row, from @Problem.TimeOf(0) to @Problem.TimeOf(Problem.Values.Count - 1).
         @if (Data.RowsInFile is { } rows)
         {
             <text>The file has @rows.ToString("N0"). @(rows > CsvTable.MaxRows ? $"The latest {CsvTable.MaxRows:N0} is the most it will use." : "The others had too many values in them.")</text>
@@ -41,31 +49,78 @@
     <span class="nl-dim">The first row has to be the earliest.</span>
 }
 <Field Label="Look back" Concept="look-back" Value="@($"{Data.Back} value{(Data.Back == 1 ? "" : "s")}")">
-    <Slider Min="1" Max="@Data.FurthestBack" Step="1" Value="Data.Back" Title="How many earlier values to look at" ValueChanged="@(v => Change(Data with { Back = (int)v }))" />
+    <Slider Min="1" Max="@_furthestBack" Step="1" Value="Data.Back" Title="How many earlier values to look at" ValueChanged="@(v => Change(Data with { Back = (int)v }))" />
 </Field>
+@if (_others.Count > 0)
+{
+    <Field Label="Other columns" Concept="other-columns" Value="@($"{Data.InputCount} of {SeriesData.MaxBack} inputs")">
+        <div class="se-others">
+            @foreach (var (column, uses) in _others)
+            {
+                <span class="cs-name" title="@(column.Kind == CsvKind.Words ? $"Words: {string.Join(", ", column.Groups)}" : "Numbers")">@column.Name</span>
+                <Pick Options="uses" Value="@UseOf(column.Name)" Text="UseName" Title="@($"How to use {column.Name}")" Disabled="@(uses.Count == 1)" ValueChanged="@((Use u) => Change(u == Use.None ? Data.Without(column.Name) : Data.Use(new SeriesOther(column.Name, u == Use.Known))))" />
+            }
+        </div>
+    </Field>
+    @if (_others.Any(o => o.Uses.Count == 1))
+    {
+        <span class="nl-dim">Some can't be used now: there isn't room for them, or they have too many gaps.</span>
+    }
+    @if (Data.Others?.Any(o => o.Known) == true)
+    {
+        <span class="nl-dim se-known">Choose Known ahead only for what you'd really know by then, such as a price you set or the day of the week. If you wouldn't, the score is too good to be true.</span>
+    }
+    @if (Data.Others?.Any(o => !o.Known) == true)
+    {
+        <Field Label="Look back in those" Value="@($"{Data.OthersBack} value{(Data.OthersBack == 1 ? "" : "s")}")">
+            <Slider Min="1" Max="@_furthestOthersBack" Step="1" Value="Data.OthersBack" Title="How many earlier values of the other columns to look at" ValueChanged="@(v => Change((Data with { OthersBack = (int)v }).Fitted()))" />
+        </Field>
+    }
+}
 <div class="nl-row">
     <label class="nl-check"><input type="checkbox" checked="@Data.Changes" @onchange="@(e => Change(Data with { Changes = e.Value is true }))" />Learn from the changes</label>
     <Explain Id="changes" />
 </div>
-@if (!IsExample)
-{
-    <button type="button" class="nl-chip" @onclick="@(() => Change(null))">Back to the example</button>
-}
-
 @code {
+    private enum Use { None, Past, Known }
+
+    private static readonly (string Name, SeriesData Data)[] Examples = [("Carbon dioxide", SeriesData.Example), ("Bike hire", SeriesData.Bikes)];
+
     private const int MaxFileSize = 20 * 1024 * 1024;
 
     private bool _pasting;
     private string _pasted = string.Empty;
     private string? _error;
+    private SeriesData? _worked;
+    private IReadOnlyList<(CsvColumn Column, IReadOnlyList<Use> Uses)> _others = [];
+    private int _furthestBack = 1;
+    private int _furthestOthersBack = 1;
 
     [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
     [Parameter] public EventCallback<ExperimentSpec> OnChange { get; set; }
 
     private SeriesData Data => Spec.SeriesOrExample;
-    private bool IsExample => Data.Text == SeriesData.Example.Text;
+    private bool IsExample => Examples.Any(e => e.Data.Text == Data.Text);
     private SeriesProblem Problem => Spec.SeriesProblem!;
     private string[] Orders => ["", .. SeriesTimes.In(Data.Table).Select(t => t.Column.Name).Where(n => n != Data.Value)];
+
+    // these count examples, which is too slow to do each time the page is drawn
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_worked, Data))
+        {
+            return;
+        }
+
+        _worked = Data;
+        _others = Data.OtherColumns.Select(c => (c, (IReadOnlyList<Use>)
+            [Use.None, .. new[] { Use.Past, Use.Known }.Where(u => u == UseOf(c.Name) || Data.CanUse(new SeriesOther(c.Name, u == Use.Known)))])).ToArray();
+        (_furthestBack, _furthestOthersBack) = (Data.FurthestBack, Data.FurthestOthersBack);
+    }
+
+    private Use UseOf(string column) => Data.Others?.FirstOrDefault(o => o.Column == column) is { } other ? other.Known ? Use.Known : Use.Past : Use.None;
+
+    private static string UseName(Use use) => use switch { Use.Past => "Its past", Use.Known => "Known ahead", _ => "Not used" };
 
     private Task Change(SeriesData? data)
     {

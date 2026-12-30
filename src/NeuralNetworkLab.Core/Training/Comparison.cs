@@ -97,8 +97,12 @@ public sealed record Comparison(ExperimentSpec First, ExperimentSpec Second, IRe
         Add(generated && a.Noise != b.Noise, "noise");
         Add(HoldsBack(a) && a.TestShare != b.TestShare, "test share");
         Add((generated || a.Group == ProblemGroup.Csv) && a.DataSeed != b.DataSeed, "data seed");
+        Add(a.Group == ProblemGroup.Forecast && a.TestShare == b.TestShare && !MostlyShared(a.SeriesProblem!.TestPlaces, b.SeriesProblem!.TestPlaces), "inputs, as some have gaps in them");
         return different;
     }
+
+    /// <summary>Looking back a few more places moves the start of the test a little, which doesn't matter.</summary>
+    private static bool MostlyShared(IReadOnlyList<int> a, IReadOnlyList<int> b) => a.Intersect(b).Count() >= 0.9 * Math.Max(a.Count, b.Count);
 
     private static string Words(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
 }

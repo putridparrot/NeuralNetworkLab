@@ -58,9 +58,27 @@ public static class NetworkUse
         return InputFeatures.Values(spec.Features, point[0], point[1]);
     }
 
-    /// <summary>The values before the one to forecast, earliest first. They start as the latest there are, so the answer is what comes next.</summary>
-    private static AskedValue[] SeriesAsks(SeriesProblem series) => Enumerable.Range(0, series.Needed)
-        .Select(i => new AskedValue($"Back {series.Needed - i}", series.Min, series.Max, series.Latest?[i] ?? series.Average, AnyLevel: series.Data.Changes)).ToArray();
+    /// <summary>
+    /// The values before the one to forecast, earliest first, then those of the other columns. They start as the latest there
+    /// are, so the answer is what comes next. One that isn't in the file yet starts as the last there was.
+    /// </summary>
+    private static AskedValue[] SeriesAsks(SeriesProblem series)
+    {
+        var changes = series.Data.Changes;
+        var own = Enumerable.Range(0, series.Needed).Select(i => new AskedValue($"Back {series.Needed - i}", series.Min, series.Max, series.Latest?[i] ?? series.Average, AnyLevel: changes));
+        return [.. own, .. series.Others.SelectMany(o => o.Offsets.Select(offset =>
+        {
+            var place = series.Values.Count - offset;
+            while (place > 0 && float.IsNaN(o.At(place)))
+            {
+                place--;
+            }
+
+            var usual = float.IsNaN(o.At(place)) ? o.Min : o.At(place);
+            var name = SeriesInput.When(offset, o.Column.Name);
+            return o.Column.Kind == CsvKind.Words ? new AskedValue(name, 0, o.Column.Groups.Count - 1, usual, o.Column.Groups) : new AskedValue(name, o.Min, o.Max, usual, AnyLevel: changes);
+        }))];
+    }
 
     /// <summary>To three figures: 43.9219 is a strange number to be offered.</summary>
     private static float Rounded(float value)
