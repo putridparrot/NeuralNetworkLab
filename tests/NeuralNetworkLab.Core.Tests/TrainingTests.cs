@@ -140,9 +140,9 @@ public class TrainingTests
         Assert.True(session.Current.Epoch >= 5);
         session.Pause();
         Assert.False(session.IsRunning);
-        await Task.Delay(100);
+        session.TrainTo(0, CancellationToken.None); // trains no more, but waits for it to stop and show where it got to
         var epoch = session.Current.Epoch;
-        await Task.Delay(100);
+        await Task.Delay(200);
         Assert.Equal(epoch, session.Current.Epoch);
     }
 
