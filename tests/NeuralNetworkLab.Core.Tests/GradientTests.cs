@@ -41,6 +41,21 @@ public class GradientTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FilterGradientsAreRight(bool hidden)
+    {
+        var random = new Random(4);
+        var picture = Enumerable.Range(0, 36).Select(_ => random.NextSingle() - 0.5f).ToArray();
+        var network = DenseNetwork.Create(36, hidden ? [new LayerSpec(5, ActivationKind.Tanh)] : [], 3, ActivationKind.Softmax, InitialiserKind.He, 7, 3);
+        network.ClearGradients();
+        network.Forward(picture);
+        network.Backward([0, 1, 0], LossKind.CategoricalCrossEntropy);
+        Assert.Contains(network.Filters!.Outputs, o => o == 0); // ReLU and pooling both had something to do
+        CheckAll(network.Parameters, network.Parameters.Select(p => p.Gradients).ToArray(), () => Loss.Value(LossKind.CategoricalCrossEntropy, network.Forward(picture), [0, 1, 0]));
+    }
+
+    [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]
     public void TinyGptGradientsAreRight(int heads, int blocks)

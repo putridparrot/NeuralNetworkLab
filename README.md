@@ -13,7 +13,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
 - **Sweep**: try several values of one setting, a few times each, and find out which is really better and which was lucky.
 - **Compare**: put two saved experiments side by side. See which settings differ, what each network learnt and whether one really is better.
-- **Digits**: train on real handwriting, then draw your own.
+- **Digits**: train on real handwriting, then draw your own. Turn on filters to make it a convolutional network, and see what each filter finds in your drawing.
 - **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
 - **Concepts**: every term explained. The same text is behind the **?** beside each option.

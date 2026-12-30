@@ -20,6 +20,8 @@ public class ConceptsPageTests
         ["hidden-layer"] = ("tutorial.html#hidden", "See why they're needed"),
         ["gradient"] = ("tutorial.html#learning", "Watch it find a straight line"),
         ["backpropagation"] = ("tutorial.html#hidden", "Write it in C#"),
+        ["filters"] = ("history.html#layers", "Who thought of them"),
+        ["pooling"] = ("guide.html#filters", "Try it on real handwriting"),
         ["learning-rate"] = ("guide.html#sweep", "Find the best one with a sweep"),
         ["seed"] = ("guide.html#sweep", "Try many at once"),
         ["sweep"] = ("guide.html#sweep", "Run one in the app"),

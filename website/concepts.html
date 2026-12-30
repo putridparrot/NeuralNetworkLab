@@ -51,6 +51,7 @@
     <li><a href="#dropout">Dropout</a></li>
     <li><a href="#embedding">Embedding</a></li>
     <li><a href="#epoch">Epoch</a></li>
+    <li><a href="#filters">Filters</a></li>
     <li><a href="#forecasting">Forecasting</a></li>
     <li><a href="#other-columns">Forecasting from other columns</a></li>
     <li><a href="#gradient">Gradient</a></li>
@@ -70,6 +71,7 @@
     <li><a href="#optimiser">Optimiser</a></li>
     <li><a href="#outputs">Outputs</a></li>
     <li><a href="#overfitting">Overfitting</a></li>
+    <li><a href="#pooling">Pooling</a></li>
     <li><a href="#problem">Problem</a></li>
     <li><a href="#scaling">Scaling</a></li>
     <li><a href="#seed">Seed</a></li>
@@ -129,6 +131,18 @@
         <h3>Activation function</h3>
         <p>What a neuron does with its sum. It adds the bend that lets layers build curves; with Linear everywhere, any number of layers equals one.</p>
         <p class="soft">ReLU is quick and gives straight-edged shapes. Tanh and Sigmoid give smooth ones but flatten out for large sums, which slows learning. Leaky ReLU, ELU and GELU are ReLU with its flat side softened.</p>
+    </article>
+    <article class="concept" id="filters">
+        <h3>Filters</h3>
+        <p>A filter is a neuron that sees only a few pixels at a time and slides over the whole picture, using the same weights everywhere. A network with filters is called convolutional.</p>
+        <p class="soft">An ordinary neuron has a weight for each pixel, so it has to learn a stroke again for every place it might be. A filter learns it once and makes a map of where it found it. The first filters usually pick up edges and lines, and later layers combine them. Most networks that recognise photos were built this way for years, with many layers of filters.</p>
+        <p><a href="history.html#layers">Who thought of them</a></p>
+    </article>
+    <article class="concept" id="pooling">
+        <h3>Pooling</h3>
+        <p>Shrinks a filter's map by keeping only the strongest of every 2&#215;2 squares.</p>
+        <p class="soft">It says that a stroke was found around here without saying exactly where, so a small shift matters less. It also leaves the next layer fewer inputs. It only helps a little: move the picture further and different squares light up.</p>
+        <p><a href="guide.html#filters">Try it on real handwriting</a></p>
     </article>
     <article class="concept" id="softmax">
         <h3>Softmax</h3>

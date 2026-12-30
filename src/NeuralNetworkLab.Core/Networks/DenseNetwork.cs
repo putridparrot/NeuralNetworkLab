@@ -8,32 +8,38 @@ namespace NeuralNetworkLab.Networks;
 public sealed record LayerSpec(int Neurons, ActivationKind Activation);
 
 /// <summary>
-/// A fully connected network: layers of neurons, each feeding every neuron in the next.
+/// Layers of neurons, each feeding every neuron in the next. For pictures, there can be filters in front of them.
 /// <see cref="Forward"/> turns inputs into an answer; <see cref="Backward"/> works out how every weight contributed to
 /// the error. An optimiser then does the learning.
 /// </summary>
 public sealed class DenseNetwork
 {
-    private DenseNetwork(IReadOnlyList<Layer> layers)
+    private DenseNetwork(IReadOnlyList<Layer> layers, Convolution? filters)
     {
         Layers = layers;
-        Parameters = layers.SelectMany(l => new[] { l.Weights, l.Biases }).ToArray();
+        Filters = filters;
+        Parameters = (filters is null ? [] : new[] { filters.Weights, filters.Biases }).Concat(layers.SelectMany(l => new[] { l.Weights, l.Biases })).ToArray();
     }
+
+    /// <summary>What looks at the picture first, or null for a network that's given its inputs directly.</summary>
+    public Convolution? Filters { get; }
 
     /// <summary>The hidden layers, then the output layer.</summary>
     public IReadOnlyList<Layer> Layers { get; }
 
     public IReadOnlyList<Parameter> Parameters { get; }
     public Layer Output => Layers[^1];
-    public int InputCount => Layers[0].InputCount;
+    public int InputCount => Filters?.Inputs.Length ?? Layers[0].InputCount;
     public int ParameterCount => Parameters.Sum(p => p.Count);
 
+    /// <param name="filters">How many filters to put in front, for inputs that are a square picture.</param>
     public static DenseNetwork Create(int inputs, IEnumerable<LayerSpec> hidden, int outputs, ActivationKind outputActivation,
-        InitialiserKind initialiser, int seed)
+        InitialiserKind initialiser, int seed, int filters = 0)
     {
         var random = new Random(seed);
         var layers = new List<Layer>();
-        var previous = inputs;
+        var front = filters > 0 ? Convolution.Create((int)MathF.Sqrt(inputs), filters, initialiser, random) : null;
+        var previous = front?.Outputs.Length ?? inputs;
         foreach (var spec in hidden.Append(new LayerSpec(outputs, outputActivation)))
         {
             var layer = new Layer(layers.Count, previous, spec.Neurons, spec.Activation);
@@ -42,7 +48,7 @@ public sealed class DenseNetwork
             previous = spec.Neurons;
         }
 
-        return new DenseNetwork(layers);
+        return new DenseNetwork(layers, front);
     }
 
     /// <summary>Inputs to answer, layer by layer. The result is the output layer's own array: copy it to keep it.</summary>
@@ -51,7 +57,8 @@ public sealed class DenseNetwork
     /// <param name="random">Where dropout's randomness comes from.</param>
     public float[] Forward(ReadOnlySpan<float> inputs, float dropout = 0, Random? random = null)
     {
-        var signal = inputs;
+        Filters?.Forward(inputs);
+        var signal = Filters is null ? inputs : Filters.Outputs;
         foreach (var layer in Layers)
         {
             layer.Forward(signal, layer == Output ? 0 : dropout, random); // never drop the answer itself
@@ -74,6 +81,8 @@ public sealed class DenseNetwork
             Layers[l].CollectDeltas(Layers[l + 1]);
             Layers[l].AddGradients();
         }
+
+        Filters?.Backward(Layers[0]);
     }
 
     public void ClearGradients()
@@ -84,5 +93,5 @@ public sealed class DenseNetwork
         }
     }
 
-    public DenseNetwork Clone() => new(Layers.Select(l => l.Clone()).ToArray());
+    public DenseNetwork Clone() => new(Layers.Select(l => l.Clone()).ToArray(), Filters?.Clone());
 }

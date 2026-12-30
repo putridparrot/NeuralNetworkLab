@@ -12,3 +12,9 @@
 .dg-confusion td { height: 24px; text-align: center; border-radius: 3px; background: var(--nl-grid); }
 .dg-confusion td.right { background: color-mix(in srgb, var(--nl-positive) calc(var(--share) * 45%), var(--nl-card)); }
 .dg-confusion td.wrong { background: color-mix(in srgb, var(--nl-negative) calc(25% + var(--share) * 60%), var(--nl-card)); font-weight: 600; }
+.dg-filters { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: 10px; }
+.dg-filters figure { margin: 0; text-align: center; font-size: 11px; }
+.dg-filters figure div { display: flex; gap: 4px; }
+.dg-filters img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; display: block; }
+.dg-settings ::deep .nl-field { width: auto; }
+.dg-settings ::deep .nl-select { width: 96px; min-width: 0; }

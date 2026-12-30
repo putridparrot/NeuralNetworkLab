@@ -1,4 +1,9 @@
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using NeuralNetworkLab.Components.Pages;
 using NeuralNetworkLab.Datasets;
+using NeuralNetworkLab.Lessons;
 using NeuralNetworkLab.Services;
 
 namespace NeuralNetworkLab.UI.Tests;
@@ -22,5 +27,28 @@ public class DigitsTests
 
         Assert.True(digits.Session.Current.TestAccuracy > 0.95);
         Assert.Equal(5, Dataset.Largest(digits.Session.Current.Network.Forward(DigitDrawing.ToImage([five]))));
+    }
+
+    [Fact]
+    public async Task FiltersShowWhatTheyFoundInADrawing()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddNeuralNetworkLabUI(Path.Combine(Path.GetTempPath(), "nnl-tests-none"));
+        var digits = context.Services.GetRequiredService<DigitsState>();
+        context.Services.GetRequiredService<LabState>().StartLesson(LessonLibrary.Find("filters"));
+        var page = context.Render<DigitsPage>();
+        page.WaitForAssertion(() => Assert.Equal(24, page.FindAll(".dg-weights img").Count));
+        Assert.Contains("Step 1 of 4", page.Markup);
+        Assert.Empty(page.FindAll(".dg-filters"));
+
+        await page.InvokeAsync(() => page.Find("select[aria-label=Filters]").Change("1"));
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll(".dg-filters img").Count));
+        Assert.Equal(4, digits.Session.Current.Network.Filters!.FilterCount);
+        Assert.Contains("Draw a digit to see", page.Markup);
+
+        await page.InvokeAsync(() => page.Find(".dp").PointerDown(new PointerEventArgs { OffsetX = 100, OffsetY = 40 }));
+        await page.InvokeAsync(() => page.Find(".dp").PointerMove(new PointerEventArgs { OffsetX = 110, OffsetY = 180 }));
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll(".dg-map").Count));
     }
 }

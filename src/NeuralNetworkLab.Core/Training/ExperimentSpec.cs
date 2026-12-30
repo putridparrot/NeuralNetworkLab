@@ -39,6 +39,10 @@ public sealed record ExperimentSpec
 
     public IReadOnlyList<InputFeature> Features { get; init; } = [InputFeature.X1, InputFeature.X2];
 
+    /// <summary>How many filters slide over the picture before the first layer. Only for learning from pictures: the Lab's problems have none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Filters { get; init; }
+
     public IReadOnlyList<LayerSpec> HiddenLayers { get; init; } =
         [new LayerSpec(6, ActivationKind.Tanh), new LayerSpec(4, ActivationKind.Tanh)];
 
@@ -146,6 +150,7 @@ public sealed record ExperimentSpec
             L1 = Math.Clamp(L1, 0, 1),
             L2 = Math.Clamp(L2, 0, 1),
             Dropout = Math.Clamp(Dropout, 0, 0.9f),
+            Filters = 0,
             Table = Table is { IsValid: true } ? Table : TableData.Default,
             Csv = Csv?.Mended(),
             Series = Series?.Mended(),
