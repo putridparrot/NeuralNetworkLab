@@ -241,7 +241,8 @@ public sealed record ExperimentSpec
             .Select(p => $"{p.First.Name}: {p.First.Value} → {p.Second.Value}").ToArray();
     }
 
-    private (string Name, string Value)[] Describe() =>
+    /// <summary>Every setting that matters to the problem, in words. Always the same ones in the same order.</summary>
+    public IReadOnlyList<(string Name, string Value)> Describe() =>
     [
         ("Problem", Datasets.Problem.Name(Problem) + (Datasets.Problem.HasClasses(Problem) ? $" ({Classes} classes)" : "")),
         ("File", Group == ProblemGroup.Csv ? CsvOrExample.Name : Group == ProblemGroup.Forecast ? SeriesOrExample.Name : "none"),

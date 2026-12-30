@@ -57,7 +57,7 @@
         var names = sweep.Values.Select(v => v.Name).ToArray();
         <div class="nl-card nl-stack">
             <div class="nl-row">
-                <span class="nl-card-title">@SweepSettings.Name(sweep.Kind) on @(sweep.Data is null ? Problem.Name(sweep.Values[0].Spec.Problem) : "Digits"), after @sweep.Epochs.ToString("N0") epochs</span>
+                <span class="nl-card-title">@SweepSettings.Name(sweep.Kind!.Value) on @(sweep.Data is null ? Problem.Name(sweep.Values[0].Spec.Problem) : "Digits"), after @sweep.Epochs.ToString("N0") epochs</span>
                 <span class="nl-dim">@runs.Count of @sweep.Total runs @(isRunning || runs.Count == sweep.Total ? "done" : "done, then stopped")</span>
                 <span class="nl-spacer"></span>
                 @if (sweep.IsClassification)
@@ -77,7 +77,7 @@
             {
                 <div class="nl-advice @(report is { Enough: true, Best: not null, TooClose.Count: 0 } ? "good" : "")"><div class="sw-verdict">@report.Verdict(names)</div></div>
             }
-            <SweepDots Sweep="sweep" Report="report" ByLoss="byLoss" OnUse="Use" />
+            <SweepDots Sweep="sweep" Report="report" By="@(byLoss ? Score.Loss : Score.Right)" OnUse="Use" />
             <span class="nl-dim">Each dot is one run and the bar is the average. @(byLoss ? "Further left is better: this is the loss" : "Further right is better: this is the share right") on @(sweep.HasTest ? "the test examples, which it never learns from." : "the training examples, as this problem has none held back to test on.")</span>
         </div>
         @if (report.Rows.Any(r => r.Average is not null))

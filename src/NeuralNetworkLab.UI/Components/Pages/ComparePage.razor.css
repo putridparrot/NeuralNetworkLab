@@ -1,0 +1,10 @@
+.cp-pick { width: 210px; }
+.cp-pick ::deep .nl-field { width: 100%; }
+.sw-progress { width: 100%; height: 5px; accent-color: var(--accent-fill-rest); }
+.sw-verdict { font-size: 14px; font-weight: 600; }
+.cp-settings { font-size: 13px; }
+.cp-settings th, .cp-settings td { padding-right: 32px; max-width: 420px; overflow-wrap: anywhere; }
+.cp-settings td:first-child { white-space: nowrap; }
+.cp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; align-items: start; }
+.cp-pictures { max-width: 760px; }
+@media (max-width: 760px) { .cp-pair { grid-template-columns: minmax(0, 1fr); } }

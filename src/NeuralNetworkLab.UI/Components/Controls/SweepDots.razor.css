@@ -1,7 +1,8 @@
 .sd { display: flex; flex-direction: column; }
 .sd-row { display: grid; grid-template-columns: 104px minmax(120px, 1fr) 176px 130px; gap: 4px 18px; align-items: center; padding: 7px 0; border-top: 1px solid var(--nl-grid); }
 .sd-row:first-child { border-top: 0; }
-.sd-name { font-weight: 600; text-align: right; }
+.sd.plain .sd-row { grid-template-columns: 104px minmax(120px, 1fr) 130px; }
+.sd-name { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .sd-track { position: relative; height: 38px; }
 .sd-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--nl-grid); }
 .sd-dot { position: absolute; width: 9px; height: 9px; margin: -6px 0 0 -6px; border-radius: 50%; border: 1.5px solid var(--nl-card); }

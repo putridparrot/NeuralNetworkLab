@@ -34,6 +34,7 @@
     <a href="#use">Use what it learnt</a>
     <a href="#compare">Compare and save</a>
     <a href="#sweep">Sweep</a>
+    <a href="#side-by-side">Compare two</a>
     <a href="#warnings">When it goes wrong</a>
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
@@ -214,6 +215,20 @@
     </ol>
     <figure><a class="window" href="img/screens/sweep.webp" title="Open full size"><picture><source srcset="img/screens/sweep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/sweep.webp" width="2880" height="1800" alt="A sweep of four learning rates: a row of dots for each, one dot a run, and a verdict above them" loading="lazy"></picture></a><figcaption>Each dot is one run and the bar is the average. At 0.003 one run was perfect and another got only 71%, with nothing changed but the seed.</figcaption></figure>
     <p>Dots in a tight bunch mean a setting you can rely on. If the verdict is "No clear winner", try more seeds. Your own run on the Lab page isn't touched until you press <kbd>Use</kbd>.</p>
+</section>
+
+<section id="side-by-side">
+    <h2>Compare two experiments</h2>
+    <p class="soft">This page is new, and isn't in version 0.1.0. It will be in the next one.</p>
+    <p>A sweep changes one setting. The Compare page takes any two experiments you've saved, or a saved one and what's in the Lab now, and shows what's different about them and whether one really is better.</p>
+    <ol>
+        <li>On the Lab page, press <kbd>Save or open</kbd> and save an experiment. Change something and save it again under another name.</li>
+        <li>On the Compare page, choose the two and press <kbd>▶ Run</kbd>. Both are trained from scratch, several times each, with the same seeds.</li>
+        <li>Read the verdict, then look at what each one learnt and how the loss fell.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/compare.webp" title="Open full size"><picture><source srcset="img/screens/compare-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/compare.webp" width="2880" height="1800" alt="Two experiments compared: the one setting that differs, a row of dots for each, a verdict, and what each network learnt" loading="lazy"></picture></a><figcaption>The spirals with one hidden layer and with two. One layer got 61% right on average, and two got 88%.</figcaption></figure>
+    <p>Change just one thing between the two if you can. With several differences, it can't tell you which of them mattered.</p>
+    <p>Some pairs can't be scored against each other, such as two different problems or two different files. It tells you why, and still lists the settings that differ. If the two are tested on different examples, it warns you that some of the gap may come from that.</p>
 </section>
 
 <section id="warnings">

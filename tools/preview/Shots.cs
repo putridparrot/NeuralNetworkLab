@@ -55,6 +55,22 @@ internal static class Shots
             await p.Select("Start from", "1"); await p.Select("Setting to try", "7"); await p.Click("▶ Run");
             await p.WaitForText("20 of 20 runs", 60); await p.Wait("document.querySelector('.sw-verdict')", 5, "a verdict"); await p.Click("Loss");
         }),
+        new("compare", "/", async p =>
+        {
+            await p.Select("Problem", "Spirals"); await p.Click("Save or open"); await p.Type("Experiment name", "One layer");
+            await p.Eval("document.querySelector('[aria-label=\"Remove hidden layer 2\"]').click()"); await Task.Delay(400); await p.Click("Save"); await p.WaitForText("Saved One layer", 5);
+            await p.Click("+ Hidden layer"); await p.Type("Experiment name", "Two layers"); await p.Click("Save"); await p.WaitForText("Saved Two layers", 5);
+            await p.Eval("document.querySelector('.nl-nav a[href=\"/compare\"]').click()"); await p.WaitForText("Second", 10); await p.Choose("First experiment", "One layer"); await p.Choose("Second experiment", "Two layers"); await p.WaitForText("What's different", 5);
+            await p.Select("Epochs", "4"); await p.Click("▶ Run"); await p.WaitForText("10 of 10 runs", 60); await p.Wait("document.querySelectorAll('.cp-pictures .pv image').length == 2", 10, "what each learnt");
+        }),
+        new("compare-forecast", "/", async p =>
+        {
+            await p.Select("Problem", "Forecast"); await p.Click("Save or open"); await p.Type("Experiment name", "Changes"); await p.Click("Save"); await p.WaitForText("Saved Changes", 5);
+            await p.Eval("[...document.querySelectorAll('.nl-check')].find(c => c.innerText.includes('Learn from the changes')).querySelector('input').click()"); await Task.Delay(400);
+            await p.Eval("document.querySelector('.nl-nav a[href=\"/compare\"]').click()"); await p.WaitForText("Second", 10);
+            await p.Choose("First experiment", "Changes"); await p.Choose("Second experiment", "The Lab now");
+            await p.Click("▶ Run"); await p.WaitForText("10 of 10 runs", 60); await p.WaitForText("separate charts", 5);
+        }),
         new("digits", "/digits", async p =>
         {
             await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run");
@@ -211,6 +227,13 @@ internal static class Shots
             await Wait(select, 5, $"the list {label}");
             await Eval($"(() => {{ const s = {select}; s.value = {Js(value)}; s.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()");
             await Task.Delay(400);
+        }
+
+        /// <summary>Picks from a list by what it says, where the order depends on what else is there.</summary>
+        public async Task Choose(string label, string text)
+        {
+            await Eval($"(() => {{ const s = document.querySelector('select[aria-label={Js(label)}]'); s.value = [...s.options].find(o => o.text == {Js(text)}).value; s.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()");
+            await Task.Delay(300);
         }
 
         public async Task Type(string label, string text)

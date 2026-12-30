@@ -93,6 +93,12 @@ public static class GuideLibrary
         "Dots in a tight bunch mean a setting you can rely on, and dots spread out mean a lot depends on luck. When two rows overlap, a single run could have told you either was better. The verdict calls a winner only when the gap is bigger than luck is likely to explain, which would be wrong about 1 time in 20 for each pair.",
         "Sweep Neurons in each layer on Two moons with 3 seeds, then 20. See whether the verdict changes.");
 
+    public static readonly Guide Compare = new("Compare",
+        "It takes two experiments you've saved, or a saved one and what's on the Lab page now. Your own run on the Lab page isn't touched.",
+        "Saving keeps the settings, not what was learnt, so each run trains a new network from scratch. Both experiments get the same seeds: the same rolls of the dice for their starting weights and the order they see the examples in.",
+        "The table shows only the settings that differ. The verdict calls a winner only when the gap is bigger than luck is likely to explain. If more than one setting differs, it can't say which of them made the difference. Some pairs can't be scored against each other at all, such as two different problems, and it says so.",
+        "Save an experiment, change just one thing, such as the activation, and save it under another name. Compare the two and see whether the change was worth it.");
+
     public static readonly Guide Digits = new("Handwritten digits",
         "Real handwriting, collected for research and shared by the UCI Machine Learning Repository: 3,823 digits to learn from and 1,797 to test on, written by different people. They come with the app. Each was scanned and shrunk to 8×8 grey squares.",
         "It's given 64 numbers, how dark each square is, and answers with ten, how likely each digit is. It doesn't know what a line or a loop is, or even which squares are next to each other.",
