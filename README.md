@@ -44,7 +44,7 @@ Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 | `src/NeuralNetworkLab.Core` | The networks, training, data, lessons and explanations. No UI. |
 | `src/NeuralNetworkLab.UI` | The pages and controls, as a Razor class library. |
 | `src/NeuralNetworkLab.Desktop` | The window. |
-| `tests` | `dotnet test NeuralNetworkLab.slnx` |
+| `tests` | `dotnet test NeuralNetworkLab.slnx`. GitHub also runs them on Windows, macOS and Linux for every pull request. |
 | `tools/preview` | The same UI in a browser, to check it. Also takes the screenshots (`--shots`) and makes the app's icon from its SVGs (`--icons`). |
 | `website` | The website, user guide, [tutorial](website/tutorial.html) [concepts](website/concepts.html) and [short history](website/history.html): plain HTML and CSS, no build. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. They also check the concepts page has the app's own words: after changing `Concept.cs`, run `ConceptsPageTests` with `UPDATE_WEBSITE=1` to rewrite it. |
 
@@ -56,6 +56,10 @@ To see how learning works, read these in order:
 4. `Language/TinyGpt.cs` and `Language/Matrix.cs`: a transformer, including attention.
 
 `GradientTests` checks all the calculus by nudging every weight and seeing how the loss really changes.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The digits data has its own licence, below.
 
 ## Credits
 
