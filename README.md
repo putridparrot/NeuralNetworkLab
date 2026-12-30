@@ -4,6 +4,8 @@ A desktop app for seeing how neural networks work. Change the inputs, outputs, h
 
 It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://www.tryphotino.io/)), for Windows, macOS and Linux. The networks are written from scratch too, with no machine learning library, so the code is there to read.
 
+**[Website, guide and tutorial](https://putridparrot.github.io/NeuralNetworkLab/)** · **[Download](https://putridparrot.github.io/NeuralNetworkLab/#download)**
+
 ## What's in it
 
 - **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
@@ -18,6 +20,8 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 Every problem and page has an **About** button: where the data comes from, what the network is doing and what to expect.
 
 ## Run it
+
+To just use it, [download it](https://putridparrot.github.io/NeuralNetworkLab/#download). To run it from the source code:
 
 You need the [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later.
 
@@ -35,7 +39,7 @@ dotnet publish src/NeuralNetworkLab.Desktop -c Release -r osx-arm64 --self-conta
 
 Use `osx-x64`, `win-x64` or `linux-x64` for the others.
 
-To make a release: set `Version` in the Desktop project, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. `tools/package.sh` makes one by hand.
+To make a release: set `Version` in the Desktop project and in the download links in `website/index.html`, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. Publishing it puts the website online with the new links. `tools/package.sh` makes one by hand.
 
 Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 
@@ -48,7 +52,7 @@ Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 | `src/NeuralNetworkLab.Desktop` | The window. |
 | `tests` | `dotnet test NeuralNetworkLab.slnx`. GitHub also runs them on Windows, macOS and Linux for every pull request. |
 | `tools/preview` | The same UI in a browser, to check it. Also takes the screenshots (`--shots`) and makes the app's icon from its SVGs (`--icons`). |
-| `website` | The website, user guide, [tutorial](website/tutorial.html) [concepts](website/concepts.html) and [short history](website/history.html): plain HTML and CSS, no build. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. They also check the concepts page has the app's own words: after changing `Concept.cs`, run `ConceptsPageTests` with `UPDATE_WEBSITE=1` to rewrite it. |
+| `website` | The website, user guide, [tutorial](website/tutorial.html), [concepts](website/concepts.html) and [short history](website/history.html): plain HTML and CSS, no build. GitHub Pages puts it online when it changes on `main`. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. They also check the concepts page has the app's own words: after changing `Concept.cs`, run `ConceptsPageTests` with `UPDATE_WEBSITE=1` to rewrite it. |
 
 To see how learning works, read these in order:
 

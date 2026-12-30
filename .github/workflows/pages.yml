@@ -1,0 +1,46 @@
+name: Website
+
+# Puts the website folder online with GitHub Pages: when it changes on main, and when a release is published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - .github/workflows/pages.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      # its download buttons name a version, which may still be a draft: publishing the release runs this again
+      - name: The downloads it offers are there
+        run: |
+          links=$(grep -oE 'https://github.com/[^"]+/releases/download/[^"]+' website/index.html)
+          for link in $links; do
+            curl -sSfIL --retry 3 -o /dev/null "$link" || { echo "::error::Not published yet: $link"; exit 1; }
+          done
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+      - id: publish
+        uses: actions/deploy-pages@v5

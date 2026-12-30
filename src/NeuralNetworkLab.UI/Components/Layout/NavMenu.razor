@@ -1,3 +1,4 @@
+@inject WebLinks Web
 <nav class="nl-nav" aria-label="Pages">
     <FluentNavMenu Width="184" Collapsible="false" Title="Pages">
         <FluentNavLink Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Beaker())">Lab</FluentNavLink>
@@ -9,5 +10,6 @@
         <FluentNavLink Href="/lessons" Icon="@(new Icons.Regular.Size20.HatGraduation())">Lessons</FluentNavLink>
         <FluentNavLink Href="/concepts" Icon="@(new Icons.Regular.Size20.BookOpen())">Concepts</FluentNavLink>
         <FluentNavLink Href="/settings" Icon="@(new Icons.Regular.Size20.Settings())">Settings</FluentNavLink>
+        <FluentNavLink OnClick="@(() => Web.Open(AppIdentity.Website + "guide.html"))" Tooltip="Opens in your browser" Icon="@(new Icons.Regular.Size20.Open())">Online guide</FluentNavLink>
     </FluentNavMenu>
 </nav>
