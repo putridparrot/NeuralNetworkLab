@@ -46,7 +46,7 @@ public sealed class SeriesLabTests : IAsyncDisposable
         Assert.Equal(3, page.FindAll(".sc-plot path").Count(p => p.GetAttribute("d")!.Length > 0));
 
         page.FindAll(".sc-plot rect")[^1].TriggerEvent("onmouseenter", new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        Assert.Contains("Forecast", page.Find(".lc-tip").TextContent);
+        page.WaitForAssertion(() => Assert.Contains("Forecast", page.Find(".lc-tip").TextContent));
 
         Act(page, () => page.FindAll("fluent-button").Single(b => b.TextContent.Trim() == "Use it").Click());
         Assert.StartsWith("next co2 = 4", page.Find(".ui-answer").TextContent.Trim());

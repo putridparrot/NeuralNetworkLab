@@ -100,7 +100,7 @@ public sealed class CsvLabTests : IAsyncLifetime
         Button(page, "Use these cells").Click();
         page.WaitForAssertion(() => Assert.Equal("pasted cells", _lab.Spec.Csv?.Name), TimeSpan.FromSeconds(5));
         Settle(page);
-        Assert.Empty(page.FindAll("textarea"));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("textarea")));
         Assert.Contains("copy of your data", OpenFiles(page));
 
         Act(page, () => Button(page, "Back to the penguins").Click());
