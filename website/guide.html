@@ -276,7 +276,6 @@
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
     <h3 id="filters">Turn on filters</h3>
-    <p class="soft">This is new, and isn't in version 0.3.0. It will be in the next one.</p>
     <p>To begin with, the network has a separate weight for every pixel. It doesn't know which pixels are next to each other, and if a digit moves by one pixel, that's a different picture to it. The page shows how many test digits it still gets right when they're moved one pixel sideways. It's about half.</p>
     <p>Set <b>Filters</b> to 4, 8 or 16. Each filter is 3×3 weights that slide over the whole picture, so it can spot a stroke wherever it is. This is a <b>convolutional network</b>, the kind that <a href="history.html#layers">read handwritten zip codes in 1989</a>. Draw a digit and each filter shows where it found its pattern.</p>
     <figure><a class="window" href="img/screens/digits-filters.webp" title="Open full size"><picture><source srcset="img/screens/digits-filters-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-filters.webp" width="2880" height="1800" alt="The Digits page with 16 filters, each beside a map of where it found its pattern in a drawn 7" loading="lazy"></picture></a><figcaption>Each filter, and where it found its pattern in the drawing.</figcaption></figure>
@@ -311,7 +310,7 @@
 
 <section id="lessons">
     <h2>Lessons and Concepts</h2>
-    <p><b>Lessons</b> are eleven guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
+    <p><b>Lessons</b> are twelve guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
 </section>
