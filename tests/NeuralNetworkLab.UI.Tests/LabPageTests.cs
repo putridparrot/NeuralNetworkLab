@@ -70,6 +70,46 @@ public sealed class LabPageTests : IAsyncLifetime
         page.FindAll("fluent-button, button").Single(b => b.TextContent.Trim() == text);
 
     [Fact]
+    public void ATrainedNetworkCanBeAskedAndTakenAway()
+    {
+        _lab.Change(_lab.Spec.WithProblem(ProblemKind.NoisyLine) with { HiddenLayers = [] });
+        _lab.Session.SetWeight(0, 0, 0, 0.7f);
+        _lab.Session.SetWeight(0, 0, null, 0.1f);
+        var page = Open();
+        Assert.Empty(page.FindAll(".ui-answer"));
+        Act(page, () => Button(page, "Use it").Click());
+        Assert.Equal("y = 0.45", page.Find(".ui-answer").TextContent.Trim());
+        Assert.Contains("0.7 × 0.5 + 0.1 = 0.45", page.Find(".ui-sums").TextContent);
+        Assert.Empty(page.FindAll(".ui-outside"));
+
+        Act(page, () => page.Find("input[aria-label='Value for x']").Input("2"));
+        Assert.Equal("y = 1.5", page.Find(".ui-answer").TextContent.Trim());
+        Assert.Single(page.FindAll(".ui-outside"));
+        Act(page, () => page.Find("input[aria-label='Value for x']").Input(""));
+        Assert.Empty(page.FindAll(".ui-answer"));
+
+        // saving twice keeps both
+        Act(page, () => Button(page, "Save C#").Click());
+        Act(page, () => Button(page, "Save C#").Click());
+        Act(page, () => Button(page, "Save JSON").Click());
+        var files = Directory.GetFiles(Path.Combine(_folder, "exports")).Select(Path.GetFileName).Order(StringComparer.Ordinal);
+        Assert.Equal(["StraightLine-2.cs", "StraightLine.cs", "StraightLine.json"], files);
+    }
+
+    [Fact]
+    public void EveryProblemCanBeUsed()
+    {
+        var page = Open();
+        Act(page, () => Button(page, "Use it").Click());
+        foreach (var problem in Enum.GetValues<ProblemKind>())
+        {
+            Act(page, () => page.InvokeAsync(() => _lab.Change(_lab.Spec.WithProblem(problem))).GetAwaiter().GetResult());
+            Assert.NotEmpty(page.Find(".ui-answer").TextContent.Trim());
+            Assert.Contains("Predict(", page.Find(".ui-code").TextContent);
+        }
+    }
+
+    [Fact]
     public void DrawsANeuronForEveryNeuron()
     {
         var page = Open();

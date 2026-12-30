@@ -91,6 +91,20 @@ dt { font-weight: 650; }
 dd { margin: 2px 0 14px; }
 kbd { font: inherit; font-weight: 600; }
 
+/* the tutorial */
+.code { font-size: 15px; }
+.code b { font-weight: 400; color: #8cc4ff; } .code i { font-style: normal; color: #a3b3c7; } .code s { text-decoration: none; color: #ffb183; }
+.out { font-size: 15px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.guide .file { margin-top: 24px; display: flex; justify-content: space-between; max-width: none; font-size: 15px; color: var(--soft); }
+.guide .file + pre { margin-top: 6px; }
+.drawing { display: block; width: 100%; height: auto; font-size: 17px; }
+.drawing text { fill: var(--ink); text-anchor: middle; } .drawing .note { fill: var(--soft); font-size: 15px; } .drawing .left { text-anchor: start; } .drawing .big { font-size: 24px; font-weight: 650; }
+.drawing circle, .drawing rect { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.drawing line { stroke: var(--soft); stroke-width: 2; } .drawing .pos { stroke: var(--blue); stroke-width: 7; } .drawing .neg { stroke: var(--orange); stroke-width: 3; }
+.drawing .curve { fill: none; stroke: var(--blue); stroke-width: 3; } .drawing .ball { fill: var(--orange); stroke: var(--bg); }
+.drawing .on-blue { fill: #fff; } .drawing .back { fill: none; stroke: var(--soft); stroke-width: 2; } .drawing .tip { fill: var(--soft); }
+.drawing .plot { stroke: var(--line); } .drawing .yes { fill: var(--blue); stroke: none; } .drawing .no { fill: var(--orange); stroke: none; } .drawing .split-line { stroke: var(--ink); stroke-dasharray: 7 5; }
+
 @media (max-width: 860px) {
     .split, .split.flip { grid-template-columns: minmax(0, 1fr); }
     .split.flip > :first-child { order: 0; }

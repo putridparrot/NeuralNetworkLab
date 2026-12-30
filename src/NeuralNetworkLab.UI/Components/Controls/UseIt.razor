@@ -1,0 +1,156 @@
+@* A trained network put to work: ask it about values of your own, see the sum, and take it away as a file. *@
+@inject NetworkFiles Files
+@inject IJSRuntime JS
+
+<div class="nl-card ui">
+    <div class="nl-stack">
+        <div class="nl-row"><span class="nl-card-title">Ask it something new</span></div>
+        <div class="ui-asks">
+            @for (var i = 0; i < Asks.Count; i++)
+            {
+                var index = i;
+                <Field Label="@Asks[i].Name">
+                    <input class="nl-input" type="number" step="any" aria-label="@($"Value for {Asks[index].Name}")" value="@Text(index)" @oninput="@(e => _typed[Asks[index].Name] = e.Value?.ToString() ?? "")" />
+                </Field>
+            }
+        </div>
+        @if (Values() is not { } values)
+        {
+            <span class="nl-dim">Type a number in each box.</span>
+        }
+        else
+        {
+            var network = Snapshot.Network.Clone();
+            var output = network.Forward(NetworkUse.Inputs(Spec, values)).ToArray();
+            <div class="ui-answer" aria-live="polite">
+                @foreach (var line in Answers(output))
+                {
+                    <div>@line</div>
+                }
+            </div>
+            @if (Spec.Group == ProblemGroup.Curve)
+            {
+                <span class="nl-dim">The rule the points were made from gives @Svg.Short(Math.Round(DatasetBuilder.CurveValue(Spec.Problem, values[0]), 3)).</span>
+            }
+            @if (Snapshot.Steps == 0)
+            {
+                <span class="nl-dim">It hasn't learnt anything yet, so this is a random answer. Press Run first.</span>
+            }
+            @if (Asks.Where((a, i) => !a.Covers(values[i])).ToArray() is { Length: > 0 } outside)
+            {
+                <span class="ui-outside">⚠ It only learnt from @string.Join(", ", outside.Select(a => $"{a.Name} between {Svg.Short(a.Min)} and {Svg.Short(a.Max)}")). Out here it's guessing.</span>
+            }
+            @if (network.Layers.Sum(l => l.NeuronCount) <= MaxNeurons)
+            {
+                <details open="@(network.Layers.Count == 1)">
+                    <summary>Show the sum</summary>
+                    <div class="ui-sums nl-scroll">
+                        @for (var l = 0; l < network.Layers.Count; l++)
+                        {
+                            var layer = network.Layers[l];
+                            var last = l == network.Layers.Count - 1;
+                            for (var n = 0; n < layer.NeuronCount; n++)
+                            {
+                                <div><span class="nl-dim">@(last ? Data.OutputNames[n] : $"Hidden {l + 1}, neuron {n + 1}"):</span> <code>@Sum(layer, n)</code></div>
+                            }
+                        }
+                    </div>
+                </details>
+            }
+        }
+    </div>
+
+    <div class="nl-stack">
+        <span class="nl-card-title">Take it with you</span>
+        @if (!NetworkExport.IsPossible(Snapshot.Network))
+        {
+            <span class="nl-dim">Training blew up, so there's nothing worth keeping. Lower the learning rate and reset.</span>
+        }
+        else
+        {
+            <span class="nl-dim">This keeps what it has learnt so far. The C# is one class that needs nothing else: paste it into your program and call Predict.</span>
+            <div class="nl-row">
+                <input class="nl-input ui-name" aria-label="Name for the network" value="@Name" @oninput="@(e => { _name = e.Value?.ToString(); _message = null; })" />
+                <FluentButton Appearance="Appearance.Accent" OnClick="Copy">Copy C#</FluentButton>
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Save(".cs", Code))">Save C#</FluentButton>
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Save(".json", NetworkExport.Json(Spec, Data, Snapshot.Network, Snapshot.Epoch)))">Save JSON</FluentButton>
+            </div>
+            @if (_message is not null)
+            {
+                <span aria-live="polite" class="ui-message">@_message</span>
+            }
+            <details>
+                <summary>Show the code</summary>
+                <pre class="ui-code">@Code</pre>
+            </details>
+        }
+    </div>
+</div>
+
+@code {
+    private const int MaxNeurons = 12;
+    private readonly Dictionary<string, string> _typed = [];
+    private string? _name;
+    private string? _message;
+
+    [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
+    [Parameter, EditorRequired] public Dataset Data { get; set; } = default!;
+    [Parameter, EditorRequired] public TrainingSnapshot Snapshot { get; set; } = default!;
+
+    private IReadOnlyList<AskedValue> Asks => NetworkUse.Asks(Spec);
+    private string Name => _name ?? NetworkExport.ClassName(Problem.Name(Spec.Problem));
+    private string Code => NetworkExport.CSharp(Name, Spec, Data, Snapshot.Network, Snapshot.Epoch);
+
+    private string Text(int i) => _typed.TryGetValue(Asks[i].Name, out var text) ? text : Spec.Group is ProblemGroup.Gate or ProblemGroup.Table ? "1" : "0.5";
+
+    private float[]? Values()
+    {
+        var values = new float[Asks.Count];
+        for (var i = 0; i < values.Length; i++)
+        {
+            if (!float.TryParse(Text(i), NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || !float.IsFinite(values[i]))
+            {
+                return null;
+            }
+        }
+
+        return values;
+    }
+
+    private IEnumerable<string> Answers(float[] output)
+    {
+        string Number(float v) => float.IsFinite(v) ? v.ToString("0.###", CultureInfo.InvariantCulture) : "not a number";
+        var chances = Spec.OutputActivation is ActivationKind.Sigmoid or ActivationKind.Softmax;
+        switch (Spec.Group)
+        {
+            case ProblemGroup.Curve:
+                return [$"y = {Number(output[0])}"];
+            case ProblemGroup.Classification when output.Length == 1:
+                return [chances ? $"{output[0]:P0} likely to be blue, so {(output[0] >= 0.5f ? "blue" : "orange")}" : $"{Number(output[0])}, so {(output[0] >= 0.5f ? "blue" : "orange")}"];
+            case ProblemGroup.Gate when output.Length == 1:
+                return [$"{Number(output[0])}, so {(output[0] >= 0.5f ? 1 : 0)}"];
+            case ProblemGroup.Table:
+                return output.Select((v, i) => $"{Data.OutputNames[i]} = {Number(v)}{(Data.IsClassification && !Data.OneClassPerSample ? $", so {(v >= 0.5f ? 1 : 0)}" : "")}");
+            default:
+                var best = Dataset.Largest(output);
+                return [$"{Data.OutputNames[best]} ({(chances ? output[best].ToString("P0") : Number(output[best]))})"];
+        }
+    }
+
+    private static string Sum(Layer layer, int n)
+    {
+        string F(float v) => v < 0 ? $"({Svg.Short(Math.Round(v, 3))})" : Svg.Short(Math.Round(v, 3));
+        var terms = Enumerable.Range(0, layer.InputCount).Select(i => $"{F(layer.Weights[n, i])} × {F(layer.Inputs[i])}").Append(F(layer.Biases[n, 0]));
+        var sum = $"{string.Join(" + ", terms)} = {Svg.Short(Math.Round(layer.Sums[n], 3))}";
+        return layer.Activation == ActivationKind.Linear ? sum : $"{sum}  →  {Activation.Name(layer.Activation)} gives {Svg.Short(Math.Round(layer.Outputs[n], 3))}";
+    }
+
+    private async Task Copy() =>
+        _message = await JS.InvokeAsync<bool>("NeuralNetworkLab.copy", Code) ? "Copied. Paste it into a .cs file." : "Couldn't copy it. Use Save C# instead.";
+
+    private void Save(string extension, string text)
+    {
+        var (path, error) = Files.Save(NetworkExport.ClassName(Name), extension, text);
+        _message = error ?? $"Saved to {path}";
+    }
+}

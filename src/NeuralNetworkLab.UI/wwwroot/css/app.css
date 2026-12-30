@@ -140,6 +140,8 @@ textarea.nl-input { height: auto; padding: 6px 8px; resize: vertical; }
 .lc-grid span { position: absolute; right: 100%; bottom: -8px; padding-right: 6px; font-size: 11px; color: var(--nl-dim-text); white-space: nowrap; }
 .lc-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .lc-line.s1 { stroke: var(--nl-s1); } .lc-line.s2 { stroke: var(--nl-s2); } .lc-line.s3 { stroke: var(--nl-s3); } .lc-line.s4 { stroke: var(--nl-s4); } .lc-line.s5 { stroke: var(--nl-s5); }
+.lc-line.dashed { stroke-dasharray: 7 4; }
+.lc-swatch.dashed { width: 14px; border-radius: 0; mask: linear-gradient(90deg, #000 6px, transparent 6px 8px, #000 8px); }
 .lc-cross { stroke: var(--nl-dim-text); stroke-width: 1; }
 .lc-hit { fill: transparent; }
 .lc-tip {

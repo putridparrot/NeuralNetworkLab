@@ -29,6 +29,21 @@ window.NeuralNetworkLab = {
         if (element) { element.scrollTop = element.scrollHeight; }
     },
 
+    copy: async function (text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) { /* not every web view allows it: the old way */ }
+        const box = document.createElement("textarea");
+        box.value = text;
+        box.style.position = "fixed";
+        document.body.append(box);
+        box.select();
+        const copied = document.execCommand("copy");
+        box.remove();
+        return copied;
+    },
+
     // whether there's a page to go back to, and one to go forward to
     places: function () {
         const at = (history.state && history.state.nlPlace) || 0;

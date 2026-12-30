@@ -2,6 +2,7 @@
 @inject LabState Lab
 @inject DigitsState Digits
 @inject GptState Gpt
+@inject SweepState Sweeps
 
 @* what's training, whichever page is open *@
 <footer class="nl-status">
@@ -14,11 +15,15 @@
     {
         <span class="nl-status-item"><span class="nl-dot ok"></span>Tiny GPT: training</span>
     }
+    @if (Sweeps.Current is { IsRunning: true } sweep)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Sweep: @sweep.Runs.Count of @sweep.Total runs</span>
+    }
     <span class="nl-spacer"></span>
     <span class="nl-dim">@Lab.Session.Current.Network.ParameterCount.ToString("N0") parameters in the Lab's network</span>
 </footer>
 
 @code {
     protected override TimeSpan Every => TimeSpan.FromMilliseconds(400);
-    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, Digits.IsRunning, Gpt.IsRunning);
+    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, Digits.IsRunning, Gpt.IsRunning, Sweeps.Current?.IsRunning, Sweeps.Current?.Runs);
 }

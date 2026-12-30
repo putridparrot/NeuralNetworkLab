@@ -14,11 +14,13 @@ public static class ServiceCollectionExtensions
         services.AddFluentUIComponents();
         services.AddSingleton(new SettingsService(Path.Combine(dataFolder, "settings.json")));
         services.AddSingleton(new ExperimentLibrary(Path.Combine(dataFolder, "experiments")));
+        services.AddSingleton(new NetworkFiles(Path.Combine(dataFolder, "exports")));
         services.AddSingleton<ThemeState>();
         // one of each for the whole app, so a run carries on while another page is open
         services.AddSingleton<LabState>();
         services.AddSingleton<DigitsState>();
         services.AddSingleton<GptState>();
+        services.AddSingleton<SweepState>();
         return services;
     }
 }

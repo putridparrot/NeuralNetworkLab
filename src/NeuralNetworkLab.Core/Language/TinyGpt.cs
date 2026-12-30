@@ -17,7 +17,7 @@ public sealed record GptShape(int ContextLength = 64, int Width = 48, int Heads 
 public sealed record GptPass(Matrix Scores, IReadOnlyList<float[][,]> Attention, IReadOnlyList<Matrix> Leaves);
 
 /// <summary>
-/// A very small GPT: the same design as the models behind ChatGPT, with tens of thousands of parameters instead of
+/// A very small GPT: the same kind of model as those behind ChatGPT, with tens of thousands of parameters instead of
 /// billions. Given some text it scores every token for how likely it is to come next, and that is all it ever does.
 /// </summary>
 public sealed class TinyGpt

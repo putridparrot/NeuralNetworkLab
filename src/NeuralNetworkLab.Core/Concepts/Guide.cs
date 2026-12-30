@@ -62,7 +62,7 @@ public static class GuideLibrary
             MadeUp + "They lie along a straight line, each moved up or down a little by the noise." + Held,
             CurveDoing,
             "It's close within a few epochs. The loss never reaches 0, because the noise can't be predicted.",
-            "Remove the hidden layers. One neuron is all a straight line needs: its weight is the slope and its bias is the height."),
+            "Remove the hidden layers. One neuron is all a straight line needs: its weight is the slope and its bias is the height. Then press Use it and ask it for a y."),
         ProblemKind.Table => new("Table you type in",
             "You type the examples in. It starts with a 1-bit adder: add A, B and a carry, and give back the sum and the new carry.",
             "It's given the inputs in a row and has to give back that row's outputs. All it knows is the rows in the table.",
@@ -76,6 +76,12 @@ public static class GuideLibrary
         "One round of learning on one example. The four stages are the same ones that happen thousands of times when you press Run in the Lab.",
         "The numbers in one stage carry on into the next. At the end, the loss on this example should be a little lower than before. If it went up, the learning rate was too big a step.",
         "Choose the tiny network and check a sum or two with a calculator.");
+
+    public static readonly Guide Sweep = new("Sweep",
+        "It uses the problem and settings on the Lab page, or the ones on the Digits page. The examples are the same in every run unless the setting you're trying changes them. Your own run on those pages isn't touched.",
+        "Each run trains a new network from scratch. The seed picks its starting weights and the order it sees the examples in, so two seeds are two rolls of the dice. Every value gets the same seeds, which makes it a fair contest.",
+        "Dots in a tight bunch mean a setting you can rely on, and dots spread out mean a lot depends on luck. When two rows overlap, a single run could have told you either was better. The verdict calls a winner only when the gap is bigger than luck is likely to explain, which would be wrong about 1 time in 20 for each pair.",
+        "Sweep Neurons in each layer on Two moons with 3 seeds, then 20. See whether the verdict changes.");
 
     public static readonly Guide Digits = new("Handwritten digits",
         "Real handwriting, collected for research and shared by the UCI Machine Learning Repository: 3,823 digits to learn from and 1,797 to test on, written by different people. They come with the app. Each was scanned and shrunk to 8×8 grey squares.",

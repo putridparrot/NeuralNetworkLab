@@ -19,7 +19,8 @@ public sealed class DigitsState : IDisposable
         Loss = LossKind.CategoricalCrossEntropy,
         Initialiser = InitialiserKind.He,
         LearningRate = 0.002f,
-        BatchSize = 32
+        BatchSize = 32,
+        L2 = 0.001f // without it a long run overfits: the test score holds up, but drawn 5s turn into 3s
     };
 
     /// <summary>Made on first use: loading the digits takes a moment.</summary>

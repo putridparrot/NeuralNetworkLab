@@ -14,7 +14,25 @@ public static class DigitDrawing
     // drawings have to be squeezed to match: the network has never seen any, and takes a round 6 for a 4.
     private const float Widest = 20;
 
+    // Nearly every digit in the dataset has at least this much ink, even a 1. A plain line has half as much, so it's gone
+    // over with a thicker pen, up to a limit that stops a dot becoming a blob.
+    private const float LeastInk = 15;
+    private const float ThickestPen = 4.5f;
+
     public static float[] ToImage(IReadOnlyList<IReadOnlyList<(float X, float Y)>> strokes)
+    {
+        var pen = PenRadius;
+        var image = Draw(strokes, pen);
+        while (image.Sum() is > 0 and < LeastInk && pen < ThickestPen)
+        {
+            pen += 0.4f;
+            image = Draw(strokes, pen);
+        }
+
+        return image;
+    }
+
+    private static float[] Draw(IReadOnlyList<IReadOnlyList<(float X, float Y)>> strokes, float pen)
     {
         var image = new float[DigitsDataset.Pixels];
         var points = strokes.SelectMany(s => s).ToArray();
@@ -24,10 +42,10 @@ public static class DigitDrawing
         }
 
         float left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
-        const float room = Grid - 2 * PenRadius;
+        var room = Grid - 2 * pen;
         // the same scale both ways where it fits, so a 1 stays thin
         var scale = room / MathF.Max(MathF.Max(right - left, bottom - top), 1e-3f);
-        var scaleX = MathF.Min(scale, (Widest - 2 * PenRadius) / MathF.Max(right - left, 1e-3f));
+        var scaleX = MathF.Min(scale, (Widest - 2 * pen) / MathF.Max(right - left, 1e-3f));
         float offsetX = Grid / 2f - scaleX * (left + right) / 2, offsetY = Grid / 2f - scale * (top + bottom) / 2;
 
         var filled = new bool[Grid * Grid];
@@ -36,7 +54,7 @@ public static class DigitDrawing
             var placed = stroke.Select(p => (X: p.X * scaleX + offsetX, Y: p.Y * scale + offsetY)).ToArray();
             for (var i = 0; i < placed.Length; i++)
             {
-                Fill(filled, placed[Math.Max(0, i - 1)], placed[i]);
+                Fill(filled, placed[Math.Max(0, i - 1)], placed[i], pen);
             }
         }
 
@@ -54,13 +72,13 @@ public static class DigitDrawing
         return image;
     }
 
-    private static void Fill(bool[] filled, (float X, float Y) a, (float X, float Y) b)
+    private static void Fill(bool[] filled, (float X, float Y) a, (float X, float Y) b, float pen)
     {
         for (var y = 0; y < Grid; y++)
         {
             for (var x = 0; x < Grid; x++)
             {
-                if (Distance(x + 0.5f, y + 0.5f, a, b) <= PenRadius)
+                if (Distance(x + 0.5f, y + 0.5f, a, b) <= pen)
                 {
                     filled[y * Grid + x] = true;
                 }

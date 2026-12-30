@@ -16,6 +16,7 @@
     <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
     <a href="index.html#inside">What's inside</a>
     <a href="index.html#run">Run it</a>
+    <a href="tutorial.html">Tutorial</a>
     <a href="guide.html">Guide</a>
     <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
 </header>
@@ -65,7 +66,7 @@
     <div class="split flip">
         <div>
             <h2>Train a tiny GPT</h2>
-            <p>The design behind ChatGPT, millions of times smaller. Watch it go from noise to words to whole lines, chat to it, and see which letters it looks back at.</p>
+            <p>The kind of model behind ChatGPT, millions of times smaller. Watch it go from noise to words to whole lines, chat to it, and see which letters it looks back at.</p>
             <p>It learns to imitate a page or so of text, so it can't hold a real conversation. That's part of what it shows.</p>
         </div>
         <a class="window" href="img/screens/gpt.webp" title="Open full size"><picture><source srcset="img/screens/gpt-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/gpt.webp" width="2880" height="1800" alt="The Tiny GPT page: asked what a cat says, it answers: A cat says meow." loading="lazy"></picture></a>
@@ -112,7 +113,24 @@
     </ul>
 </div>
 
-<div class="band" id="run">
+<div class="band">
+    <div class="split">
+        <div>
+            <h2>Write one yourself</h2>
+            <p>The tutorial builds a neural network from scratch in plain C#, in seven small programs. It starts with a single neuron, learns to read handwriting, and ends with a tiny language model.</p>
+            <p><a href="tutorial.html">Start the tutorial</a></p>
+        </div>
+        <pre class="code"><code><b>double</b> sum = bias;
+<b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+{
+    sum += weights[i] * inputs[i];
+}
+
+<b>double</b> output = Sigmoid(sum);</code></pre>
+    </div>
+</div>
+
+<div class="band tint" id="run">
     <div class="split">
         <div>
             <h2>Run it</h2>
@@ -130,8 +148,9 @@ dotnet run --project src/NeuralNetworkLab.Desktop -c Release</code></pre>
 </div>
 </main>
 <footer>
-    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
 </body>
 </html>
