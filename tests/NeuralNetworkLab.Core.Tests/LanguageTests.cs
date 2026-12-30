@@ -98,5 +98,9 @@ public class LanguageTests
         var wide = DigitDrawing.ToImage([[(0, 0), (1, 0)], [(0, 0.5f), (1, 0.5f)]]);
         Assert.All(Enumerable.Range(0, 8), y => Assert.Equal((0, 0), (wide[y * 8], wide[y * 8 + 7])));
         Assert.All(DigitDrawing.ToImage([]), v => Assert.Equal(0, v));
+
+        // a plain line gets as much ink as the dataset's 1s, but a dot doesn't fill the frame
+        Assert.True(DigitDrawing.ToImage([[(0.5f, 0.2f), (0.5f, 0.8f)]]).Sum() >= 15);
+        Assert.InRange(DigitDrawing.ToImage([[(0.5f, 0.5f), (0.5f, 0.5f)]]).Sum(), 0.5f, 6);
     }
 }

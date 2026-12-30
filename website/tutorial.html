@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neural networks from scratch in C#: a tutorial</title>
+    <meta name="description" content="Build a neural network in plain C#, one small program at a time: a neuron, learning, backpropagation, a network that reads handwriting, and a tiny language model.">
+    <meta name="theme-color" content="#12263f">
+    <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
+    <link rel="apple-touch-icon" href="img/appicon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+    <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
+    <a href="index.html#inside">What's inside</a>
+    <a href="index.html#run">Run it</a>
+    <a href="tutorial.html" aria-current="page">Tutorial</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
+</header>
+<main id="main">
+<div class="guide">
+<nav class="toc" aria-label="Contents">
+    <a href="#start">Before you start</a>
+    <a href="#neuron">1. One neuron</a>
+    <a href="#learning">2. Learning</a>
+    <a href="#limits">3. What one neuron can't do</a>
+    <a href="#hidden">4. A hidden layer</a>
+    <a href="#network">5. Any size of network</a>
+    <a href="#digits">6. Reading handwriting</a>
+    <a href="#language">7. A tiny language model</a>
+    <a href="#next">Where next</a>
+</nav>
+<div>
+<div class="intro">
+    <h1>Neural networks from scratch in C#</h1>
+    <p>Seven small programs, each building on the last. The first is a single neuron. By the sixth you have a network that reads handwritten digits it has never seen, and gets about 96% of them right. The seventh writes.</p>
+    <p>There's no machine learning library, only arithmetic. You need to know some C#. The maths goes no further than multiplying and adding, plus the idea of a slope.</p>
+</div>
+
+<section id="start">
+    <h2>Before you start</h2>
+    <p>You need the <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, version 10 or later. Each program is one file with no project, so you can download it and run it:</p>
+    <pre><code>dotnet run neuron.cs</code></pre>
+    <p>You can also paste any of them over <code>Program.cs</code> in a new console app. The random numbers are seeded, so you should see the same output as here. Another kind of computer may round differently, which can change the last digits, or the odd word in the last chapter.</p>
+</section>
+
+<section id="neuron">
+    <h2>1. One neuron</h2>
+    <p>A neuron takes some numbers and gives back one. It multiplies each input by a <b>weight</b>, adds them all up with a <b>bias</b>, and passes the total through an <b>activation function</b>.</p>
+    <figure class="part">
+        <svg class="drawing" viewBox="0 0 600 210" role="img" aria-label="Two inputs, 0.8 and 0.3, multiplied by weights 4 and -1, added to a bias of -2 to make 0.9, then squashed to 0.71">
+            <line x1="120" y1="55" x2="262" y2="98" class="pos" stroke-width="7"/><line x1="120" y1="155" x2="262" y2="112" class="neg" stroke-width="3"/>
+            <line x1="338" y1="105" x2="402" y2="105" class="ln"/><line x1="478" y1="105" x2="528" y2="105" class="ln"/>
+            <circle cx="90" cy="55" r="30"/><circle cx="90" cy="155" r="30"/><circle cx="300" cy="105" r="38"/><rect x="402" y="75" width="76" height="60" rx="8"/>
+            <text x="90" y="61">0.8</text><text x="90" y="161">0.3</text><text x="300" y="111">0.90</text><text x="440" y="111">sigmoid</text><text x="560" y="112" class="big">0.71</text>
+            <text x="200" y="58" class="note">× 4</text><text x="200" y="164" class="note">× −1</text><text x="300" y="170" class="note">add, with bias −2</text><text x="28" y="60" class="note">cloudy</text><text x="28" y="160" class="note">windy</text>
+        </svg>
+        <figcaption>Blue is a positive weight and orange a negative one, as in the app.</figcaption>
+    </figure>
+    <p class="file"><code>neuron.cs</code> <a href="samples/neuron.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="neuron.cs"><code data-sample="neuron"><i>// A neuron that decides whether to take an umbrella.</i>
+<b>double</b>[] inputs = [0.8, 0.3];   <i>// how cloudy it is and how windy, from 0 to 1</i>
+<b>double</b>[] weights = [4.0, -1.0]; <i>// how much each one matters</i>
+<b>double</b> bias = -2.0;             <i>// how reluctant it is to say yes</i>
+
+<b>double</b> sum = bias;
+<b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+{
+    sum += weights[i] * inputs[i];
+}
+
+<b>double</b> output = Sigmoid(sum);
+
+Console.WriteLine(<s>$"Sum:    {sum:0.00}"</s>);
+Console.WriteLine(<s>$"Output: {output:0.00}"</s>);
+Console.WriteLine(output &gt; 0.5 ? <s>"Take the umbrella"</s> : <s>"Leave it at home"</s>);
+
+<i>// Squashes any number into the range 0 to 1.</i>
+<b>static</b> <b>double</b> Sigmoid(<b>double</b> z) =&gt; 1 / (1 + Math.Exp(-z));</code></pre>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of neuron.cs"><code data-output="neuron">Sum:    0.90
+Output: 0.71
+Take the umbrella</code></pre>
+    <ul>
+        <li>A <b>weight</b> says how much an input matters. Cloud pushes hard towards yes. Wind pushes slightly towards no, as it would turn the umbrella inside out.</li>
+        <li>The <b>bias</b> is the answer's starting point. At −2, it takes a fair amount of cloud to change its mind.</li>
+        <li><b>Sigmoid</b> squashes the total to between 0 and 1, so it can be read as how sure the neuron is.</li>
+    </ul>
+    <div class="try"><h3>Try it</h3><p>Set the cloud to 0.4. Then find a bias that makes it take the umbrella anyway.</p></div>
+</section>
+
+<section id="learning">
+    <h2>2. Learning</h2>
+    <p>Those weights were chosen by hand. Learning means finding them from examples, and it's the same four steps every time:</p>
+    <ol>
+        <li><b>Forward:</b> make a guess.</li>
+        <li><b>Loss:</b> measure how wrong it was, as one number.</li>
+        <li><b>Backward:</b> work out which way each weight should have been.</li>
+        <li><b>Update:</b> move every weight a little that way.</li>
+    </ol>
+    <p>Think of the loss as the height of a hillside, and the weight as where you're standing. You can't see the bottom, but you can feel which way the ground slopes. So you take a step downhill, and feel again. This is called <b>gradient descent</b>.</p>
+    <figure class="part">
+        <svg class="drawing" viewBox="0 0 600 238" role="img" aria-label="A valley-shaped curve of loss against weight, with a ball taking smaller and smaller steps down to the bottom">
+            <path d="M60 30 Q300 370 540 30" class="curve"/><line x1="50" y1="212" x2="550" y2="212" class="ln"/>
+            <circle cx="96" cy="77" r="9" class="ball"/><circle cx="161" cy="142" r="9" class="ball"/><circle cx="212" cy="177" r="9" class="ball"/><circle cx="252" cy="193" r="9" class="ball"/><circle cx="279" cy="199" r="9" class="ball"/>
+            <text x="118" y="70" class="note left">steep: a big step</text><text x="300" y="170" class="note">nearly flat: tiny steps</text><text x="520" y="228" class="note">weight</text><text x="36" y="24" class="note">loss</text>
+        </svg>
+        <figcaption>The steps shrink by themselves, because the slope gets gentler near the bottom.</figcaption>
+    </figure>
+    <p>This program finds the straight line through five points. The neuron has one weight, one bias and no activation function.</p>
+    <p class="file"><code>learn.cs</code> <a href="samples/learn.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="learn.cs"><code data-sample="learn"><i>// The examples come from y = 0.7x + 0.1, but the program is never told that.</i>
+<b>double</b>[] xs = [-1.0, -0.5, 0.0, 0.5, 1.0];
+<b>double</b>[] ys = [-0.6, -0.25, 0.1, 0.45, 0.8];
+
+<b>double</b> weight = 0, bias = 0;
+<b>double</b> rate = 0.1; <i>// the learning rate: how big a step to take</i>
+
+<b>for</b> (<b>int</b> epoch = 0; epoch &lt;= 100; epoch++)
+{
+    <b>double</b> loss = 0, weightSlope = 0, biasSlope = 0;
+    <b>for</b> (<b>int</b> i = 0; i &lt; xs.Length; i++)
+    {
+        <b>double</b> guess = weight * xs[i] + bias; <i>// forward</i>
+        <b>double</b> error = guess - ys[i];
+        loss += error * error / xs.Length;    <i>// the average squared error</i>
+
+        <i>// How the loss would change if each number went up a little.</i>
+        weightSlope += 2 * error * xs[i] / xs.Length;
+        biasSlope += 2 * error / xs.Length;
+    }
+
+    <b>if</b> (epoch % 20 == 0)
+    {
+        Console.WriteLine(<s>$"Epoch {epoch,3}: loss {loss:0.00000}, y = {weight:0.000}x + {bias:0.000}"</s>);
+    }
+
+    weight -= rate * weightSlope; <i>// update: a small step downhill</i>
+    bias -= rate * biasSlope;
+}</code></pre>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of learn.cs"><code data-output="learn">Epoch   0: loss 0.25500, y = 0.000x + 0.000
+Epoch  20: loss 0.00362, y = 0.615x + 0.099
+Epoch  40: loss 0.00005, y = 0.690x + 0.100
+Epoch  60: loss 0.00000, y = 0.699x + 0.100
+Epoch  80: loss 0.00000, y = 0.700x + 0.100
+Epoch 100: loss 0.00000, y = 0.700x + 0.100</code></pre>
+    <p>It worked out 0.7 and 0.1 from the examples alone. The two slope lines are the only calculus here. The loss is <code>error²</code>, and its slope is <code>2 × error</code>. The weight's slope is also multiplied by <code>x</code>, because a weight only has as much effect as the input it multiplies.</p>
+    <div class="try"><h3>Try it</h3><p>Change <code>rate</code> to 0.01, then to 1.1. One crawls. The other steps right over the valley and lands higher up the far side each time, so the loss grows and grows.</p></div>
+</section>
+
+<section id="limits">
+    <h2>3. What one neuron can't do</h2>
+    <p>Next, a neuron with two inputs learns a logic gate. AND is 1 only when both inputs are 1. XOR is 1 when they're different.</p>
+    <p>There's a small shortcut. For a yes or no answer the usual loss is <b>cross-entropy</b>, which punishes being sure and wrong. Put it together with sigmoid and most of the calculus cancels out. The slope is simply <code>guess - answer</code>, times the input.</p>
+    <p class="file"><code>gates.cs</code> <a href="samples/gates.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="gates.cs"><code data-sample="gates"><b>double</b>[][] inputs = [[0, 0], [0, 1], [1, 0], [1, 1]];
+
+Train(<s>"AND"</s>, [0, 0, 0, 1]);
+Train(<s>"XOR"</s>, [0, 1, 1, 0]);
+
+<b>void</b> Train(<b>string</b> name, <b>double</b>[] answers)
+{
+    <b>double</b> w1 = 0, w2 = 0, bias = 0, rate = 0.5;
+
+    <b>for</b> (<b>int</b> epoch = 0; epoch &lt; 2000; epoch++)
+    {
+        <b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+        {
+            <b>double</b> error = Predict(inputs[i]) - answers[i];
+            w1 -= rate * error * inputs[i][0];
+            w2 -= rate * error * inputs[i][1];
+            bias -= rate * error;
+        }
+    }
+
+    Console.WriteLine(name);
+    <b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+    {
+        Console.WriteLine(<s>$"  {inputs[i][0]}, {inputs[i][1]} -&gt; {Predict(inputs[i]):0.00}  (should be {answers[i]})"</s>);
+    }
+
+    <b>double</b> Predict(<b>double</b>[] x) =&gt; Sigmoid(w1 * x[0] + w2 * x[1] + bias);
+}
+
+<b>static</b> <b>double</b> Sigmoid(<b>double</b> z) =&gt; 1 / (1 + Math.Exp(-z));</code></pre>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of gates.cs"><code data-output="gates">AND
+  0, 0 -&gt; 0.00  (should be 0)
+  0, 1 -&gt; 0.00  (should be 0)
+  1, 0 -&gt; 0.01  (should be 0)
+  1, 1 -&gt; 0.99  (should be 1)
+XOR
+  0, 0 -&gt; 0.57  (should be 0)
+  0, 1 -&gt; 0.50  (should be 1)
+  1, 0 -&gt; 0.43  (should be 1)
+  1, 1 -&gt; 0.36  (should be 0)</code></pre>
+    <p>AND works. XOR ends up hovering around a half, and more training won't help. One neuron can only draw one straight line, with yes on one side and no on the other. XOR's two 1s are in opposite corners of a square, and no straight line can separate them from the 0s.</p>
+    <figure class="part">
+        <svg class="drawing" viewBox="0 0 600 260" role="img" aria-label="Left: AND, where one line separates the single 1 from the three 0s. Right: XOR, where the two 1s are in opposite corners">
+            <g transform="translate(50 20)"><rect width="190" height="190" class="plot"/><line x1="70" y1="-8" x2="198" y2="120" class="split-line"/><rect x="20" y="146" width="24" height="24" class="no"/><rect x="146" y="146" width="24" height="24" class="no"/><rect x="20" y="20" width="24" height="24" class="no"/><circle cx="158" cy="32" r="14" class="yes"/><text x="95" y="224">AND: one line does it</text></g>
+            <g transform="translate(355 20)"><rect width="190" height="190" class="plot"/><rect x="20" y="146" width="24" height="24" class="no"/><circle cx="158" cy="158" r="14" class="yes"/><circle cx="32" cy="32" r="14" class="yes"/><rect x="146" y="20" width="24" height="24" class="no"/><text x="95" y="224">XOR: no line can</text></g>
+        </svg>
+        <figcaption>Blue circles are 1 and orange squares are 0.</figcaption>
+    </figure>
+</section>
+
+<section id="hidden">
+    <h2>4. A hidden layer</h2>
+    <p>The answer is more neurons. Put a few between the inputs and the output, and each can draw its own line. The output neuron then combines them. They're called a <b>hidden layer</b>, because you never see their answers directly.</p>
+    <p>That raises a question. We know how wrong the output was, but nobody told us what the hidden neurons should have said. How can they learn?</p>
+    <p>They take a share of the output's blame. A hidden neuron with a strong weight to the output had a lot to do with the mistake, and one with a weak weight had little. So its blame is the output's blame, times the weight between them, times the slope of its own activation function. This is <b>backpropagation</b>, and it's what makes neural networks possible.</p>
+    <p class="file"><code>xor.cs</code> <a href="samples/xor.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="xor.cs"><code data-sample="xor"><b>double</b>[][] inputs = [[0, 0], [0, 1], [1, 0], [1, 1]];
+<b>double</b>[] answers = [0, 1, 1, 0];
+
+<b>const</b> <b>int</b> Hidden = 4;
+<b>const</b> <b>double</b> Rate = 0.5;
+<b>var</b> random = <b>new</b> Random(1);
+
+<i>// Hidden layer: a weight for each input to each neuron, and a bias for each neuron.</i>
+<b>var</b> hiddenWeights = <b>new</b> <b>double</b>[Hidden, 2];
+<b>var</b> hiddenBiases = <b>new</b> <b>double</b>[Hidden];
+<i>// Output neuron: a weight for each hidden neuron, and a bias.</i>
+<b>var</b> outputWeights = <b>new</b> <b>double</b>[Hidden];
+<b>double</b> outputBias = 0;
+
+<i>// Start with random weights. If they were all equal, the neurons would stay copies of each other.</i>
+<b>for</b> (<b>int</b> h = 0; h &lt; Hidden; h++)
+{
+    hiddenWeights[h, 0] = random.NextDouble() * 2 - 1;
+    hiddenWeights[h, 1] = random.NextDouble() * 2 - 1;
+    outputWeights[h] = random.NextDouble() * 2 - 1;
+}
+
+<b>var</b> hidden = <b>new</b> <b>double</b>[Hidden]; <i>// what the hidden neurons last said</i>
+
+<b>for</b> (<b>int</b> epoch = 0; epoch &lt;= 2000; epoch++)
+{
+    <b>double</b> loss = 0;
+    <b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+    {
+        <b>double</b>[] x = inputs[i];
+
+        <i>// 1. Forward</i>
+        <b>double</b> output = Forward(x);
+
+        <i>// 2. Loss (cross-entropy: being sure and wrong costs the most)</i>
+        loss -= Math.Log(answers[i] == 1 ? output : 1 - output) / inputs.Length;
+
+        <i>// 3. Backward: the output's blame, then each hidden neuron's share of it</i>
+        <b>double</b> outputBlame = output - answers[i];
+        <b>for</b> (<b>int</b> h = 0; h &lt; Hidden; h++)
+        {
+            <b>double</b> slope = 1 - hidden[h] * hidden[h]; <i>// the slope of tanh</i>
+            <b>double</b> hiddenBlame = outputBlame * outputWeights[h] * slope;
+
+            <i>// 4. Update: blame times input, a small step the other way</i>
+            outputWeights[h] -= Rate * outputBlame * hidden[h];
+            hiddenWeights[h, 0] -= Rate * hiddenBlame * x[0];
+            hiddenWeights[h, 1] -= Rate * hiddenBlame * x[1];
+            hiddenBiases[h] -= Rate * hiddenBlame;
+        }
+
+        outputBias -= Rate * outputBlame;
+    }
+
+    <b>if</b> (epoch % 500 == 0)
+    {
+        Console.WriteLine(<s>$"Epoch {epoch,4}: loss {loss:0.0000}"</s>);
+    }
+}
+
+<b>foreach</b> (<b>double</b>[] x <b>in</b> inputs)
+{
+    Console.WriteLine(<s>$"{x[0]}, {x[1]} -&gt; {Forward(x):0.00}"</s>);
+}
+
+<b>double</b> Forward(<b>double</b>[] x)
+{
+    <b>double</b> sum = outputBias;
+    <b>for</b> (<b>int</b> h = 0; h &lt; Hidden; h++)
+    {
+        hidden[h] = Math.Tanh(hiddenWeights[h, 0] * x[0] + hiddenWeights[h, 1] * x[1] + hiddenBiases[h]);
+        sum += outputWeights[h] * hidden[h];
+    }
+
+    <b>return</b> 1 / (1 + Math.Exp(-sum)); <i>// sigmoid</i>
+}</code></pre>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of xor.cs"><code data-output="xor">Epoch    0: loss 0.9199
+Epoch  500: loss 0.0027
+Epoch 1000: loss 0.0013
+Epoch 1500: loss 0.0008
+Epoch 2000: loss 0.0006
+0, 0 -&gt; 0.00
+0, 1 -&gt; 1.00
+1, 0 -&gt; 1.00
+1, 1 -&gt; 0.00</code></pre>
+    <p>Two things are easy to miss:</p>
+    <ul>
+        <li><b>The bend matters.</b> The hidden neurons use <code>tanh</code>, a curve from −1 to 1. Without it, the layers would collapse into one straight line again, however many you added.</li>
+        <li><b>Luck matters.</b> Learning goes downhill from wherever it starts, and some starting points lead to a dip that isn't the bottom.</li>
+    </ul>
+    <div class="try"><h3>Try it</h3><p>Set <code>Hidden</code> to 2, which is just enough in theory, and try a few different seeds in <code>new Random(1)</code>. From 200 seeds, 2 hidden neurons solved it 80 times and 4 solved it 160 times. That is why networks are given a few to spare.</p></div>
+</section>
+
+<section id="network">
+    <h2>5. Any size of network</h2>
+    <p>The same idea works for any number of layers, if each layer can do two things: pass values forward, and pass blame back. This version puts that in two small classes.</p>
+    <p>It learns which points are inside a circle. It also does something the others didn't: it keeps some examples back. A network can do well by memorising its examples, so the only fair test is on ones it has never seen.</p>
+    <p class="file"><code>network.cs</code> <a href="samples/network.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="network.cs"><code data-sample="network"><i>// Points scattered over a square. The answer is 1 inside a circle and 0 outside it.</i>
+<b>var</b> random = <b>new</b> Random(1);
+<b>var</b> points = <b>new</b> (<b>double</b>[] Input, <b>double</b>[] Answer)[600];
+<b>for</b> (<b>int</b> i = 0; i &lt; points.Length; i++)
+{
+    <b>double</b> x = random.NextDouble() * 2 - 1, y = random.NextDouble() * 2 - 1;
+    points[i] = ([x, y], [x * x + y * y &lt; 0.5 ? 1 : 0]);
+}
+
+<i>// Learn from 400 of them and keep 200 back, to test it on points it has never seen.</i>
+<b>var</b> training = points[..400];
+<b>var</b> test = points[400..];
+<b>var</b> network = <b>new</b> Network(1, 2, 8, 1);
+
+<b>for</b> (<b>int</b> epoch = 0; epoch &lt;= 200; epoch++)
+{
+    <b>if</b> (epoch % 50 == 0)
+    {
+        Console.WriteLine(<s>$"Epoch {epoch,3}: {Right(training):P0} right in training, {Right(test):P0} in the test"</s>);
+    }
+
+    random.Shuffle(training); <i>// a new order each time</i>
+    <b>foreach</b> (<b>var</b> (input, answer) <b>in</b> training)
+    {
+        network.Learn(input, answer, rate: 0.05);
+    }
+}
+
+<i>// Ask it about the whole square and draw what it says.</i>
+<b>for</b> (<b>double</b> y = 0.9; y &gt; -1; y -= 0.2)
+{
+    <b>for</b> (<b>double</b> x = -0.95; x &lt; 1; x += 0.1)
+    {
+        Console.Write(network.Predict([x, y])[0] &gt; 0.5 ? <s>'#'</s> : <s>'.'</s>);
+    }
+
+    Console.WriteLine();
+}
+
+<b>double</b> Right((<b>double</b>[] Input, <b>double</b>[] Answer)[] examples) =&gt;
+    examples.Average(e =&gt; network.Predict(e.Input)[0] &gt; 0.5 == (e.Answer[0] == 1) ? 1.0 : 0.0);</code></pre>
+    <p>These are the classes it uses, in the same file:</p>
+    <pre class="code" tabindex="0" aria-label="network.cs"><code data-sample="network"><i>// Layers of neurons, each feeding the next. new Network(1, 2, 8, 1) has 2 inputs, 8 hidden neurons and 1 output.</i>
+<b>class</b> Network
+{
+    <b>private</b> <b>readonly</b> Layer[] _layers;
+
+    <b>public</b> Network(<b>int</b> seed, <b>params</b> <b>int</b>[] sizes)
+    {
+        <b>var</b> random = <b>new</b> Random(seed);
+        _layers = <b>new</b> Layer[sizes.Length - 1];
+        <b>for</b> (<b>int</b> i = 0; i &lt; _layers.Length; i++)
+        {
+            _layers[i] = <b>new</b> Layer(sizes[i], sizes[i + 1], isOutput: i == _layers.Length - 1, random);
+        }
+    }
+
+    <b>public</b> <b>double</b>[] Predict(<b>double</b>[] values)
+    {
+        <b>foreach</b> (Layer layer <b>in</b> _layers)
+        {
+            values = layer.Forward(values);
+        }
+
+        <b>return</b> values;
+    }
+
+    <i>// One round of learning on one example.</i>
+    <b>public</b> <b>void</b> Learn(<b>double</b>[] inputs, <b>double</b>[] answers, <b>double</b> rate)
+    {
+        <b>double</b>[] outputs = Predict(inputs);
+        <b>double</b>[] blame = outputs.Zip(answers, (output, answer) =&gt; output - answer).ToArray();
+        <b>for</b> (<b>int</b> i = _layers.Length - 1; i &gt;= 0; i--)
+        {
+            blame = _layers[i].Backward(blame, rate);
+        }
+    }
+}
+
+<b>class</b> Layer
+{
+    <b>private</b> <b>readonly</b> <b>double</b>[,] _weights; <i>// [neuron, input]</i>
+    <b>private</b> <b>readonly</b> <b>double</b>[] _biases;
+    <b>private</b> <b>readonly</b> <b>bool</b> _isOutput;
+    <b>private</b> <b>double</b>[] _inputs = [];
+    <b>private</b> <b>double</b>[] _outputs = [];
+
+    <b>public</b> Layer(<b>int</b> inputs, <b>int</b> neurons, <b>bool</b> isOutput, Random random)
+    {
+        _weights = <b>new</b> <b>double</b>[neurons, inputs];
+        _biases = <b>new</b> <b>double</b>[neurons];
+        _isOutput = isOutput;
+
+        <i>// The more inputs there are to add up, the smaller each weight should start.</i>
+        <b>double</b> range = Math.Sqrt(6.0 / (inputs + neurons));
+        <b>for</b> (<b>int</b> n = 0; n &lt; neurons; n++)
+        {
+            <b>for</b> (<b>int</b> i = 0; i &lt; inputs; i++)
+            {
+                _weights[n, i] = (random.NextDouble() * 2 - 1) * range;
+            }
+        }
+    }
+
+    <b>public</b> <b>double</b>[] Forward(<b>double</b>[] inputs)
+    {
+        _inputs = inputs;
+        _outputs = <b>new</b> <b>double</b>[_biases.Length];
+        <b>for</b> (<b>int</b> n = 0; n &lt; _outputs.Length; n++)
+        {
+            <b>double</b> sum = _biases[n];
+            <b>for</b> (<b>int</b> i = 0; i &lt; inputs.Length; i++)
+            {
+                sum += _weights[n, i] * inputs[i];
+            }
+
+            _outputs[n] = _isOutput ? 1 / (1 + Math.Exp(-sum)) : Math.Tanh(sum);
+        }
+
+        <b>return</b> _outputs;
+    }
+
+    <i>// Takes the blame for each output, corrects the weights, and gives back the blame for each input.</i>
+    <b>public</b> <b>double</b>[] Backward(<b>double</b>[] blame, <b>double</b> rate)
+    {
+        <b>var</b> inputBlame = <b>new</b> <b>double</b>[_inputs.Length];
+        <b>for</b> (<b>int</b> n = 0; n &lt; _outputs.Length; n++)
+        {
+            <b>double</b> slope = _isOutput ? 1 : 1 - _outputs[n] * _outputs[n];
+            <b>double</b> delta = blame[n] * slope;
+            <b>for</b> (<b>int</b> i = 0; i &lt; _inputs.Length; i++)
+            {
+                inputBlame[i] += delta * _weights[n, i]; <i>// before the weight changes</i>
+                _weights[n, i] -= rate * delta * _inputs[i];
+            }
+
+            _biases[n] -= rate * delta;
+        }
+
+        <b>return</b> inputBlame;
+    }
+}</code></pre>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of network.cs"><code data-output="network">Epoch   0: 53% right in training, 54% in the test
+Epoch  50: 96% right in training, 96% in the test
+Epoch 100: 96% right in training, 95% in the test
+Epoch 150: 96% right in training, 96% in the test
+Epoch 200: 97% right in training, 97% in the test
+....................
+.........####.......
+.....###########....
+...#############....
+...##############...
+...##############...
+....############....
+.....##########.....
+....................
+....................</code></pre>
+    <p>The two scores stay close together, so it has learnt the shape rather than the points. If the training score kept climbing while the test score fell, it would be <b>overfitting</b>: learning its examples by heart.</p>
+    <p>Look at <code>Backward</code>. It's the XOR program's backward and update steps, with one addition: it gives back the blame for its own inputs. Those are the outputs of the layer before, which does the same in turn.</p>
+    <div class="try"><h3>Try it</h3><p>Change <code>new Network(1, 2, 8, 1)</code> to <code>new Network(1, 2, 2, 1)</code>. Two lines can't enclose a circle. How many neurons does it take?</p></div>
+</section>
+
+<section id="digits">
+    <h2>6. Reading handwriting</h2>
+    <p>Nothing about the network changes for this one. It has 64 inputs, one for each pixel of an 8×8 picture, and 10 outputs, one for each digit. Its answer is whichever output is highest.</p>
+    <p>The data is real handwriting from the <a href="https://doi.org/10.24432/C50P49">UCI Machine Learning Repository</a>: 3,823 digits to learn from, and 1,797 written by different people to test on. Get <code>optdigits.tra</code> and <code>optdigits.tes</code> from there, or from <a href="https://github.com/putridparrot/NeuralNetworkLab/tree/main/src/NeuralNetworkLab.Core/Datasets/Digits">this project's source</a>, and put them in one folder.</p>
+    <p class="file"><code>digits.cs</code> <a href="samples/digits.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="digits.cs"><code data-sample="digits"><i>// Run it with the folder that holds the two data files:</i>
+<i>//   dotnet run digits.cs path/to/folder</i>
+<b>string</b> folder = args.Length &gt; 0 ? args[0] : <s>"."</s>;
+<b>var</b> training = Load(Path.Combine(folder, <s>"optdigits.tra"</s>));
+<b>var</b> test = Load(Path.Combine(folder, <s>"optdigits.tes"</s>));
+
+<b>var</b> random = <b>new</b> Random(1);
+<b>var</b> network = <b>new</b> Network(1, 64, 32, 10); <i>// 64 pixels in, 10 digits out</i>
+
+<b>for</b> (<b>int</b> epoch = 1; epoch &lt;= 10; epoch++)
+{
+    random.Shuffle(training);
+    <b>foreach</b> (<b>var</b> (pixels, digit) <b>in</b> training)
+    {
+        <b>var</b> answer = <b>new</b> <b>double</b>[10]; <i>// all 0 except the right digit</i>
+        answer[digit] = 1;
+        network.Learn(pixels, answer, rate: 0.02);
+    }
+
+    <b>double</b> right = test.Average(t =&gt; Guess(t.Pixels) == t.Digit ? 1.0 : 0.0);
+    Console.WriteLine(<s>$"Epoch {epoch,2}: {right:P1} of the test digits right"</s>);
+}
+
+<i>// The digit whose output is highest.</i>
+<b>int</b> Guess(<b>double</b>[] pixels)
+{
+    <b>double</b>[] outputs = network.Predict(pixels);
+    <b>return</b> Array.IndexOf(outputs, outputs.Max());
+}
+
+<i>// Each line is 64 numbers from 0 to 16, how dark each pixel is, and then the digit.</i>
+<b>static</b> (<b>double</b>[] Pixels, <b>int</b> Digit)[] Load(<b>string</b> file) =&gt;
+    File.ReadLines(file).Select(line =&gt; line.Split(<s>','</s>).Select(<b>int</b>.Parse).ToArray())
+        .Select(n =&gt; (n[..64].Select(v =&gt; v / 16.0).ToArray(), n[64])).ToArray();</code></pre>
+    <p>The <code>Network</code> and <code>Layer</code> classes follow, exactly as they were for the circle.</p>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of digits.cs"><code data-output="digits">Epoch  1: 92.7% of the test digits right
+Epoch  2: 93.3% of the test digits right
+Epoch  3: 94.6% of the test digits right
+Epoch  4: 94.8% of the test digits right
+Epoch  5: 95.0% of the test digits right
+Epoch  6: 95.0% of the test digits right
+Epoch  7: 94.9% of the test digits right
+Epoch  8: 94.9% of the test digits right
+Epoch  9: 95.5% of the test digits right
+Epoch 10: 95.9% of the test digits right</code></pre>
+    <p>The network has 2,410 weights and biases, and nobody told it what a 7 looks like.</p>
+</section>
+
+<section id="language">
+    <h2>7. A tiny language model</h2>
+    <p>A language model does one thing: given some text, it guesses what comes next. To write, it guesses, adds the guess to the end, and guesses again. ChatGPT writes this way too.</p>
+    <p>You already have everything you need. Reading a digit meant choosing one of 10 answers. This means choosing one of the characters in a text. The <code>Network</code> and <code>Layer</code> classes don't change at all.</p>
+    <figure class="part">
+        <svg class="drawing" viewBox="0 0 600 190" role="img" aria-label="The eight characters of 'this is' and a space go into the network, which guesses t. The t is added to the end and the oldest character drops off.">
+            <g><rect x="16" y="40" width="30" height="36" rx="4"/><rect x="50" y="40" width="30" height="36" rx="4"/><rect x="84" y="40" width="30" height="36" rx="4"/><rect x="118" y="40" width="30" height="36" rx="4"/><rect x="152" y="40" width="30" height="36" rx="4"/><rect x="186" y="40" width="30" height="36" rx="4"/><rect x="220" y="40" width="30" height="36" rx="4"/><rect x="254" y="40" width="30" height="36" rx="4"/></g>
+            <text x="31" y="64">t</text><text x="65" y="64">h</text><text x="99" y="64">i</text><text x="133" y="64">s</text><text x="167" y="64">␣</text><text x="201" y="64">i</text><text x="235" y="64">s</text><text x="269" y="64">␣</text>
+            <line x1="288" y1="58" x2="336" y2="58"/><rect x="336" y="30" width="110" height="56" rx="8"/><text x="391" y="64">network</text><line x1="446" y1="58" x2="500" y2="58"/><circle cx="522" cy="58" r="20" class="yes"/><text x="522" y="64" class="on-blue">t</text>
+            <path d="M522 82 V140 H269 V88" class="back"/><path d="M262 92 L269 80 L276 92 Z" class="tip"/>
+            <text x="395" y="164" class="note">add it to the end, drop the oldest, and guess again</text><text x="150" y="26" class="note">the last 8 characters</text><text x="522" y="26" class="note">its guess</text>
+        </svg>
+        <figcaption>␣ is a space. It counts as a character like any other.</figcaption>
+    </figure>
+    <p>The text is an old nursery rhyme. The answers cost nothing to make, because for every place in the text, the right answer is whichever character really came next.</p>
+    <p class="file"><code>language.cs</code> <a href="samples/language.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="language.cs"><code data-sample="language"><b>string</b> text = <b>string</b>.Join(<s>' '</s>,
+    <s>"this is the house that jack built."</s>,
+    <s>"this is the malt that lay in the house that jack built."</s>,
+    <s>"this is the rat that ate the malt that lay in the house that jack built."</s>,
+    <s>"this is the cat that chased the rat that ate the malt that lay in the house that jack built."</s>,
+    <s>"this is the dog that worried the cat that chased the rat that ate the malt that lay in the house that jack built."</s>,
+    <s>"this is the cow that tossed the dog that worried the cat that chased the rat that ate the malt that lay in the house that jack built. "</s>);
+
+<b>const</b> <b>int</b> Context = 8; <i>// how many characters it can look back at</i>
+<b>char</b>[] alphabet = text.Distinct().Order().ToArray();
+<b>var</b> network = <b>new</b> Network(1, Context * alphabet.Length, 32, alphabet.Length);
+<b>var</b> random = <b>new</b> Random(1);
+<b>int</b>[] places = Enumerable.Range(Context, text.Length - Context).ToArray();
+
+<b>for</b> (<b>int</b> epoch = 0; epoch &lt;= 30; epoch++)
+{
+    <b>if</b> (epoch is 0 or 1 or 3 or 30)
+    {
+        Console.WriteLine(<s>$"Epoch {epoch}: {Write("</s>this is <s>", 70, temperature: 0.7)}"</s>);
+    }
+
+    random.Shuffle(places);
+    <b>foreach</b> (<b>int</b> i <b>in</b> places)
+    {
+        <b>var</b> answer = <b>new</b> <b>double</b>[alphabet.Length]; <i>// all 0 except the character that really came next</i>
+        answer[Array.IndexOf(alphabet, text[i])] = 1;
+        network.Learn(Encode(text[(i - Context)..i]), answer, rate: 0.1);
+    }
+}
+
+Console.WriteLine();
+<b>foreach</b> (<b>string</b> start <b>in</b> <b>new</b>[] { <s>"this is "</s>, <s>" is the "</s>, <s>"se that "</s> })
+{
+    <b>var</b> likeliest = alphabet.Zip(Chances(start, 1)).OrderByDescending(c =&gt; c.Second).Take(4);
+    Console.WriteLine(<s>$"\"{start}\" then {string.Join("</s>, <s>", likeliest.Select(c =&gt; $"</s>{c.First} {c.Second:P0}<s>"))}"</s>);
+}
+
+<i>// Guesses a character, adds it to the end, and guesses again.</i>
+<b>string</b> Write(<b>string</b> start, <b>int</b> length, <b>double</b> temperature)
+{
+    <b>string</b> written = start;
+    <b>while</b> (written.Length &lt; length)
+    {
+        <b>double</b>[] chances = Chances(written[^Context..], temperature);
+        <b>double</b> pick = random.NextDouble();
+        <b>int</b> next = 0;
+        <b>while</b> (next &lt; chances.Length - 1 &amp;&amp; (pick -= chances[next]) &gt; 0)
+        {
+            next++;
+        }
+
+        written += alphabet[next];
+    }
+
+    <b>return</b> written;
+}
+
+<i>// How likely each character is to come next. The chances add up to 1.</i>
+<b>double</b>[] Chances(<b>string</b> recent, <b>double</b> temperature)
+{
+    <b>double</b>[] scores = network.Predict(Encode(recent)).Select(p =&gt; Math.Pow(p, 1 / temperature)).ToArray();
+    <b>double</b> total = scores.Sum();
+    <b>return</b> scores.Select(s =&gt; s / total).ToArray();
+}
+
+<i>// A network needs numbers. Each character becomes a row of 0s with a single 1, in its place in the alphabet.</i>
+<b>double</b>[] Encode(<b>string</b> recent)
+{
+    <b>var</b> inputs = <b>new</b> <b>double</b>[Context * alphabet.Length];
+    <b>for</b> (<b>int</b> i = 0; i &lt; Context; i++)
+    {
+        inputs[i * alphabet.Length + Array.IndexOf(alphabet, recent[i])] = 1;
+    }
+
+    <b>return</b> inputs;
+}</code></pre>
+    <p>The two classes follow, unchanged again.</p>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of language.cs"><code data-output="language">Epoch 0: this is eajsnihwao deyomemoowabgsbsetuloo ysu.kkdyohjonjdekbgnhbw.yin.
+Epoch 1: this is the totthat joe the jostt iaok thi mo the cowttee moe that jot
+Epoch 3: this is the malt that lhat ahes ate the mjat jhat ate the malt the mau
+Epoch 30: this is the rat that chased the rat that ate the malt that lay in the 
+
+"this is " then t 100%, u 0%, k 0%, i 0%
+" is the " then c 56%, h 18%, d 15%, m 6%
+"se that " then j 99%, w 0%, d 0%, l 0%</code></pre>
+    <p>At first it types at random. After one pass it has found the spaces and the commonest letters. After three it has most of the words. By the end it writes "the rat that chased the rat that ate the malt". <b>That isn't in the rhyme.</b> It has picked up how the sentences are built and made a new one, with no idea that rats don't usually chase rats.</p>
+    <p>The last three lines show what it's thinking:</p>
+    <ul>
+        <li>After "this is " it's certain, because only one thing ever follows.</li>
+        <li>After " is the " it could be the house, the malt, the rat, the cat, the dog or the cow. It leans towards <b>c</b>, which begins two of the six.</li>
+        <li>After "se that " it expects <b>j</b>, for "the house that jack built".</li>
+    </ul>
+    <p><b>Temperature</b> decides what to do with those chances. Low, it nearly always takes the likeliest. High, it takes risks.</p>
+    <div class="try"><h3>Try it</h3>
+        <ul>
+            <li>Set <code>temperature</code> to 0.2, then to 2. One plays safe and the other falls apart.</li>
+            <li>Set <code>Context</code> to 3, and shorten the three test phrases at the end of the program to 3 characters each. It can no longer see far enough back to know where it is in a sentence, and starts repeating itself.</li>
+            <li>Use a text of your own. A longer one needs more hidden neurons and more patience.</li>
+        </ul>
+    </div>
+    <h3>How far is this from ChatGPT?</h3>
+    <p>The job and the way of learning are the same. The size is wildly different, and so are three other things:</p>
+    <dl>
+        <dt>Attention</dt><dd>This network has a fixed window, and learns separately about each place in it. If "cat" moves along by one, it has to learn it all over again. A transformer, the kind of model behind ChatGPT, works out which earlier words matter each time, wherever they are.</dd>
+        <dt>Tokens</dt><dd>Bigger models read and write chunks of words rather than single characters.</dd>
+        <dt>More training</dt><dd>ChatGPT is trained further, on good answers and people's feedback, so that it answers a question rather than just carrying on the text.</dd>
+    </dl>
+    <p>There's one shortcut in the code too. Each output here is its own yes or no, and <code>Chances</code> scales them to add up to 1. Real models use an activation called <b>softmax</b>, which does that inside the network.</p>
+</section>
+
+<section id="next">
+    <h2>Where next</h2>
+    <p>You've now written the core of every neural network. Bigger ones add better ways of taking steps, many examples at a time, and layers suited to pictures or language. The four steps stay the same.</p>
+    <ul>
+        <li><b>See it happen.</b> <a href="index.html#run">Run Neural Network Lab</a> and open <b>Step through</b>. It shows these same sums, with real numbers, for a network with two hidden neurons.</li>
+        <li><b>Experiment.</b> The <a href="guide.html#lab">Lab</a> has the circle and all the gates from this page, and draws what every neuron has learnt. Its <a href="guide.html#lessons">lessons</a> cover learning rates, overfitting and more.</li>
+        <li><b>Meet attention.</b> <a href="guide.html#gpt">Tiny GPT</a> in the app is a real transformer, small enough to train while you watch. You can chat to it, and see which characters it looks back at.</li>
+        <li><b>Read on.</b> The app is written from scratch in C# too. Its <a href="https://github.com/putridparrot/NeuralNetworkLab#find-your-way-around-the-code">README</a> says which files to read first, ending with that transformer.</li>
+    </ul>
+</section>
+</div>
+</div>
+</main>
+<footer>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
+</footer>
+</body>
+</html>

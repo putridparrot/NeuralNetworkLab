@@ -38,7 +38,7 @@ public static class ConceptLibrary
         new("initialisation", Network, "Starting weights", "Weights start random so that neurons begin different. If they start equal, they stay equal.",
             "Xavier and He choose the size to suit the layer, so signals neither fade nor explode. Xavier suits Tanh and Sigmoid; He suits ReLU. Try All zeros to see why random matters."),
         new("seed", Network, "Seed", "Picks which random numbers are used. The same seed always gives the same run.",
-            "Change it to see how much was luck. If a network only works with some seeds, it's probably too small."),
+            "Change it to see how much was luck. If a network only works with some seeds, it's probably too small. Use Sweep to try many seeds at once."),
 
         new("training", Learning, "Training", "Guess, measure the error, work out each weight's part in it, nudge the weights, and repeat.",
             "Everything the network knows ends up in its weights. Use Step through to follow one round with real numbers."),
@@ -92,7 +92,7 @@ public static class ConceptLibrary
         new("temperature", Language, "Temperature", "How adventurous to be when choosing the next token.",
             "Near 0 it always takes its favourite. Around 0.8 is lively. Above 1.5 it falls apart."),
         new("top-k", Language, "Top-k", "Only choose from this many of the likeliest tokens.", "It stops the occasional wild choice. 0 turns it off."),
-        new("chatgpt", Language, "How this relates to ChatGPT", "ChatGPT's models are this same design: guess the next token, add it, repeat. They have millions of times more parameters, and far more text.",
+        new("chatgpt", Language, "How this relates to ChatGPT", "ChatGPT is built on the same kind of model, a transformer, and writes the same way: guess the next token, add it, repeat. Its models have millions of times more parameters, learnt from far more text, and their full design isn't public.",
             "They are also trained further on examples of good answers and on people's feedback. This one only copies the style of a page of text, so expect it to repeat it or talk nonsense.")
     ];
 

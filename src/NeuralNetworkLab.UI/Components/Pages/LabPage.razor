@@ -26,8 +26,14 @@
         </Field>
         <span class="nl-spacer"></span>
         <FluentButton Appearance="Appearance.Outline" OnClick="Lab.Keep" Disabled="@(Now.Epoch == 0)" Title="Keep this run's curve on the chart, to compare the next one with">Keep run</FluentButton>
+        <FluentButton Appearance="Appearance.Outline" OnClick="@(() => _using = !_using)" Title="Ask it about values of your own, or take it away as code">Use it</FluentButton>
         <FluentButton Appearance="Appearance.Outline" OnClick="@(() => _files = !_files)">Save or open</FluentButton>
     </div>
+
+    @if (_using)
+    {
+        <UseIt Spec="Spec" Data="Data" Snapshot="Now" />
+    }
 
     @if (_files)
     {
@@ -40,7 +46,7 @@
                     <button type="button" class="nl-chip" title="Open this experiment" @onclick="@(() => Open(name))">@name</button>
                 }
             </div>
-            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights) as a JSON file in {Library.Folder}.")</span>
+            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights: for those, see Use it) as a JSON file in {Library.Folder}.")</span>
         </div>
     }
 
@@ -113,6 +119,7 @@
     private NetworkPictures _pictures = NetworkPictures.None;
     private NeuronPick? _picked;
     private bool _files;
+    private bool _using;
     private string _name = string.Empty;
     private string? _message;
 

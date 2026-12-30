@@ -34,6 +34,9 @@
             <Field Label="Batch size" Concept="batch-size">
                 <Pick Options="@([8, 16, 32, 64, 128])" Value="Spec.BatchSize" Title="Batch size" ValueChanged="@((int v) => Digits.Change(Spec with { BatchSize = v }))" />
             </Field>
+            <Field Label="L2" Concept="regularisation">
+                <Pick Options="@([0f, 0.0003f, 0.001f, 0.003f, 0.01f])" Value="Spec.L2" Text="@(v => v == 0 ? "Off" : v.ToString("0.####", CultureInfo.InvariantCulture))" Title="L2 regularisation" ValueChanged="@((float v) => Digits.Change(Spec with { L2 = v }))" />
+            </Field>
             <Field Label="Dropout" Concept="dropout">
                 <Pick Options="@([0f, 0.1f, 0.2f, 0.3f, 0.5f])" Value="Spec.Dropout" Text="@(v => $"{v * 100:0}%")" Title="Dropout" ValueChanged="@((float v) => Digits.Change(Spec with { Dropout = v }))" />
             </Field>

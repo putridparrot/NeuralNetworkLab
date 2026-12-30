@@ -30,6 +30,15 @@ internal static class Shots
         new("lab-gate", "/", async p => { await p.Select("Problem", "GateXor"); await p.Select("Learning rate", "7"); await p.Select("Speed", "4"); await p.Click("▶ Run"); await p.WaitForText("Solved", 30); await p.Click("⏸ Pause"); }, ".pv"),
         new("steps", "/steps", async p => { await p.Click("Use a tiny network"); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("steps-update", "/steps", async p => { await p.Click("Use a tiny network"); for (var i = 0; i < 3; i++) { await p.Eval("[...document.querySelectorAll('.st-stage')].at(-1).click()"); } await p.WaitForText("Loss after", 5); }),
+        new("sweep", "/sweep", async p =>
+        {
+            await p.Click("▶ Run"); await p.WaitForText("20 of 20 runs", 30); await p.Wait("document.querySelector('.sw-verdict')", 5, "a verdict");
+        }),
+        new("sweep-digits", "/sweep", async p =>
+        {
+            await p.Select("Start from", "1"); await p.Select("Setting to try", "7"); await p.Click("▶ Run");
+            await p.WaitForText("20 of 20 runs", 60); await p.Wait("document.querySelector('.sw-verdict')", 5, "a verdict"); await p.Click("Loss");
+        }),
         new("digits", "/digits", async p =>
         {
             await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run");
@@ -53,6 +62,15 @@ internal static class Shots
         new("about-digits", "/digits", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
         new("about-gpt", "/gpt", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
         new("about-steps", "/steps", async p => { await p.Eval("(() => { const b = document.querySelector('.nl-about button'), r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + 20, clientY: r.y + 10 })); })()"); await p.WaitForText("What to expect", 5); }),
+        new("use-it", "/", async p =>
+        {
+            await p.Select("Problem", "NoisyLine");
+            for (var i = 2; i > 0; i--) { await p.Eval($"document.querySelector('[aria-label=\"Remove hidden layer {i}\"]').click()"); await Task.Delay(400); }
+            await p.Click("▶ Run"); await p.WaitForText("Solved", 20); await Task.Delay(3000); await p.Click("⏸ Pause");
+            await p.Click("Use it"); await p.Eval("document.querySelectorAll('.ui details')[1].open = true");
+            await p.Wait("Math.abs(document.querySelector('.ui-answer').innerText.replace('y = ', '') - 0.45) < 0.03", 5, "about 0.45 for 0.5");
+            await p.Draw(".ui fluent-button", [(20, 12)]); await p.WaitForText("Copied", 5); // copying needs a real click
+        }, ".ui"),
         new("guide-gates", "/", async p => // the exercise in website/guide.html
         {
             const string Right = "document.querySelectorAll('.nl-stat b')[1].innerText";

@@ -7,9 +7,11 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 ## What's in it
 
 - **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR) or a table you type in. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Use it**: ask a trained network about new values, see the sum, and take it away as a C# class or JSON.
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
+- **Sweep**: try several values of one setting, a few times each, and find out which is really better and which was lucky.
 - **Digits**: train on real handwriting, then draw your own.
-- **Tiny GPT**: a very small version of the design behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
+- **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
 - **Concepts**: every term explained. The same text is behind the **?** beside each option.
 
@@ -44,7 +46,7 @@ Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 | `src/NeuralNetworkLab.Desktop` | The window. |
 | `tests` | `dotnet test NeuralNetworkLab.slnx` |
 | `tools/preview` | The same UI in a browser, to check it. Also takes the screenshots (`--shots`) and makes the app's icon from its SVGs (`--icons`). |
-| `website` | The website and user guide: plain HTML and CSS, no build. |
+| `website` | The website, user guide and [tutorial](website/tutorial.html): plain HTML and CSS, no build. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. |
 
 To see how learning works, read these in order:
 
@@ -60,3 +62,5 @@ To see how learning works, read these in order:
 Digits: *Optical Recognition of Handwritten Digits*, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, [doi.org/10.24432/C50P49](https://doi.org/10.24432/C50P49), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data files are unchanged.
 
 Tiny GPT's other texts are traditional nursery rhymes and the opening of *Alice's Adventures in Wonderland* by Lewis Carroll (1865), both in the public domain.
+
+Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.

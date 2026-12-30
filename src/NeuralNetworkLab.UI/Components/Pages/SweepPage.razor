@@ -1,0 +1,102 @@
+@page "/sweep"
+@inherits LiveComponent
+@inject SweepState State
+@inject NavigationManager Navigation
+
+<div class="nl-page">
+    <div>
+        <div class="nl-row"><h1>Sweep</h1><About Guide="GuideLibrary.Sweep" /></div>
+        <p class="nl-dim">Try several values of one setting, a few times each, and see which really is better and which was lucky.</p>
+    </div>
+
+    <div class="nl-toolbar">
+        @if (Sweep is { IsRunning: true } running)
+        {
+            <FluentButton Appearance="Appearance.Accent" Class="nl-run" OnClick="running.Stop" Title="Keep the finished runs and give up on the rest">⏹ Stop</FluentButton>
+        }
+        else
+        {
+            <FluentButton Appearance="Appearance.Accent" Class="nl-run" OnClick="State.StartAsync" Disabled="@(!State.CanStart)">▶ Run</FluentButton>
+        }
+        <Field Label="Start from">
+            <Pick Options="@([false, true])" Value="State.OnDigits" Text="@(d => d ? "Digits" : "The Lab")" Title="Start from" ValueChanged="@((bool v) => State.OnDigits = v)" />
+        </Field>
+        <div class="sw-setting">
+            <Field Label="Setting to try" Concept="@SweepSettings.Concept(State.Kind)">
+                <Pick Options="State.Kinds" Value="State.Kind" Text="SweepSettings.Name" Title="Setting to try" ValueChanged="@((SweepKind v) => State.Kind = v)" />
+            </Field>
+        </div>
+        <Field Label="Seeds" Concept="seed">
+            <Pick Options="@([3, 5, 10, 20])" Value="State.Seeds" Title="Seeds" ValueChanged="@((int v) => State.Seeds = v)" />
+        </Field>
+        <Field Label="Epochs" Concept="epoch">
+            <Pick Options="@([10, 20, 50, 100, 200, 500, 1000])" Value="State.Epochs" Title="Epochs" ValueChanged="@((int v) => State.Epochs = v)" />
+        </Field>
+        <span class="nl-dim sw-count">@State.Chosen.Count values × @State.Seeds seeds = @(State.Chosen.Count * State.Seeds) runs</span>
+    </div>
+
+    <div class="nl-card nl-stack">
+        <span class="nl-card-title">Values to try</span>
+        <div class="nl-chips">
+            @foreach (var option in State.Options)
+            {
+                var on = State.Chosen.Any(c => c.Name == option.Name);
+                <button type="button" class="nl-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" disabled="@(!on && State.Chosen.Count >= SweepState.MostValues)" @onclick="@(() => State.Toggle(option))">@option.Name</button>
+            }
+        </div>
+        <span class="nl-dim">Choose 2 to @SweepState.MostValues. Everything else stays as it is on @(State.OnDigits ? "the Digits page" : $"the Lab page, now set to {Problem.Name(State.Spec.Problem)}").</span>
+    </div>
+
+    @if (Sweep is { } sweep)
+    {
+        // read once, in this order: the sweep goes on while this draws, and once it has stopped the runs are final
+        var isRunning = sweep.IsRunning;
+        var runs = sweep.Runs;
+        var byLoss = State.ByLoss || !sweep.IsClassification;
+        var report = SweepReport.From(sweep.Values.Count, runs, byLoss);
+        var names = sweep.Values.Select(v => v.Name).ToArray();
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <span class="nl-card-title">@SweepSettings.Name(sweep.Kind) on @(sweep.Data is null ? Problem.Name(sweep.Values[0].Spec.Problem) : "Digits"), after @sweep.Epochs.ToString("N0") epochs</span>
+                <span class="nl-dim">@runs.Count of @sweep.Total runs @(isRunning || runs.Count == sweep.Total ? "done" : "done, then stopped")</span>
+                <span class="nl-spacer"></span>
+                @if (sweep.IsClassification)
+                {
+                    <div class="nl-chips" role="group" aria-label="Judge by">
+                        <button type="button" class="nl-chip @(byLoss ? "" : "on")" aria-pressed="@(byLoss ? "false" : "true")" @onclick="@(() => State.ByLoss = false)">Share right</button>
+                        <button type="button" class="nl-chip @(byLoss ? "on" : "")" aria-pressed="@(byLoss ? "true" : "false")" @onclick="@(() => State.ByLoss = true)">Loss</button>
+                    </div>
+                }
+            </div>
+            <progress class="sw-progress" max="@sweep.Total" value="@runs.Count" aria-label="Runs done"></progress>
+            @if (sweep.Error is { } error)
+            {
+                <div class="nl-advice problem"><span class="mark">✕</span><div>The sweep stopped because of an error: @error</div></div>
+            }
+            @if (!isRunning)
+            {
+                <div class="nl-advice @(report is { Enough: true, Best: not null, TooClose.Count: 0 } ? "good" : "")"><div class="sw-verdict">@report.Verdict(names)</div></div>
+            }
+            <SweepDots Sweep="sweep" Report="report" ByLoss="byLoss" OnUse="Use" />
+            <span class="nl-dim">Each dot is one run and the bar is the average. @(byLoss ? "Further left is better: this is the loss" : "Further right is better: this is the share right") on @(sweep.HasTest ? "the test examples, which it never learns from." : "the training examples, as this problem has none held back to test on.")</span>
+        </div>
+        @if (report.Rows.Any(r => r.Average is not null))
+        {
+            <div class="nl-card">
+                <LossChart Title="@($"Average {(sweep.HasTest ? "test" : "training")} loss")" Height="200" Lines="@names.Select((n, i) => new LossChart.Line(n, Styles[i], SweepReport.Curve(i, runs))).Where(l => l.Points.Count > 0).ToArray()" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    // the third and fourth colours look alike to some people, so some lines are dashed too
+    private static readonly string[] Styles = ["s1", "s2 dashed", "s3", "s4 dashed", "s5"];
+
+    private Sweep? Sweep => State.Current;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(150);
+    protected override object Watched => (Sweep, Sweep?.Runs, Sweep?.IsRunning);
+
+    private void Use(int value) => Navigation.NavigateTo(State.Use(Sweep!, value));
+}

@@ -1,0 +1,16 @@
+.sd { display: flex; flex-direction: column; }
+.sd-row { display: grid; grid-template-columns: 104px minmax(120px, 1fr) 176px 130px; gap: 4px 18px; align-items: center; padding: 7px 0; border-top: 1px solid var(--nl-grid); }
+.sd-row:first-child { border-top: 0; }
+.sd-name { font-weight: 600; text-align: right; }
+.sd-track { position: relative; height: 38px; }
+.sd-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--nl-grid); }
+.sd-dot { position: absolute; width: 9px; height: 9px; margin: -6px 0 0 -6px; border-radius: 50%; border: 1.5px solid var(--nl-card); }
+.sd-dot::after { content: ""; position: absolute; inset: -6px; } /* easier to point at */
+.sd-dot.s1 { background: var(--nl-s1); } .sd-dot.s2 { background: var(--nl-s2); } .sd-dot.s3 { background: var(--nl-s3); } .sd-dot.s4 { background: var(--nl-s4); } .sd-dot.s5 { background: var(--nl-s5); }
+.sd-mean { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--neutral-foreground-rest); pointer-events: none; }
+.sd-text { display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sd-text b { font-size: 14px; font-weight: 600; }
+.sd-bad { color: var(--nl-bad); }
+.sd-axis { border-top: 0; padding: 0; font-size: 11px; }
+.sd-ends { display: flex; justify-content: space-between; }
+@media (max-width: 900px) { .sd-row { grid-template-columns: 90px minmax(100px, 1fr) 130px; } .sd-row > :nth-child(4) { grid-column: 2; } }

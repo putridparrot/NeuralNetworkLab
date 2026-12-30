@@ -16,6 +16,7 @@
     <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
     <a href="index.html#inside">What's inside</a>
     <a href="index.html#run">Run it</a>
+    <a href="tutorial.html">Tutorial</a>
     <a href="guide.html" aria-current="page">Guide</a>
     <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
 </header>
@@ -26,7 +27,9 @@
     <a href="#lab">The Lab</a>
     <a href="#problems">Problems to solve</a>
     <a href="#gates">Logic gates</a>
+    <a href="#use">Use what it learnt</a>
     <a href="#compare">Compare and save</a>
+    <a href="#sweep">Sweep</a>
     <a href="#warnings">When it goes wrong</a>
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
@@ -123,10 +126,43 @@
     <figure class="part small"><a class="window" href="img/screens/lab-gate-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-gate-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-gate-part.webp" width="696" height="1129" alt="XOR solved: a band of orange between two blue corners, and a table with all four answers right" loading="lazy"></picture></a><figcaption>XOR solved. The 1s are in opposite corners, so it takes more than one line.</figcaption></figure>
 </section>
 
+<section id="use">
+    <h2>Use what it learnt</h2>
+    <p>Training is only half of it. Once a network has learnt something, press <kbd>Use it</kbd> to ask about values it has never seen.</p>
+    <figure><a class="window" href="img/screens/use-it.webp" title="Open full size"><picture><source srcset="img/screens/use-it-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/use-it.webp" width="2880" height="1800" alt="The Use it panel: for x = 0.5 the network answers about 0.45, with the sum beside the C# code" loading="lazy"></picture></a><figcaption>The Straight line, solved by one neuron. The points came from y = 0.7x + 0.1, and it worked that out from the examples.</figcaption></figure>
+    <div class="try">
+        <h3>Try it</h3>
+        <ol>
+            <li>Under <b>Problem</b>, choose <b>Straight line</b> and remove both hidden layers with <kbd>×</kbd>.</li>
+            <li>Press <kbd>▶ Run</kbd>, wait a few seconds, then press <kbd>⏸ Pause</kbd> and <kbd>Use it</kbd>.</li>
+            <li>Type a number for x. <b>Show the sum</b> has the whole calculation.</li>
+            <li>Now try 5. It warns you, because it only learnt from numbers between -1 and 1.</li>
+        </ol>
+    </div>
+    <h3>Take it with you</h3>
+    <ul>
+        <li><b>Copy C#</b> and <b>Save C#</b> give you one class that needs nothing else. Paste it into your own program and call <code>Predict</code>.</li>
+        <li><b>Save JSON</b> gives you the weights and biases as numbers, for any other language.</li>
+    </ul>
+    <p>Saved files go in the <code>exports</code> folder inside <code>.neuralnetworklab</code> in your home folder. If a name is already used, a number is added.</p>
+</section>
+
 <section id="compare">
     <h2>Compare and save</h2>
     <p><kbd>Keep run</kbd> leaves the current run's curve on the loss chart. Change something, run again, and both are drawn together with the differences listed underneath. You can keep 3 runs at once.</p>
-    <p><kbd>Save or open</kbd> stores the settings of an experiment under a name. It doesn't save what the network has learnt, but the same settings and seed will learn the same thing again.</p>
+    <p><kbd>Save or open</kbd> stores the settings of an experiment under a name. It doesn't save what the network has learnt: <a href="#use">Use it</a> does that. The same settings and seed will learn the same thing again.</p>
+</section>
+
+<section id="sweep">
+    <h2>Sweep</h2>
+    <p>One run can be lucky. A sweep tries 2 to 5 values of one setting, several times each with different seeds, and tells you whether the best one really is better.</p>
+    <ol>
+        <li>Set up a problem on the Lab page, or start from <b>Digits</b>.</li>
+        <li>On the Sweep page, choose the <b>Setting to try</b> and the values, then press <kbd>▶ Run</kbd>.</li>
+        <li>Read the verdict, then press <kbd>Use</kbd> beside a value to go back with it set.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/sweep.webp" title="Open full size"><picture><source srcset="img/screens/sweep-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/sweep.webp" width="2880" height="1800" alt="A sweep of four learning rates: a row of dots for each, one dot a run, and a verdict above them" loading="lazy"></picture></a><figcaption>Each dot is one run and the bar is the average. At 0.003 one run was perfect and another got only 71%, with nothing changed but the seed.</figcaption></figure>
+    <p>Dots in a tight bunch mean a setting you can rely on. If the verdict is "No clear winner", try more seeds. Your own run on the Lab page isn't touched until you press <kbd>Use</kbd>.</p>
 </section>
 
 <section id="warnings">
@@ -198,8 +234,9 @@
 </div>
 </main>
 <footer>
-    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
 </body>
 </html>

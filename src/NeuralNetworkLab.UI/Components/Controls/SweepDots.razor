@@ -1,0 +1,62 @@
+@* A row for each value: a dot for every run and a bar at their average, all on one scale. The same seed is at the same height in each row. *@
+<div class="sd" role="table" aria-label="@($"{(ByLoss ? "Loss" : "Right")} for each value")">
+    @foreach (var row in Report.Rows)
+    {
+        var name = Sweep.Values[row.Value].Name;
+        <div class="sd-row @(row.Value == Report.Best ? "best" : "")" role="row">
+            <div class="sd-name" role="rowheader">@name</div>
+            <div class="sd-track" role="cell">
+                @foreach (var (seed, score) in row.Scores)
+                {
+                    <span class="sd-dot s@(row.Value + 1)" style="left: @Svg.Percent(At(score)); top: @Svg.Percent((seed + 0.5) / Sweep.Seeds)" title="@($"{name}, seed {seed + 1}: {Text(score)}")"></span>
+                }
+                @if (row.Average is { } average)
+                {
+                    <span class="sd-mean" style="left: @Svg.Percent(At(average))" title="@($"{name}, average: {Text(average)}")"></span>
+                }
+            </div>
+            <div class="sd-text" role="cell">
+                @if (row.Average is { } a)
+                {
+                    <b>@Text(a)</b>
+                    <span class="nl-dim">@Text(row.Scores.Min(s => s.Score)) to @Text(row.Scores.Max(s => s.Score))</span>
+                }
+                @if (row.BlewUp > 0)
+                {
+                    <span class="sd-bad">⚠ @row.BlewUp blew up</span>
+                }
+            </div>
+            <div role="cell"><button type="button" class="nl-chip" title="@($"Set up {(Sweep.Data is null ? "the Lab" : "Digits")} with this value")" @onclick="@(() => OnUse.InvokeAsync(row.Value))">Use @name</button></div>
+        </div>
+    }
+    <div class="sd-row sd-axis nl-dim" aria-hidden="true">
+        <span></span><div class="sd-ends"><span>@Text(_low)</span><span>@(_log ? "each step along is a multiple" : "")</span><span>@Text(_high)</span></div>
+    </div>
+</div>
+
+@code {
+    private double _low;
+    private double _high = 1;
+    private bool _log;
+
+    [Parameter, EditorRequired] public Sweep Sweep { get; set; } = default!;
+    [Parameter, EditorRequired] public SweepReport Report { get; set; } = default!;
+    [Parameter] public bool ByLoss { get; set; }
+    [Parameter] public EventCallback<int> OnUse { get; set; }
+
+    private string Text(double score) => ByLoss ? Svg.Short(score) : score.ToString("P1");
+
+    private double At(double score) => _log ? Math.Log(score / _low) / Math.Log(_high / _low) : (score - _low) / (_high - _low);
+
+    protected override void OnParametersSet()
+    {
+        var scores = Report.Rows.SelectMany(r => r.Scores).Select(s => s.Score).ToArray();
+        (_low, _high) = scores.Length == 0 ? (0, 1) : (scores.Min(), scores.Max());
+        _log = ByLoss && _low > 0 && _high / _low > 20; // one bad value would squash the rest together
+        if (_high - _low < 0.01 * Math.Max(1e-6, Math.Abs(_high)))
+        {
+            var room = Math.Max(1e-6, 0.01 * Math.Abs(_high));
+            (_low, _high) = (_low - room, _high + room);
+        }
+    }
+}

@@ -1,0 +1,6 @@
+.sw-setting { width: 176px; }
+.sw-setting ::deep .nl-field { width: 100%; }
+.sw-count { padding-bottom: 5px; }
+.sw-progress { width: 100%; height: 5px; accent-color: var(--accent-fill-rest); }
+.sw-verdict { font-size: 14px; font-weight: 600; }
+.nl-chip:disabled { opacity: 0.4; cursor: default; }

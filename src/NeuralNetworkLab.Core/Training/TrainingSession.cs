@@ -83,6 +83,14 @@ public sealed class TrainingSession : BackgroundTrainer
         WithState(() => Advance());
     }
 
+    /// <summary>Trains until a number of epochs have been done in all, on the calling thread.</summary>
+    public void TrainTo(int epochs, CancellationToken stop) => WithState(() =>
+    {
+        while (_epoch < epochs && !stop.IsCancellationRequested && Advance())
+        {
+        }
+    });
+
     /// <summary>Changes one weight, or a neuron's bias (<paramref name="input"/> null), by hand.</summary>
     public void SetWeight(int layer, int neuron, int? input, float value) => WithState(() =>
     {
