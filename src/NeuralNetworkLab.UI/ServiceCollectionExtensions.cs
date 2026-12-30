@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DigitsState>();
         services.AddSingleton<GptState>();
         services.AddSingleton<SweepState>();
+        services.AddSingleton<CompareState>();
         return services;
     }
 }

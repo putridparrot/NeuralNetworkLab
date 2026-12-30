@@ -16,18 +16,21 @@ public sealed record SweepReport(IReadOnlyList<SweepRow> Rows, int? Best, IReadO
 
     /// <param name="values">How many values were tried.</param>
     /// <param name="byLoss">Judge by the loss, where less is better, rather than the share right.</param>
-    public static SweepReport From(int values, IReadOnlyList<SweepRun> runs, bool byLoss)
+    public static SweepReport From(int values, IReadOnlyList<SweepRun> runs, bool byLoss) => From(values, runs, byLoss ? Score.Loss : Score.Right);
+
+    /// <param name="values">How many values were tried.</param>
+    public static SweepReport From(int values, IReadOnlyList<SweepRun> runs, Score by)
     {
         var rows = Enumerable.Range(0, values).Select(v =>
         {
             var mine = runs.Where(r => r.Value == v).ToArray();
-            var scores = mine.Where(r => !r.BlewUp).Select(r => (r.Seed, byLoss ? r.Loss : r.Right ?? 0)).OrderBy(s => s.Seed).ToArray();
+            var scores = mine.Where(r => !r.BlewUp).Select(r => (r.Seed, by switch { Score.Loss => r.Loss, Score.Miss => r.Miss ?? 0, _ => r.Right ?? 0 })).OrderBy(s => s.Seed).ToArray();
             return new SweepRow(v, scores, scores.Length == 0 ? null : scores.Average(s => s.Item2), mine.Length - scores.Length);
         }).ToArray();
 
         // an average that leaves out failures would flatter a value that fails
         var steady = rows.Where(r => r.BlewUp == 0 && r.Average is not null).ToArray();
-        var best = byLoss ? steady.MinBy(r => r.Average) : steady.MaxBy(r => r.Average);
+        var best = by == Score.Right ? steady.MaxBy(r => r.Average) : steady.MinBy(r => r.Average);
         var tooClose = best is null ? [] : steady.Where(r => r != best && !IsClear(best, r)).Select(r => r.Value).ToArray();
         return new SweepReport(rows, best?.Value, tooClose, rows.All(r => r.Scores.Count + r.BlewUp >= FewestSeeds));
     }
@@ -64,16 +67,17 @@ public sealed record SweepReport(IReadOnlyList<SweepRow> Rows, int? Best, IReadO
 
     /// <summary>The result in words.</summary>
     /// <param name="names">The values' names.</param>
-    public string Verdict(IReadOnlyList<string> names)
+    /// <param name="thing">What each of them is.</param>
+    public string Verdict(IReadOnlyList<string> names, string thing = "value")
     {
         if (!Enough)
         {
-            return $"There aren't enough runs to judge. It takes at least {FewestSeeds} seeds for each value.";
+            return $"There aren't enough runs to judge. It takes at least {FewestSeeds} seeds for each {thing}.";
         }
 
         if (Best is not { } best)
         {
-            return "Every value blew up at least once, so none of them can be relied on. Try a lower learning rate.";
+            return $"Every {thing} blew up at least once, so none of them can be relied on. Try a lower learning rate.";
         }
 
         var failed = Rows.Where(r => r.BlewUp > 0).Select(r => names[r.Value]).ToArray();

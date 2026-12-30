@@ -45,6 +45,8 @@
                 {
                     <button type="button" class="nl-chip" title="Open this experiment" @onclick="@(() => Open(name))">@name</button>
                 }
+                <span class="nl-spacer"></span>
+                <a href="/compare">Compare two</a>
             </div>
             <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights: for those, see Use it) as a JSON file in {Library.Folder}.{((Spec.Csv is not null && Spec.Group == ProblemGroup.Csv) || (Spec.Series is not null && Spec.Group == ProblemGroup.Forecast) ? " It will have a copy of your data in it." : "")}")</span>
         </div>

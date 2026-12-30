@@ -7,7 +7,9 @@ namespace NeuralNetworkLab.Training;
 /// <param name="Value">Which of the sweep's values it used.</param>
 /// <param name="Right">The share it got right, or null for a problem with no right and wrong.</param>
 /// <param name="BlewUp">Training ran away, so the scores mean nothing.</param>
-public sealed record SweepRun(int Value, int Seed, double? Right, double Loss, bool BlewUp, IReadOnlyList<(double Epoch, double Loss)> Curve);
+/// <param name="Miss">How far off it is on average, in the file's own units, if the answer is an amount from a file.</param>
+/// <param name="End">How it was left. Only for the first seed: the networks add up.</param>
+public sealed record SweepRun(int Value, int Seed, double? Right, double Loss, bool BlewUp, IReadOnlyList<(double Epoch, double Loss)> Curve, double? Miss = null, TrainingSnapshot? End = null);
 
 /// <summary>
 /// Trains the same network with several values of one setting, each from several seeds, so that what the setting does
@@ -21,7 +23,7 @@ public sealed class Sweep : IDisposable
     private volatile string? _error;
     private volatile bool _running;
 
-    public Sweep(SweepKind kind, IReadOnlyList<SweepValue> values, int seeds, int epochs, Dataset? data = null)
+    public Sweep(SweepKind? kind, IReadOnlyList<SweepValue> values, int seeds, int epochs, Dataset? data = null)
     {
         Kind = kind;
         Values = values;
@@ -33,7 +35,8 @@ public sealed class Sweep : IDisposable
         IsClassification = example.Data.IsClassification;
     }
 
-    public SweepKind Kind { get; }
+    /// <summary>The setting being tried, or null when whole experiments are being compared.</summary>
+    public SweepKind? Kind { get; }
     public IReadOnlyList<SweepValue> Values { get; }
     public int Seeds { get; }
     public int Epochs { get; }
@@ -86,7 +89,8 @@ public sealed class Sweep : IDisposable
 
                 var end = session.Current;
                 var run = new SweepRun(next.Value, next.Seed, end.TestAccuracy ?? end.TrainAccuracy, end.TestLoss ?? end.TrainLoss, end.Diverged,
-                    end.History.Select(p => ((double)p.Epoch, p.Test ?? p.Train)).ToArray());
+                    end.History.Select(p => ((double)p.Epoch, p.Test ?? p.Train)).ToArray(),
+                    SeriesReport.Make(end, spec)?.TypicalError ?? CsvReport.Make(end, spec, session.Data)?.TypicalError, next.Seed == 0 ? end : null);
                 lock (_gate)
                 {
                     _runs = [.. _runs, run];

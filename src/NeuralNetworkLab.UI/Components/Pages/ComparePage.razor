@@ -1,0 +1,234 @@
+@page "/compare"
+@inherits LiveComponent
+@inject CompareState State
+@inject ThemeState Theme
+@inject NavigationManager Navigation
+
+<div class="nl-page">
+    <div>
+        <div class="nl-row"><h1>Compare</h1><About Guide="GuideLibrary.Compare" /></div>
+        <p class="nl-dim">Put two experiments side by side: what's different about them, how each one learns, and whether one really is better.</p>
+    </div>
+
+    <div class="nl-toolbar">
+        @if (State.Run is { Sweep: { IsRunning: true } running })
+        {
+            <FluentButton Appearance="Appearance.Accent" Class="nl-run" OnClick="running.Stop" Title="Keep the finished runs and give up on the rest">⏹ Stop</FluentButton>
+        }
+        else
+        {
+            <FluentButton Appearance="Appearance.Accent" Class="nl-run" OnClick="State.StartAsync" Disabled="@(!State.CanStart)" Title="Train both from scratch, once for each seed">▶ Run</FluentButton>
+        }
+        <div class="cp-pick">
+            <Field Label="First"><Pick Options="State.Names" Value="State.First.Name" Text="Title" Title="First experiment" ValueChanged="@((string n) => State.ChooseFirst(n))" /></Field>
+        </div>
+        <div class="cp-pick">
+            <Field Label="Second"><Pick Options="State.Names" Value="State.Second.Name" Text="Title" Title="Second experiment" ValueChanged="@((string n) => State.ChooseSecond(n))" /></Field>
+        </div>
+        <Field Label="Seeds" Concept="seed">
+            <Pick Options="@([3, 5, 10, 20])" Value="State.Seeds" Title="Seeds" ValueChanged="@((int v) => State.Seeds = v)" />
+        </Field>
+        <Field Label="Epochs" Concept="epoch">
+            <Pick Options="@([10, 20, 50, 100, 200, 500, 1000])" Value="State.Epochs" Title="Epochs" ValueChanged="@((int v) => State.Epochs = v)" />
+        </Field>
+    </div>
+
+    @if (State.Names.Count == 1)
+    {
+        <div class="nl-advice cp-none"><div>There's nothing saved to compare yet. On <a href="/">the Lab page</a>, press <b>Save or open</b> and give the experiment a name. Then change something, and come back here to compare the two.</div></div>
+    }
+    else
+    {
+        @foreach (var error in new[] { State.First.Error, State.Second.Error }.OfType<string>())
+        {
+            <div class="nl-advice problem" role="alert"><span class="mark">✕</span><div>@error</div></div>
+        }
+        @if (State.Comparison is { } comparison)
+        {
+            var same = comparison.Settings.Count(s => s.IsSame);
+            <div class="nl-card nl-stack">
+                <div class="nl-row">
+                    <span class="nl-card-title">@(same == comparison.Settings.Count ? "Settings" : "What's different")</span>
+                    <span class="nl-spacer"></span>
+                    <label class="nl-check nl-dim"><input type="checkbox" @bind="_all" />Show the @same settings that are the same</label>
+                </div>
+                @if (_all || same < comparison.Settings.Count)
+                {
+                    <div class="nl-scroll">
+                        <table class="nl-table cp-settings">
+                            <thead>
+                                <tr>
+                                    <th>Setting</th>
+                                    <th><span class="lc-swatch s1"></span>@State.First.Title</th>
+                                    <th><span class="lc-swatch s2 dashed"></span>@State.Second.Title</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var setting in comparison.Settings.Where(s => _all || !s.IsSame))
+                                {
+                                    <tr class="@(setting.IsSame ? "nl-dim" : "")"><td>@setting.Name</td><td>@setting.First</td><td>@setting.Second</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (comparison.WhyNot is { } whyNot)
+                {
+                    <div class="nl-advice warning"><span class="mark">⚠</span><div class="cp-why">@whyNot</div></div>
+                }
+                else
+                {
+                    <span class="nl-dim">Saving keeps the settings, not what was learnt, so both are trained again. They get the same seeds, so neither has a luckier start.</span>
+                }
+                <div class="nl-row">
+                    @foreach (var side in new[] { State.First, State.Second }.Where(s => s.Name != CompareState.FromLab && s.Spec is not null))
+                    {
+                        <button type="button" class="nl-chip" @onclick="@(() => Use(side))">Open @side.Title in the Lab</button>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    @if (State.Run is { } run)
+    {
+        // read once, in this order: the runs go on while this draws, and once it has stopped they are final
+        var sweep = run.Sweep;
+        var isRunning = sweep.IsRunning;
+        var runs = sweep.Runs;
+        var canUseLoss = run.Comparison is { Score: not Score.Loss, SameLoss: true };
+        var by = canUseLoss && State.ByLoss ? Score.Loss : run.Comparison.Score;
+        var report = SweepReport.From(2, runs, by);
+        string[] names = [run.First.Title, run.Second.Title];
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <span class="nl-card-title">Results after @sweep.Epochs.ToString("N0") epochs</span>
+                <span class="nl-dim">@runs.Count of @sweep.Total runs @(isRunning || runs.Count == sweep.Total ? "done" : "done, then stopped")</span>
+                <span class="nl-spacer"></span>
+                @if (canUseLoss)
+                {
+                    <div class="nl-chips" role="group" aria-label="Judge by">
+                        <button type="button" class="nl-chip @(by == Score.Loss ? "" : "on")" aria-pressed="@(by == Score.Loss ? "false" : "true")" @onclick="@(() => State.ByLoss = false)">@(run.Comparison.Score == Score.Right ? "Share right" : "Typical error")</button>
+                        <button type="button" class="nl-chip @(by == Score.Loss ? "on" : "")" aria-pressed="@(by == Score.Loss ? "true" : "false")" @onclick="@(() => State.ByLoss = true)">Loss</button>
+                    </div>
+                }
+            </div>
+            <progress class="sw-progress" max="@sweep.Total" value="@runs.Count" aria-label="Runs done"></progress>
+            @if (sweep.Error is { } error)
+            {
+                <div class="nl-advice problem"><span class="mark">✕</span><div>It stopped because of an error: @error</div></div>
+            }
+            @if (!isRunning)
+            {
+                <div class="nl-advice @(run.Comparison.Warning is null && report is { Enough: true, Best: not null, TooClose.Count: 0 } ? "good" : "")"><div class="sw-verdict">@report.Verdict(names, "experiment")</div></div>
+            }
+            @if (run.Comparison.Warning is { } warning)
+            {
+                <div class="nl-advice warning"><span class="mark">⚠</span><div class="cp-warning">@warning</div></div>
+            }
+            <SweepDots Sweep="sweep" Report="report" By="by" />
+            <span class="nl-dim">Each dot is one run and the bar is the average. @(by switch
+                {
+                    Score.Right => "Further right is better: this is the share right",
+                    Score.Miss => $"Further left is better: this is how far off it is on average, in {Unit(run)},",
+                    _ => "Further left is better: this is the loss"
+                }) on @(sweep.HasTest ? "the test examples, which it never learns from." : "the training examples, as this problem has none held back to test on.")</span>
+        </div>
+
+        @if (_learnt is { } learnt && ReferenceEquals(learnt.Sweep, sweep))
+        {
+            <div class="nl-card nl-stack">
+                <span class="nl-card-title">What each one learnt, from the first seed</span>
+                <div class="cp-pair cp-pictures">
+                    @foreach (var side in learnt.Sides)
+                    {
+                        <div class="nl-stack">
+                            <b>@names[side.Value]</b>
+                            @if (side.BlewUp)
+                            {
+                                <span class="nl-dim">It blew up, so there's nothing to show.</span>
+                            }
+                            else if (side.Data.View == ProblemView.Curve)
+                            {
+                                <CurveView Data="side.Data" Problem="run.Comparison.First.Problem" Curve="side.Pictures.Curve" />
+                            }
+                            else
+                            {
+                                <PlaneView Data="side.Data" Picture="@side.Pictures.Output" IsGate="@(run.Comparison.First.Group == ProblemGroup.Gate)" />
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        var lines = names.Select((n, i) => new LossChart.Line(n, i == 0 ? "s1" : "s2 dashed", SweepReport.Curve(i, runs))).Where(l => l.Points.Count > 0).ToArray();
+        var title = $"Average {(sweep.HasTest ? "test" : "training")} loss";
+        @if (lines.Length > 0 && run.Comparison.SameLoss)
+        {
+            <div class="nl-card"><LossChart Title="@title" Height="200" Lines="lines" /></div>
+        }
+        else if (lines.Length > 0)
+        {
+            <div class="nl-card nl-stack">
+                <div class="cp-pair">
+                    @foreach (var line in lines)
+                    {
+                        <LossChart @key="line.Style" Title="@title" Height="200" Lines="[line]" />
+                    }
+                </div>
+                <span class="nl-dim cp-scales">They're on separate charts because they measure loss differently. Compare the shapes, not the heights.</span>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private sealed record Side(int Value, TrainingSnapshot End, Dataset Data, NetworkPictures Pictures)
+    {
+        public bool BlewUp => End.Diverged;
+    }
+
+    private sealed record Learnt(Sweep Sweep, bool IsDark, IReadOnlyList<Side> Sides);
+
+    private bool _all;
+    private Learnt? _learnt;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(150);
+    protected override object Watched => (State.Run, State.Run?.Sweep.Runs, State.Run?.Sweep.IsRunning, Theme.IsDark);
+
+    protected override void OnInitialized() => State.Refresh();
+
+    // once both first runs are in, and again if the colours change
+    protected override async Task PrepareAsync()
+    {
+        var dark = Theme.IsDark;
+        if (State.Run?.Sweep is not { } sweep || (_learnt is { } last && ReferenceEquals(last.Sweep, sweep) && last.IsDark == dark))
+        {
+            return;
+        }
+
+        var ends = sweep.Runs.Where(r => r.End is not null).OrderBy(r => r.Value).ToArray();
+        if (ends.Length < 2 || sweep.Values[0].Spec.Group is ProblemGroup.Table or ProblemGroup.Csv or ProblemGroup.Forecast)
+        {
+            return;
+        }
+
+        _learnt = await Task.Run(() => new Learnt(sweep, dark, ends.Select(r =>
+        {
+            var spec = sweep.Values[r.Value].Spec;
+            var data = DatasetBuilder.Build(spec);
+            return new Side(r.Value, r.End!, data, r.BlewUp ? NetworkPictures.None : NetworkPictures.Draw(r.End!, spec, data, dark));
+        }).ToArray()));
+    }
+
+    private static string Title(string name) => new ComparedExperiment(name, null, null).Title;
+
+    private static string Unit(ComparisonRun run) => run.Comparison.First is { Group: ProblemGroup.Forecast } s ? s.SeriesOrExample.Value : run.Comparison.First.CsvOrExample.Answer;
+
+    private void Use(ComparedExperiment experiment)
+    {
+        State.Use(experiment);
+        Navigation.NavigateTo("/");
+    }
+}
