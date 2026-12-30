@@ -105,6 +105,13 @@ kbd { font: inherit; font-weight: 600; }
 .drawing .on-blue { fill: #fff; } .drawing .back { fill: none; stroke: var(--soft); stroke-width: 2; } .drawing .tip { fill: var(--soft); }
 .drawing .plot { stroke: var(--line); } .drawing .yes { fill: var(--blue); stroke: none; } .drawing .no { fill: var(--orange); stroke: none; } .drawing .split-line { stroke: var(--ink); stroke-dasharray: 7 5; }
 
+/* the concepts */
+.guide .terms { list-style: none; margin-top: 28px; padding: 0; columns: 3 145px; column-gap: 24px; }
+.guide .terms li { margin: 0; padding: 4px 0; break-inside: avoid; }
+.concept { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.concept > * + * { margin-top: 8px; }
+.concept:target h3 { text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
 /* the history */
 .drawing.thin line { stroke-width: 1; }
 .guide .years { list-style: none; padding: 0; }

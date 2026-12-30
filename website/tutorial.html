@@ -17,6 +17,7 @@
     <a href="index.html#inside">What's inside</a>
     <a href="index.html#run">Run it</a>
     <a href="tutorial.html" aria-current="page">Tutorial</a>
+    <a href="concepts.html">Concepts</a>
     <a href="history.html">History</a>
     <a href="guide.html">Guide</a>
     <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
@@ -640,7 +641,7 @@ Epoch 30: this is the rat that chased the rat that ate the malt that lay in the
         <li>After " is the " it could be the house, the malt, the rat, the cat, the dog or the cow. It leans towards <b>c</b>, which begins two of the six.</li>
         <li>After "se that " it expects <b>j</b>, for "the house that jack built".</li>
     </ul>
-    <p><b>Temperature</b> decides what to do with those chances. Low, it nearly always takes the likeliest. High, it takes risks.</p>
+    <p><a href="concepts.html#temperature">Temperature</a> decides what to do with those chances. Low, it nearly always takes the likeliest. High, it takes risks.</p>
     <div class="try"><h3>Try it</h3>
         <ul>
             <li>Set <code>temperature</code> to 0.2, then to 2. One plays safe and the other falls apart.</li>
@@ -655,7 +656,7 @@ Epoch 30: this is the rat that chased the rat that ate the malt that lay in the
         <dt>Tokens</dt><dd>Bigger models read and write chunks of words rather than single characters.</dd>
         <dt>More training</dt><dd>ChatGPT is trained further, on good answers and people's feedback, so that it answers a question rather than just carrying on the text.</dd>
     </dl>
-    <p>There's one shortcut in the code too. Each output here is its own yes or no, and <code>Chances</code> scales them to add up to 1. Real models use an activation called <b>softmax</b>, which does that inside the network.</p>
+    <p>There's one shortcut in the code too. Each output here is its own yes or no, and <code>Chances</code> scales them to add up to 1. Real models use an activation called <a href="concepts.html#softmax">softmax</a>, which does that inside the network.</p>
 </section>
 
 <section id="next">
@@ -665,6 +666,7 @@ Epoch 30: this is the rat that chased the rat that ate the malt that lay in the
         <li><b>See it happen.</b> <a href="index.html#run">Run Neural Network Lab</a> and open <b>Step through</b>. It shows these same sums, with real numbers, for a network with two hidden neurons.</li>
         <li><b>Experiment.</b> The <a href="guide.html#lab">Lab</a> has the circle and all the gates from this page, and draws what every neuron has learnt. Its <a href="guide.html#lessons">lessons</a> cover learning rates, overfitting and more.</li>
         <li><b>Meet attention.</b> <a href="guide.html#gpt">Tiny GPT</a> in the app is a real transformer, small enough to train while you watch. You can chat to it, and see which characters it looks back at.</li>
+        <li><b>Look something up.</b> <a href="concepts.html">Concepts</a> explains every term in a sentence or two.</li>
         <li><b>Look back.</b> The chapters here follow roughly the order the ideas were found in. The <a href="history.html">short history</a> tells that story.</li>
         <li><b>Read on.</b> The app is written from scratch in C# too. Its <a href="https://github.com/putridparrot/NeuralNetworkLab#find-your-way-around-the-code">README</a> says which files to read first, ending with that transformer.</li>
     </ul>
@@ -673,7 +675,7 @@ Epoch 30: this is the rat that chased the rat that ate the malt that lay in the
 </div>
 </main>
 <footer>
-    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="concepts.html">Concepts</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
     <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
