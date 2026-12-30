@@ -1,0 +1,89 @@
+@* How it does on a CSV file: against guessing, and where it goes wrong. *@
+<div class="cv-guess">
+    @if (Report.TypicalError is { } error)
+    {
+        <div class="nl-stat"><b>@Amount(error)</b><span>typical error in @Report.Problem.Answer!.Name</span></div>
+    }
+    <span class="nl-dim">
+        @if (Report.TypicalError is null)
+        {
+            <text>Just guessing @Report.GuessedGroup would get <b>@Report.Guessing.ToString("P0")</b>.</text>
+        }
+        else
+        {
+            <text>Just guessing the average would be <b>@Amount(Report.Guessing)</b> out.</text>
+        }
+        @(" ")<Explain Id="guessing" />@(" ")
+        @(Report.OnTest ? $"Scored on {Report.Answers.Count:N0} rows it never trained on." : "Scored on the rows it trained on: none are kept for testing.")
+    </span>
+</div>
+@if (Report.Problem.Answer is null)
+{
+    <div class="nl-scroll">
+        <table class="cv-mix">
+            <thead>
+                <tr><td></td><th colspan="@Groups.Count" class="nl-dim">It said</th></tr>
+                <tr><th class="nl-dim">Right answer</th>@foreach (var group in Groups) { <th title="@group">@group</th> }</tr>
+            </thead>
+            <tbody>
+                @for (var real = 0; real < Groups.Count; real++)
+                {
+                    var total = Enumerable.Range(0, Groups.Count).Sum(g => Report.Mistakes[real, g]);
+                    <tr>
+                        <th title="@Groups[real]">@Groups[real]</th>
+                        @for (var said = 0; said < Groups.Count; said++)
+                        {
+                            var count = Report.Mistakes[real, said];
+                            <td class="@(count == 0 ? "" : real == said ? "right" : "wrong")" style="--share: @Svg.N(total == 0 ? 0 : (double)count / total)"
+                                title="@($"{Groups[real]}, taken for {Groups[said]}: {count} of {total}")">@(count == 0 ? "" : count)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <svg viewBox="0 0 @W @H" class="cv-plot" role="img" aria-label="Each row's right answer across, and the network's answer up">
+        <rect x="@Left" y="0" width="@(W - Left)" height="@(H - Bottom)" class="cv-frame" />
+        <line x1="@X(_min)" y1="@Y(_min)" x2="@X(_max)" y2="@Y(_max)" class="cv-exact" />
+        @foreach (var answer in Report.Answers.Take(MaxPoints))
+        {
+            <circle cx="@X(answer.Right)" cy="@Y(answer.Said)" r="3.5" class="cv-row"><title>@($"Right answer {Amount(answer.Right)}, it said {Amount(answer.Said)}")</title></circle>
+        }
+        <SvgText X="@(Left - 6)" Y="12" Anchor="end" Text="@Amount(_max)" />
+        <SvgText X="@(Left - 6)" Y="@(H - Bottom)" Anchor="end" Text="@Amount(_min)" />
+        <SvgText X="@Left" Y="@(H - 4)" Text="@Amount(_min)" />
+        <SvgText X="@W" Y="@(H - 4)" Anchor="end" Text="@Amount(_max)" />
+        <SvgText X="@((W + Left) / 2)" Y="@(H - 4)" Anchor="middle" Text="right answer" />
+    </svg>
+    <span class="nl-dim">Up is what it said. Rows on the dashed line are exactly right.</span>
+}
+
+@code {
+    private const int W = 320, H = 250, Left = 54, Bottom = 20, MaxPoints = 500;
+    private float _min;
+    private float _max;
+
+    [Parameter, EditorRequired] public CsvReport Report { get; set; } = default!;
+
+    private IReadOnlyList<string> Groups => Report.Problem.Groups;
+
+    /// <summary>An amount in the file's own units: 0.0123, 4.5, 3,750.</summary>
+    public static string Amount(double value) => Math.Abs(value) >= 100 && double.IsFinite(value) ? value.ToString("N0", CultureInfo.InvariantCulture) : Svg.Short(value);
+
+    // the right answers set the scale, so the picture doesn't jump about while the network's own are still wild
+    protected override void OnParametersSet()
+    {
+        if (Report.Problem.Answer is not null)
+        {
+            (_min, _max) = (Report.Answers.Min(a => a.Right), Report.Answers.Max(a => a.Right));
+            _max = _max > _min ? _max : _min + 1;
+        }
+    }
+
+    private double Share(float value) => float.IsNaN(value) ? 0 : Math.Clamp((value - _min) / (_max - _min), -0.02, 1.02) * 0.94 + 0.03;
+    private string X(float value) => Svg.N(Left + Share(value) * (W - Left));
+    private string Y(float value) => Svg.N((1 - Share(value)) * (H - Bottom));
+}

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NeuralNetworkLab.Activations;
 using NeuralNetworkLab.Datasets;
 using NeuralNetworkLab.Networks;
@@ -12,7 +13,7 @@ namespace NeuralNetworkLab.Export;
 /// <summary>A trained network to take away: as C# that needs nothing else, or as JSON for any other program.</summary>
 public static class NetworkExport
 {
-    private static readonly HashSet<string> Taken = ["values", "as", "is", "in", "if", "do", "for", "int", "out", "ref", "new", "try", "base", "bool", "byte", "case", "char", "else", "enum", "goto", "lock", "long", "null", "this", "true", "uint", "void", "break", "catch", "class", "const", "event", "false", "fixed", "float", "sbyte", "short", "throw", "ulong", "using", "while", "object", "string", "return", "double", "decimal", "default", "static", "public", "private", "switch", "params", "checked", "unsafe"];
+    private static readonly HashSet<string> Taken = ["values", "z", "as", "is", "in", "if", "do", "for", "int", "out", "ref", "new", "try", "base", "bool", "byte", "case", "char", "else", "enum", "goto", "lock", "long", "null", "this", "true", "uint", "void", "break", "catch", "class", "const", "event", "false", "fixed", "float", "sbyte", "short", "throw", "ulong", "using", "while", "object", "string", "return", "double", "decimal", "default", "static", "public", "private", "switch", "params", "checked", "unsafe", "abstract", "continue", "delegate", "explicit", "extern", "finally", "foreach", "implicit", "interface", "internal", "namespace", "operator", "override", "protected", "readonly", "sealed", "sizeof", "stackalloc", "struct", "typeof", "unchecked", "ushort", "virtual", "volatile"];
 
     /// <summary>Whether every weight is a real number. After training blows up they aren't, and there's nothing worth keeping.</summary>
     public static bool IsPossible(DenseNetwork network) => network.Parameters.All(p => p.Values.All(float.IsFinite));
@@ -29,7 +30,7 @@ public static class NetworkExport
         className = ClassName(className);
         var asks = NetworkUse.Asks(spec);
         var arguments = Arguments(asks);
-        var inputs = spec.Group == ProblemGroup.Table ? arguments : spec.Features.Select(f => Expression(f, spec)).ToArray();
+        var inputs = spec.Group == ProblemGroup.Table ? arguments : spec.CsvProblem is { } csv ? CsvInputs(csv, asks, arguments) : spec.Features.Select(f => Expression(f, spec)).ToArray();
         var single = network.Output.NeuronCount == 1;
         var simple = network.Layers.Count == 1 && single;
 
@@ -38,18 +39,18 @@ public static class NetworkExport
         code.AppendLine($"// {Plain(Problem.Name(spec.Problem))}, learnt in {epochs:N0} epochs. Made by Neural Network Lab.");
         foreach (var (ask, argument) in asks.Zip(arguments))
         {
-            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing.");
+            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}{(ask.Choices is null ? $"learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing." : $"one of {string.Join(", ", ask.Choices.Select(Plain))}.")}");
         }
 
         code.AppendLine($"public static class {className}").AppendLine("{");
         code.AppendLine($"    /// <summary>{(single ? "Gives" : "Gives, in order:")} {Meaning(spec, data)}.</summary>");
-        code.AppendLine($"    public static float{(single ? "" : "[]")} Predict({string.Join(", ", arguments.Select(a => $"float {a}"))})").AppendLine("    {");
+        code.AppendLine($"    public static float{(single ? "" : "[]")} Predict({string.Join(", ", arguments.Zip(asks, (a, ask) => $"{(ask.Choices is null ? "float" : "string")} {a}"))})").AppendLine("    {");
         if (simple)
         {
             var layer = network.Layers[0];
             var terms = inputs.Select((input, i) => $"{Literal(layer.Weights[0, i])} * {(input.Contains(" * ") && !input.StartsWith("MathF") ? $"({input})" : input)}");
             code.AppendLine($"        var z = {string.Join(" + ", terms.Append(Literal(layer.Biases[0, 0])))};");
-            code.AppendLine($"        return {Formula(layer.Activation)};");
+            code.AppendLine($"        return {Unscaled(spec, Formula(layer.Activation))};");
         }
         else
         {
@@ -62,7 +63,7 @@ public static class NetworkExport
                     : $"        values = Layer(values, Weights{l + 1}, Biases{l + 1}, z => {Formula(activation)});");
             }
 
-            code.AppendLine($"        return values{(single ? "[0]" : "")};");
+            code.AppendLine($"        return {Unscaled(spec, single ? "values[0]" : "values")};");
         }
 
         code.AppendLine("    }");
@@ -81,6 +82,14 @@ public static class NetworkExport
         epochs,
         inputs = data.InputNames,
         outputs = data.OutputNames,
+        // how to make the inputs from the file's columns, and the file's units from the output
+        scaling = spec.CsvProblem is { } csv ? new
+        {
+            inputs = csv.Inputs.Select(i => i.Word is null
+                ? (object)new { column = i.Column.Name, subtract = i.Average, thenDivideBy = i.Spread }
+                : new { column = i.Column.Name, oneIfEqualTo = i.Word, otherwise = 0 }).ToArray(),
+            output = csv.Answer is { } answer ? new { multiplyBy = answer.Spread, thenAdd = answer.Average } : null
+        } : null,
         layers = network.Layers.Select(l => new
         {
             activation = Activation.Name(l.Activation),
@@ -88,7 +97,7 @@ public static class NetworkExport
             weights = Enumerable.Range(0, l.NeuronCount).Select(n => Enumerable.Range(0, l.InputCount).Select(i => l.Weights[n, i]).ToArray()).ToArray(),
             biases = l.Biases.Values
         })
-    }, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     private static void AppendLayers(StringBuilder code, DenseNetwork network)
     {
@@ -159,9 +168,22 @@ public static class NetworkExport
         ProblemGroup.Curve => "y",
         _ when data.OutputNames.Count > 1 => string.Join(", ", data.OutputNames.Select(Plain)),
         ProblemGroup.Classification => "how likely it is to be blue",
+        ProblemGroup.Csv when data.IsClassification => $"how likely {Plain(spec.CsvOrExample.Answer)} is to be {Plain(spec.CsvOrExample.Groups[1])}",
         ProblemGroup.Gate => "the gate's answer: 0.5 or more means 1",
         _ => Plain(data.OutputNames[0])
     };
+
+    /// <summary>A column is scaled the way it was for training, and a word becomes 1 or 0.</summary>
+    private static string[] CsvInputs(CsvProblem csv, IReadOnlyList<AskedValue> asks, string[] arguments)
+    {
+        var argument = asks.Zip(arguments).ToDictionary(a => a.First.Name, a => a.Second);
+        return csv.Inputs.Select(i => i.Word is null
+            ? $"(({argument[i.Column.Name]} - {Literal(i.Average)}) / {Literal(i.Spread)})"
+            : $"({argument[i.Column.Name]} == {Quoted(i.Word)} ? 1f : 0f)").ToArray();
+    }
+
+    private static string Unscaled(ExperimentSpec spec, string output) =>
+        spec.CsvProblem?.Answer is { } answer ? $"({output}) * {Literal(answer.Spread)} + {Literal(answer.Average)}" : output;
 
     private static string Expression(InputFeature feature, ExperimentSpec spec)
     {
@@ -214,6 +236,8 @@ public static class NetworkExport
 
     // names can come from a file someone else made: one that breaks out of its comment would become code
     private static string Plain(string text) => string.Concat(text.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '.' ? c : ' ')).Trim();
+    // the same goes for a word that has to be matched exactly: anything unusual is written as its code
+    private static string Quoted(string text) => $"\"{string.Concat(text.Select(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '.' or ',' or '_' ? c.ToString() : $"\\u{(int)c:x4}"))}\"";
     private static string Number(float value) => value.ToString(CultureInfo.InvariantCulture);
     private static string Literal(float value) => value < 0 ? $"({Number(value)}f)" : $"{Number(value)}f";
 }

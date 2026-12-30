@@ -27,6 +27,7 @@
     <a href="#start">Your first network</a>
     <a href="#lab">The Lab</a>
     <a href="#problems">Problems to solve</a>
+    <a href="#csv">Your own data</a>
     <a href="#gates">Logic gates</a>
     <a href="#use">Use what it learnt</a>
     <a href="#compare">Compare and save</a>
@@ -94,11 +95,35 @@
             <tr><th scope="row">Fit a curve</th><td>Sine wave, Step, Polynomial, Straight line</td><td>Seeing a line bend towards the points</td></tr>
             <tr><th scope="row">Logic gates</th><td>NOT, AND, OR, NAND, NOR, XOR, XNOR</td><td>Seeing what one neuron can and can't do</td></tr>
             <tr><th scope="row">Your own</th><td>Table you type in</td><td>Up to 8 inputs, 8 outputs and 64 rows of anything you like</td></tr>
+            <tr><th scope="row"></th><td>CSV file</td><td>Learning from <a href="#csv">data of your own</a>, up to 5,000 rows</td></tr>
         </tbody>
     </table></div>
     <figure><a class="window" href="img/screens/lab-curve.webp" title="Open full size"><picture><source srcset="img/screens/lab-curve-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-curve.webp" width="2880" height="1800" alt="Fitting a sine wave, with an earlier run kept on the loss chart" loading="lazy"></picture></a><figcaption>Fitting a sine wave. The green line is an earlier run, kept to compare with.</figcaption></figure>
     <p>The table starts as a 1-bit adder. Type over any cell, and use the buttons around the table to add or remove rows, inputs and outputs.</p>
     <figure><a class="window" href="img/screens/lab-table.webp" title="Open full size"><picture><source srcset="img/screens/lab-table-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-table.webp" width="2880" height="1800" alt="The table problem, with the network's answer beside each row" loading="lazy"></picture></a><figcaption>Your examples, with the network's answers beside them.</figcaption></figure>
+</section>
+
+<section id="csv">
+    <h2>Your own data</h2>
+    <p>Under <b>Problem</b>, choose <b>CSV file</b>. It starts with 344 real penguins of three species, so you can try it before you find a file of your own. Your data stays on your computer.</p>
+    <ol>
+        <li>Press <kbd>Choose a file</kbd>. Or press <kbd>Paste cells</kbd> and paste straight from a spreadsheet, headings included.</li>
+        <li>Under <b>Answer to learn</b>, pick the column you want it to work out. A column of words, or a few whole numbers, is treated as groups to tell apart. Any other numbers are an amount to predict.</li>
+        <li>Under <b>Inputs</b>, turn off any column that gives the answer away, or that you wouldn't have when you came to use it.</li>
+        <li>Press <kbd>▶ Run</kbd>.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/lab-csv.webp" title="Open full size"><picture><source srcset="img/screens/lab-csv-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-csv.webp" width="2880" height="1800" alt="The CSV problem: four measurements in, three species out, with a table of which species get mixed up and the rows it got wrong" loading="lazy"></picture></a><figcaption>Telling penguins apart. It got 1 of the 103 test rows wrong, and shows you which.</figcaption></figure>
+    <h3>Is it any good?</h3>
+    <p>The score is for rows it never trained on. Beside it is the score for <b>just guessing</b>: always giving the commonest answer, or the average. If 90% of your rows have the same answer, 90% right is nothing to be proud of.</p>
+    <p><b>Its worst answers</b> shows the rows it got most wrong. Often there's a typing mistake in them, or the answer simply can't be told from the columns it was given.</p>
+    <h3>What it does to your file</h3>
+    <ul>
+        <li>Numbers are scaled, so that a weight in grams doesn't drown out a length in centimetres. The answers you see are back in your own units.</li>
+        <li>A column of words becomes an input for each word. Columns with more than 10 different words, such as names, can't be used.</li>
+        <li>A gap counts as average. A row with no answer is left out.</li>
+        <li>It uses up to 5,000 rows, picked at random if there are more, and up to 24 inputs.</li>
+    </ul>
+    <p>When you save the experiment, a copy of the data goes in with it. Bear that in mind before you share the file.</p>
 </section>
 
 <section id="gates">
@@ -229,7 +254,7 @@
 <section id="settings">
     <h2>Settings and files</h2>
     <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
-    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a> has a copy of the data inside.</p>
 </section>
 </div>
 </div>
@@ -237,6 +262,7 @@
 <footer>
     <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Penguins: A. M. Horst, A. P. Hill and K. B. Gorman (2020), <i>palmerpenguins</i>, <a href="https://doi.org/10.5281/zenodo.3960218">doi.org/10.5281/zenodo.3960218</a>, collected by Kristen Gorman and the Palmer Station LTER, public domain (CC0).</div>
     <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
 </body>
