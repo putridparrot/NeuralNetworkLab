@@ -15,7 +15,7 @@
 <header>
     <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
     <a href="index.html#inside">What's inside</a>
-    <a href="index.html#run">Run it</a>
+    <a href="index.html#download">Download</a>
     <a href="tutorial.html">Tutorial</a>
     <a href="concepts.html">Concepts</a>
     <a href="history.html">History</a>
@@ -26,7 +26,7 @@
 <div class="band deep hero">
     <h1>See how a neural network learns</h1>
     <p>Build a network, press Run and watch it work the problem out. Change a layer, an activation function or the learning rate, and see what difference it makes.</p>
-    <div class="buttons"><a class="button main" href="#run">Run it on your computer</a><a class="button" href="guide.html">Read the guide</a></div>
+    <div class="buttons"><a class="button main" href="#download">Download the app</a><a class="button" href="guide.html">Read the guide</a></div>
     <a class="window" href="img/screens/lab.webp" title="Open full size"><picture><source srcset="img/screens/lab-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab.webp" width="2880" height="1800" alt="The Lab: settings on the left, the network in the middle with a picture on every neuron, and on the right the shape it has learnt around the blue points"></picture></a>
 </div>
 
@@ -142,20 +142,35 @@
     </div>
 </div>
 
-<div class="band tint" id="run">
+<div class="band tint" id="download">
+    <h2>Download it</h2>
+    <p>Free, and nothing else to install on most computers. Version 0.1.0, about 40 MB.</p>
+    <div class="downloads">
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.1.0/NeuralNetworkLab-0.1.0-win-x64.zip"><b>Windows</b> Windows 10 or 11</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.1.0/NeuralNetworkLab-0.1.0-osx-arm64.zip"><b>Mac, Apple chip</b> M1 or later, macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.1.0/NeuralNetworkLab-0.1.0-osx-x64.zip"><b>Mac, Intel chip</b> macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.1.0/NeuralNetworkLab-0.1.0-linux-x64.tar.gz"><b>Linux</b> Ubuntu 24.04, Debian 13 or as recent</a>
+    </div>
+    <h3>Opening it the first time</h3>
+    <p>Your computer will say it doesn't know who made the app. That's because it isn't signed: signing certificates cost money, and this is free.</p>
+    <dl class="steps">
+        <div><dt>Windows</dt><dd>Right-click the zip and choose <b>Extract All</b>. Open <code>NeuralNetworkLab.exe</code> in the new folder. If a blue box appears, choose <b>More info</b>, then <b>Run anyway</b>. On Windows 10 you may need Microsoft's <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 runtime</a>.</dd></div>
+        <div><dt>Mac</dt><dd>Open the zip, move the app to Applications and open it. When it's refused, go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</dd></div>
+        <div><dt>Linux</dt><dd>Install what the window needs: <code>sudo apt install libwebkit2gtk-4.1-0 libnotify4</code>. Then unpack the download and run <code>NeuralNetworkLab/NeuralNetworkLab</code>.</dd></div>
+    </dl>
+    <p class="soft">Older versions and checksums are on the <a href="https://github.com/putridparrot/NeuralNetworkLab/releases">releases page</a>.</p>
+</div>
+
+<div class="band">
     <div class="split">
         <div>
-            <h2>Run it</h2>
-            <p>There is no installer yet, so you run it from the source code. You need the <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, version 10 or later, and Git.</p>
-            <p>Windows also needs the WebView2 runtime, which is part of Windows 11 and usually already on Windows 10. Linux needs WebKitGTK 4.1.</p>
-            <p class="soft">It's built to run on Windows, macOS and Linux, but has only been tested on Windows so far.</p>
+            <h2>Or build it yourself</h2>
+            <p>The networks are written from scratch in C#, with no machine learning library, so you can read how they work too. The <a href="https://github.com/putridparrot/NeuralNetworkLab#find-your-way-around-the-code">README</a> says where to start.</p>
+            <p>You need Git and the <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, version 10 or later. The code is free to use and change, under the MIT licence.</p>
         </div>
-        <div>
-            <pre><code>git clone https://github.com/putridparrot/NeuralNetworkLab.git
+        <pre><code>git clone https://github.com/putridparrot/NeuralNetworkLab.git
 cd NeuralNetworkLab
 dotnet run --project src/NeuralNetworkLab.Desktop -c Release</code></pre>
-            <p>The networks are written from scratch in C#, with no machine learning library, so you can read how they work too. The <a href="https://github.com/putridparrot/NeuralNetworkLab#find-your-way-around-the-code">README</a> says where to start.</p>
-        </div>
     </div>
 </div>
 </main>

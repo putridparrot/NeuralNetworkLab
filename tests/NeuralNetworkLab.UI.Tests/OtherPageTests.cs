@@ -76,6 +76,33 @@ public sealed class OtherPageTests : IAsyncLifetime
         Assert.Contains("1 rounds taken", page.Markup.Replace("\n", " "));
     }
 
+    private sealed class NoBrowser : WebLinks
+    {
+        public List<string> Asked { get; } = [];
+
+        public override bool Open(string address)
+        {
+            Asked.Add(address);
+            return false;
+        }
+    }
+
+    [Fact]
+    public void WebPagesOpenOutsideTheApp()
+    {
+        var web = new NoBrowser();
+        _context.Services.AddSingleton<WebLinks>(web);
+        var page = _context.Render<SettingsPage>();
+        Assert.Empty(page.FindAll("[role=alert]"));
+        foreach (var i in Enumerable.Range(0, page.FindAll(".nl-chip").Count))
+        {
+            page.FindAll(".nl-chip")[i].Click();
+            Assert.Contains(web.Asked[^1], page.Find("[role=alert]").TextContent); // no browser: it says where to look
+        }
+
+        Assert.Equal(5, web.Asked.Distinct().Count());
+    }
+
     [Fact]
     public void ConceptsCanBeFound()
     {

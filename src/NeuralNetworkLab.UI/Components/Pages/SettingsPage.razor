@@ -1,6 +1,7 @@
 @page "/settings"
 @inject SettingsService Settings
 @inject ExperimentLibrary Library
+@inject WebLinks Web
 
 <div class="nl-page narrow">
     <h1>Settings</h1>
@@ -9,6 +10,19 @@
             <Pick Options="Enum.GetValues<ThemeMode>()" Value="Settings.Current.Theme" Text="@(t => t == ThemeMode.System ? "Same as the computer" : t.ToString())" Title="Theme"
                   ValueChanged="@((ThemeMode t) => Settings.Update(Settings.Current with { Theme = t }))" />
         </Field>
+    </div>
+    <div class="nl-card nl-stack">
+        <b>On the web</b>
+        <div class="nl-row">
+            @foreach (var (name, address) in Pages)
+            {
+                <button type="button" class="nl-chip" title="@address" @onclick="@(() => _failed = Web.Open(address) ? null : address)">@name</button>
+            }
+        </div>
+        @if (_failed is not null)
+        {
+            <span role="alert">Couldn't open your browser. The address is <code>@_failed</code></span>
+        }
     </div>
     <div class="nl-card nl-stack">
         <b>Files</b>
@@ -21,3 +35,16 @@
         <p class="nl-dim">Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</p>
     </div>
 </div>
+
+@code {
+    private static readonly (string Name, string Address)[] Pages =
+    [
+        ("Guide", AppIdentity.Website + "guide.html"),
+        ("Tutorial: write one in C#", AppIdentity.Website + "tutorial.html"),
+        ("A short history", AppIdentity.Website + "history.html"),
+        ("Newer versions", AppIdentity.Source + "/releases"),
+        ("Source code", AppIdentity.Source)
+    ];
+
+    private string? _failed;
+}
