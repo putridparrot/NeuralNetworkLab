@@ -23,7 +23,10 @@ public enum ProblemView
     Table,
 
     /// <summary>Rows of a file: how it does on them as a whole.</summary>
-    Csv
+    Csv,
+
+    /// <summary>Values over time: the forecasts beside what really happened.</summary>
+    Series
 }
 
 public sealed record Dataset(IReadOnlyList<Sample> Train, IReadOnlyList<Sample> Test, IReadOnlyList<string> InputNames,

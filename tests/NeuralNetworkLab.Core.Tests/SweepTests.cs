@@ -100,6 +100,7 @@ public class SweepTests
     [InlineData(ProblemKind.GateXor)]
     [InlineData(ProblemKind.Table)]
     [InlineData(ProblemKind.Csv)]
+    [InlineData(ProblemKind.Forecast)]
     public async Task EverySettingOnOfferCanBeSwept(ProblemKind problem)
     {
         var spec = new ExperimentSpec().WithProblem(problem) with { LearningRate = 0.02f };
@@ -112,7 +113,7 @@ public class SweepTests
             await sweep.Start();
             Assert.Null(sweep.Error);
             Assert.Equal(values.Count, sweep.Runs.Count);
-            Assert.Equal(problem != ProblemKind.Sine, sweep.IsClassification);
+            Assert.Equal(problem is not (ProblemKind.Sine or ProblemKind.Forecast), sweep.IsClassification);
         }
     }
 }

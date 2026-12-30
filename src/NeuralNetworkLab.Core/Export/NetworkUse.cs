@@ -9,9 +9,10 @@ namespace NeuralNetworkLab.Export;
 /// <param name="Max">The largest.</param>
 /// <param name="Usual">A value to start with, if there's an obvious one.</param>
 /// <param name="Choices">The words to choose from, if it isn't a number. The value is then a place in this list.</param>
-public sealed record AskedValue(string Name, float Min, float Max, float? Usual = null, IReadOnlyList<string>? Choices = null)
+/// <param name="AnyLevel">Only the changes between it and the next matter, so there is no range to stay inside.</param>
+public sealed record AskedValue(string Name, float Min, float Max, float? Usual = null, IReadOnlyList<string>? Choices = null, bool AnyLevel = false)
 {
-    public bool Covers(float value) => value >= Min && value <= Max;
+    public bool Covers(float value) => AnyLevel || (value >= Min && value <= Max);
 }
 
 /// <summary>Using a network once it's trained: which values to ask for, and how they become its inputs.</summary>
@@ -24,6 +25,7 @@ public static class NetworkUse
         ProblemGroup.Csv => spec.CsvProblem!.Inputs.GroupBy(i => i.Column).Select(g => g.Key.Kind == CsvKind.Words
             ? new AskedValue(g.Key.Name, 0, g.Key.Groups.Count - 1, 0, g.Key.Groups)
             : new AskedValue(g.Key.Name, g.Single().Min, g.Single().Max, Rounded(g.Single().Average))).ToArray(),
+        ProblemGroup.Forecast => SeriesAsks(spec.SeriesProblem!),
         ProblemGroup.Curve => [new AskedValue("x", -1, 1)],
         _ => Coordinates(spec).Select(c => new AskedValue(c == 0 ? "x₁" : "x₂", spec.Group == ProblemGroup.Gate ? 0 : -1, 1)).ToArray()
     };
@@ -34,6 +36,11 @@ public static class NetworkUse
         if (spec.Group == ProblemGroup.Table)
         {
             return [.. values];
+        }
+
+        if (spec.SeriesProblem is { } series)
+        {
+            return series.Encode([.. values]);
         }
 
         if (spec.CsvProblem is { } problem)
@@ -50,6 +57,10 @@ public static class NetworkUse
 
         return InputFeatures.Values(spec.Features, point[0], point[1]);
     }
+
+    /// <summary>The values before the one to forecast, earliest first. They start as the latest there are, so the answer is what comes next.</summary>
+    private static AskedValue[] SeriesAsks(SeriesProblem series) => Enumerable.Range(0, series.Needed)
+        .Select(i => new AskedValue($"Back {series.Needed - i}", series.Min, series.Max, series.Latest?[i] ?? series.Average, AnyLevel: series.Data.Changes)).ToArray();
 
     /// <summary>To three figures: 43.9219 is a strange number to be offered.</summary>
     private static float Rounded(float value)

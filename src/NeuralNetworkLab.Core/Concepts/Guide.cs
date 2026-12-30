@@ -73,6 +73,11 @@ public static class GuideLibrary
             "It's given the columns you choose as inputs and has to work out the answer column. Numbers are scaled so that grams and millimetres count alike, a column of words becomes an input for each word, and gaps are filled with the average. It never learns from the rows held back to test on.",
             "Compare the score with the one for guessing, just below it: that's the bar to beat. The penguins usually pass 95% within 10 epochs. Real files are harder, and often no network can get them all, because the answer isn't in the columns.",
             "Make body_mass_g the answer and see how close it gets in grams. Then take inputs away one at a time, to find out which ones matter."),
+        ProblemKind.Forecast => new("Forecast from a CSV file",
+            "Your file, with something measured over and over: sales by month, visitors by day. It stays on this computer. Until you choose one there is the carbon dioxide in the air at Mauna Loa in Hawaii, in parts per million, measured every month since 1974 by NOAA, a US government agency.",
+            "It's given the last few values and has to work out the next one. It learns from the earlier part of the file and is tested on the latest part, as a real forecast would be. It sees nothing else: not the date, nor any other column.",
+            "Compare its error with the ones for not learning, just below it. Carbon dioxide rises and falls once a year, because plants take it in as they grow, and climbs a little every year. The network is usually about 0.33 out after 50 epochs. Saying the same as last month is 1.21 out, but adding last year's change is only 0.40 out, so that's the bar to beat.",
+            "Untick Learn from the changes. The latest values are higher than any it learnt from, and its forecasts fall far short. Then set Look back to 2, so it can't see last year."),
         _ => Gate(problem)
     };
 

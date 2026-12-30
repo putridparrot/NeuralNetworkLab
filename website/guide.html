@@ -29,6 +29,7 @@
     <a href="#lab">The Lab</a>
     <a href="#problems">Problems to solve</a>
     <a href="#csv">Your own data</a>
+    <a href="#forecast">Forecasting</a>
     <a href="#gates">Logic gates</a>
     <a href="#use">Use what it learnt</a>
     <a href="#compare">Compare and save</a>
@@ -97,6 +98,7 @@
             <tr><th scope="row">Logic gates</th><td>NOT, AND, OR, NAND, NOR, XOR, XNOR</td><td>Seeing what one neuron can and can't do</td></tr>
             <tr><th scope="row">Your own</th><td>Table you type in</td><td>Up to 8 inputs, 8 outputs and 64 rows of anything you like</td></tr>
             <tr><th scope="row"></th><td>CSV file</td><td>Learning from <a href="#csv">data of your own</a>, up to 5,000 rows</td></tr>
+            <tr><th scope="row"></th><td>Forecast from a CSV file</td><td>Working out <a href="#forecast">what comes next</a> from what came before</td></tr>
         </tbody>
     </table></div>
     <figure><a class="window" href="img/screens/lab-curve.webp" title="Open full size"><picture><source srcset="img/screens/lab-curve-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-curve.webp" width="2880" height="1800" alt="Fitting a sine wave, with an earlier run kept on the loss chart" loading="lazy"></picture></a><figcaption>Fitting a sine wave. The green line is an earlier run, kept to compare with.</figcaption></figure>
@@ -125,6 +127,28 @@
         <li>It uses up to 5,000 rows, picked at random if there are more, and up to 24 inputs.</li>
     </ul>
     <p>When you save the experiment, a copy of the data goes in with it. Bear that in mind before you share the file.</p>
+</section>
+
+<section id="forecast">
+    <h2>Forecasting</h2>
+    <p>If you've measured something over and over, such as sales by month or visitors by day, choose <b>Forecast from a CSV file</b> under <b>Problem</b>. The network looks at the last few values and works out the next. It starts with the carbon dioxide in the air at Mauna Loa in Hawaii, measured every month since 1974.</p>
+    <ol>
+        <li>Press <kbd>Choose a file</kbd> or <kbd>Paste cells</kbd>. One column of numbers is enough, but a column of dates lets it put the rows in order.</li>
+        <li>Pick the <b>Value to forecast</b>.</li>
+        <li>Set <b>Look back</b> far enough to see the pattern repeat: 12 for months in a year, 7 for days in a week.</li>
+        <li>Press <kbd>▶ Run</kbd>.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/lab-forecast.webp" title="Open full size"><picture><source srcset="img/screens/lab-forecast-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-forecast.webp" width="2880" height="1800" alt="The forecasting problem: a chart of carbon dioxide with the network's forecasts over it, and a dashed line for the next two years" loading="lazy"></picture></a><figcaption>The dashed line is what it says comes next.</figcaption></figure>
+    <h3>Can I believe it?</h3>
+    <ul>
+        <li>It learns from the earlier part of the file and is scored on the latest part, so it never gets to peek at the future.</li>
+        <li>Compare its error with the simple rules beside it, such as "same as last time". If it doesn't beat them, use the simple rule.</li>
+        <li>One step ahead is the most reliable. After that it works from its own forecasts, so mistakes add up.</li>
+        <li>All it knows is the past values. It can carry on a pattern, but it can't see a surprise coming. Don't stake money on it.</li>
+    </ul>
+    <h3>Learn from the changes</h3>
+    <p>This is ticked to begin with. The network is given how much the value changed each time, rather than the value. Untick it on the carbon dioxide and the forecasts fall far short: the recent values are higher than any it learnt from, and networks are poor at going further than their examples.</p>
+    <p>It uses the latest 5,000 rows, and one column at a time. Rows should be evenly spaced, and if the file mixes several things together, such as different shops, keep only one of them.</p>
 </section>
 
 <section id="gates">
@@ -255,7 +279,7 @@
 <section id="settings">
     <h2>Settings and files</h2>
     <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
-    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a> has a copy of the data inside.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
 </section>
 </div>
 </div>
@@ -264,6 +288,7 @@
     <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="concepts.html">Concepts</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
     <div>Penguins: A. M. Horst, A. P. Hill and K. B. Gorman (2020), <i>palmerpenguins</i>, <a href="https://doi.org/10.5281/zenodo.3960218">doi.org/10.5281/zenodo.3960218</a>, collected by Kristen Gorman and the Palmer Station LTER, public domain (CC0).</div>
+    <div>Carbon dioxide: Dr. Xin Lan, NOAA Global Monitoring Laboratory, <a href="https://gml.noaa.gov/ccgg/trends/">gml.noaa.gov/ccgg/trends</a>.</div>
     <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
 </footer>
 </body>

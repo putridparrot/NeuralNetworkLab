@@ -46,7 +46,7 @@
                     <button type="button" class="nl-chip" title="Open this experiment" @onclick="@(() => Open(name))">@name</button>
                 }
             </div>
-            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights: for those, see Use it) as a JSON file in {Library.Folder}.{(Spec.Csv is not null && Spec.Group == ProblemGroup.Csv ? " It will have a copy of your data in it." : "")}")</span>
+            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights: for those, see Use it) as a JSON file in {Library.Folder}.{((Spec.Csv is not null && Spec.Group == ProblemGroup.Csv) || (Spec.Series is not null && Spec.Group == ProblemGroup.Forecast) ? " It will have a copy of your data in it." : "")}")</span>
         </div>
     }
 
@@ -54,6 +54,12 @@
         <SettingsPanel Spec="Spec" OnChange="Lab.Change" />
 
         <div class="nl-stack">
+            @if (Forecasts is not null)
+            {
+                <div class="nl-card nl-stack">
+                    <SeriesChart Report="Forecasts" />
+                </div>
+            }
             <div class="nl-card nl-stack">
                 <NetworkDiagram Session="Lab.Session" Snapshot="Now" Spec="Spec" Pictures="_pictures" Picked="Picked" OnPick="@(p => _picked = p)" OnChange="Lab.Change" />
             </div>
@@ -62,6 +68,12 @@
                 <div class="nl-card nl-stack">
                     <span class="nl-card-title">Your examples, and what the network makes of them</span>
                     <ExamplesTable Data="Data" Network="Now.Network" Table="Spec.Table" OnTable="@(t => Lab.Change(Spec with { Table = t }))" />
+                </div>
+            }
+            @if (Forecasts is not null)
+            {
+                <div class="nl-card nl-stack">
+                    <SeriesWorst Report="Forecasts" />
                 </div>
             }
             @if (Report is not null)
@@ -100,6 +112,9 @@
                     case ProblemView.Csv when Report is not null:
                         <CsvScore Report="Report" />
                         break;
+                    case ProblemView.Series when Forecasts is not null:
+                        <SeriesScore Report="Forecasts" />
+                        break;
                     case ProblemView.Curve:
                         <CurveView Data="Data" Problem="Spec.Problem" Curve="_pictures.Curve" />
                         break;
@@ -127,6 +142,7 @@
 
     private NetworkPictures _pictures = NetworkPictures.None;
     private CsvReport? _report;
+    private SeriesReport? _forecasts;
     private NeuronPick? _picked;
     private bool _files;
     private bool _using;
@@ -140,6 +156,8 @@
     // it comes a moment after the network, so it may still be about other data
     private CsvReport? Report => _report is not null && _report.Problem == Spec.CsvProblem ? _report : null;
 
+    private SeriesReport? Forecasts => _forecasts is not null && _forecasts.Problem == Spec.SeriesProblem ? _forecasts : null;
+
     // the picked neuron, if the network still has it
     private NeuronPick? Picked => _picked is { } p && p.Layer < Now.Network.Layers.Count && p.Neuron < Now.Network.Layers[p.Layer].NeuronCount ? p : null;
 
@@ -150,10 +168,10 @@
     protected override async Task PrepareAsync()
     {
         var (snapshot, spec, data, dark) = (Now, Spec, Data, Theme.IsDark);
-        var (pictures, report) = await Task.Run(() => (NetworkPictures.Draw(snapshot, spec, data, dark), CsvReport.Make(snapshot, spec, data)));
+        var (pictures, report, forecasts) = await Task.Run(() => (NetworkPictures.Draw(snapshot, spec, data, dark), CsvReport.Make(snapshot, spec, data), SeriesReport.Make(snapshot, spec)));
         if (ReferenceEquals(data, Data)) // unless the problem changed while they were being drawn
         {
-            (_pictures, _report) = (pictures, report);
+            (_pictures, _report, _forecasts) = (pictures, report, forecasts);
         }
 
         Lab.CheckLesson();

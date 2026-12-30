@@ -51,13 +51,16 @@
     <li><a href="#dropout">Dropout</a></li>
     <li><a href="#embedding">Embedding</a></li>
     <li><a href="#epoch">Epoch</a></li>
+    <li><a href="#forecasting">Forecasting</a></li>
     <li><a href="#gradient">Gradient</a></li>
     <li><a href="#hidden-layer">Hidden layers</a></li>
     <li><a href="#chatgpt">How this relates to ChatGPT</a></li>
     <li><a href="#inputs">Inputs</a></li>
     <li><a href="#guessing">Just guessing</a></li>
     <li><a href="#regularisation">L1 and L2</a></li>
+    <li><a href="#changes">Learning from the changes</a></li>
     <li><a href="#learning-rate">Learning rate</a></li>
+    <li><a href="#look-back">Look back</a></li>
     <li><a href="#loss">Loss</a></li>
     <li><a href="#neuron">Neuron</a></li>
     <li><a href="#neurons">Neurons per layer</a></li>
@@ -238,9 +241,25 @@
         <p><code>scaled = (value − average) / spread</code></p>
         <p><a href="guide.html#csv">Use your own data</a></p>
     </article>
+    <article class="concept" id="forecasting">
+        <h3>Forecasting</h3>
+        <p>Working out the next value from the ones before it. Each example is a few values in a row, and the answer is the one that came next.</p>
+        <p class="soft">It learns from the earlier part and is tested on the later part. Picking test rows at random, as for other files, would let it see what came after them, and the score would be too good to be true. All it knows is the past: it can carry on a pattern, but not see a surprise coming.</p>
+    </article>
+    <article class="concept" id="look-back">
+        <h3>Look back</h3>
+        <p>How many earlier values the network is given to work out the next one.</p>
+        <p class="soft">Far enough to see the pattern repeat is best: 12 for months in a year, 7 for days in a week. Too far leaves fewer examples and more weights to learn.</p>
+    </article>
+    <article class="concept" id="changes">
+        <h3>Learning from the changes</h3>
+        <p>Giving the network how much the value changed each time, and having it forecast the next change, which is added to the latest value.</p>
+        <p class="soft">Something that keeps rising soon goes past every value the network learnt from, and networks are poor at going further than their examples. The changes stay about the same size, so it has seen their like before. Statisticians call this differencing.</p>
+        <p><code>change = value − the one before</code></p>
+    </article>
     <article class="concept" id="guessing">
         <h3>Just guessing</h3>
-        <p>The score for not learning anything: always giving the commonest answer, or the average amount.</p>
+        <p>The score for not learning anything: always giving the commonest answer or the average amount, or forecasting that nothing will change.</p>
         <p class="soft">90% right sounds good, but not if 90% of the rows have the same answer. A network is only worth having if it beats this.</p>
         <p><a href="guide.html#csv">Use your own data</a></p>
     </article>

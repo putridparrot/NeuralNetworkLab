@@ -32,7 +32,7 @@ public sealed record CsvData(string Name, string Text, string Answer, IReadOnlyL
     public static CsvData Example => Penguins.Value;
 
     [JsonIgnore]
-    public CsvTable Table => Tables.GetValue(Text, CsvTable.Parse);
+    public CsvTable Table => Tables.GetValue(Text, t => CsvTable.Parse(t));
 
     [JsonIgnore]
     public CsvColumn AnswerColumn => Table.Column(Answer)!;

@@ -1,0 +1,26 @@
+@* The forecasts it got most wrong: often something happened then that the numbers before it couldn't have shown. *@
+<span class="nl-card-title">Its worst forecasts</span>
+<div class="nl-scroll">
+    <table class="nl-table">
+        <thead><tr><th>@(Report.Problem.Data.When ?? "When")</th><th>@Report.Problem.Data.Value</th><th>It said</th><th>Out by</th><th class="nl-dim">The one before</th></tr></thead>
+        <tbody>
+            @foreach (var answer in Report.Worst.Take(5))
+            {
+                <tr>
+                    <td>@Report.Problem.TimeOf(answer.Place)</td>
+                    <td>@Exact(answer.Right)</td>
+                    <td><b>@Exact(answer.Said)</b></td>
+                    <td>@CsvScore.Amount(answer.Miss)</td>
+                    <td>@Exact(Report.Problem.Values[answer.Place - 1])</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<span class="nl-dim">Did something out of the ordinary happen then? All it has to go on is the values before.</span>
+
+@code {
+    [Parameter, EditorRequired] public SeriesReport Report { get; set; } = default!;
+
+    private string Exact(float value) => SeriesChart.Exact(value, Report.Problem);
+}
