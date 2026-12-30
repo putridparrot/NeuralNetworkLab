@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- copied by tools/package.sh -->
+    <None Remove="licences\**" />
     <!-- the window's icon (see Program.cs) -->
     <None Update="appicon.ico;appicon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

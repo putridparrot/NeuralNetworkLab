@@ -25,7 +25,7 @@ You need the [.NET SDK](https://dotnet.microsoft.com/download), version 10 or la
 dotnet run --project src/NeuralNetworkLab.Desktop -c Release
 ```
 
-Use Release: training is noticeably slower in Debug. Windows needs the WebView2 runtime (part of Windows 11, and usually already on Windows 10). Linux needs WebKitGTK 4.1.
+Use Release: training is noticeably slower in Debug. Windows needs the WebView2 runtime (part of Windows 11, and usually already on Windows 10). Linux needs WebKitGTK 4.1 and libnotify, on Ubuntu 24.04, Debian 13 or something as recent.
 
 To make a copy that runs without the SDK, for example for an Apple silicon Mac:
 
@@ -34,6 +34,8 @@ dotnet publish src/NeuralNetworkLab.Desktop -c Release -r osx-arm64 --self-conta
 ```
 
 Use `osx-x64`, `win-x64` or `linux-x64` for the others.
+
+To make a release: set `Version` in the Desktop project, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. `tools/package.sh` makes one by hand.
 
 Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 

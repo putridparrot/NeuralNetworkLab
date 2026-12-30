@@ -12,11 +12,17 @@ internal static class Program
     {
         // serves _content/* from the static web assets manifest when running from a build output
         var builder = PhotinoBlazorAppBuilder.CreateDefault(StaticWebAssetsFileProvider.Create(WebRoot()), args);
-        builder.Services.AddNeuralNetworkLabUI(AppIdentity.DataFolder);
+        var checking = args.Contains("--check");
+        builder.Services.AddNeuralNetworkLabUI(checking ? Path.Combine(Path.GetTempPath(), "neuralnetworklab-check") : AppIdentity.DataFolder);
         builder.RootComponents.Add<Routes>("#app");
+        if (checking)
+        {
+            builder.RootComponents.Add<StartupCheck>("body::after");
+            StartupCheck.StartWatching();
+        }
 
         var app = builder.Build();
-        var settings = WindowSettings.Load();
+        var settings = checking ? new WindowSettings() : WindowSettings.Load();
         var window = app.MainWindow
             .SetLogVerbosity(0) // it would write every message to the console, several a second
             .SetTitle(AppIdentity.DisplayName)
@@ -43,7 +49,11 @@ internal static class Program
 
         window.RegisterWindowClosingHandler((_, _) =>
         {
-            WindowSettings.Save(window);
+            if (!checking)
+            {
+                WindowSettings.Save(window);
+            }
+
             return false; // allow the window to close
         });
 

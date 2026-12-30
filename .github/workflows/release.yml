@@ -1,0 +1,79 @@
+name: Downloads
+
+# Makes the downloads and tries each one. A tag such as v0.1.0 also puts them in a draft release, for a person to
+# look over and publish. Pull requests that could break the downloads only make and try them.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - src/NeuralNetworkLab.Desktop/**
+      - src/NeuralNetworkLab.UI/NeuralNetworkLab.UI.csproj
+      - tools/package.sh
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: win-x64, os: windows-latest }
+          - { system: linux-x64, os: ubuntu-24.04 }
+          - { system: osx-arm64, os: macos-latest }
+          - { system: osx-x64, os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: The tag is the app's version
+        if: github.ref_type == 'tag'
+        run: grep -qF "<Version>${GITHUB_REF_NAME#v}</Version>" src/NeuralNetworkLab.Desktop/NeuralNetworkLab.Desktop.csproj
+      - run: tools/package.sh ${{ matrix.system }}
+      - name: What Linux needs to show the window
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-0 libnotify4 xvfb
+      # unpacked somewhere else, so it can't be leaning on the source code
+      - name: Open the download and use it
+        run: tools/try-package.sh ${{ matrix.system }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.system }}
+          path: |
+            artifacts/NeuralNetworkLab-*.zip
+            artifacts/NeuralNetworkLab-*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: downloads
+          merge-multiple: true
+      - run: cd downloads && sha256sum NeuralNetworkLab-* | tee SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" downloads/* --draft --verify-tag --title "Neural Network Lab ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
