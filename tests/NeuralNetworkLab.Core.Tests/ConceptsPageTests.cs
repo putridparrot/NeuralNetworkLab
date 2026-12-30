@@ -22,6 +22,7 @@ public class ConceptsPageTests
         ["backpropagation"] = ("tutorial.html#hidden", "Write it in C#"),
         ["learning-rate"] = ("guide.html#sweep", "Find the best one with a sweep"),
         ["seed"] = ("guide.html#sweep", "Try many at once"),
+        ["sweep"] = ("guide.html#sweep", "Run one in the app"),
         ["scaling"] = ("guide.html#csv", "Use your own data"),
         ["guessing"] = ("guide.html#csv", "Use your own data"),
         ["other-columns"] = ("guide.html#other-columns", "How to use them"),

@@ -59,6 +59,8 @@ public static class ConceptLibrary
             "L2 keeps all weights small and the shapes smooth. L1 pushes unimportant weights to nearly zero: watch lines disappear from the diagram. Too much and it can't learn at all."),
         new("dropout", Learning, "Dropout", "Switches off random neurons at each training step, so the network can't rely on any one of them.",
             "It helps big networks that overfit. Small networks need all their neurons, so expect it to hurt here unless layers are wide."),
+        new("sweep", Learning, "Sweep", "Training the same network several times with one setting changed, to find out which value works best.",
+            "Each value is tried with a few different seeds, as a single run can be lucky. If the results for two values overlap a lot, neither has been shown to be better. It's a small version of what's called hyperparameter tuning."),
 
         new("problem", Data, "Problem", "What the network has to learn. Points to sort, a curve to follow, or a table of answers.",
             "Start with the circle. Spirals are the hardest: they need a bigger network and patience."),
