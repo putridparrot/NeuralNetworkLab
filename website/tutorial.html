@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Neural networks from scratch in C#: a tutorial</title>
-    <meta name="description" content="Build a neural network in plain C#, one small program at a time: a neuron, learning, backpropagation, a network that reads handwriting, and a tiny language model.">
+    <meta name="description" content="Build a neural network in plain C#, one small program at a time: a neuron, learning, backpropagation, a network that reads handwriting, one that looks for shapes, and a tiny language model.">
     <meta name="theme-color" content="#12263f">
     <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
     <link rel="apple-touch-icon" href="img/appicon.png">
@@ -32,13 +32,14 @@
     <a href="#hidden">4. A hidden layer</a>
     <a href="#network">5. Any size of network</a>
     <a href="#digits">6. Reading handwriting</a>
-    <a href="#language">7. A tiny language model</a>
+    <a href="#filters">7. Seeing shapes</a>
+    <a href="#language">8. A tiny language model</a>
     <a href="#next">Where next</a>
 </nav>
 <div>
 <div class="intro">
     <h1>Neural networks from scratch in C#</h1>
-    <p>Seven small programs, each building on the last. The first is a single neuron. By the sixth you have a network that reads handwritten digits it has never seen, and gets about 96% of them right. The seventh writes.</p>
+    <p>Eight small programs, each building on the last. The first is a single neuron. By the sixth you have a network that reads handwritten digits it has never seen, and gets about 96% of them right. The seventh learns to look for shapes, and the eighth writes.</p>
     <p>There's no machine learning library, only arithmetic. You need to know some C#. The maths goes no further than multiplying and adding, plus the idea of a slope.</p>
 </div>
 
@@ -382,8 +383,8 @@ Epoch 2000: loss 0.0006
         <b>return</b> values;
     }
 
-    <i>// One round of learning on one example.</i>
-    <b>public</b> <b>void</b> Learn(<b>double</b>[] inputs, <b>double</b>[] answers, <b>double</b> rate)
+    <i>// One round of learning on one example. Gives back the blame for the inputs.</i>
+    <b>public</b> <b>double</b>[] Learn(<b>double</b>[] inputs, <b>double</b>[] answers, <b>double</b> rate)
     {
         <b>double</b>[] outputs = Predict(inputs);
         <b>double</b>[] blame = outputs.Zip(answers, (output, answer) =&gt; output - answer).ToArray();
@@ -391,6 +392,8 @@ Epoch 2000: loss 0.0006
         {
             blame = _layers[i].Backward(blame, rate);
         }
+
+        <b>return</b> blame;
     }
 }
 
@@ -474,7 +477,7 @@ Epoch 200: 97% right in training, 97% in the test
 ....................
 ....................</code></pre>
     <p>The two scores stay close together, so it has learnt the shape rather than the points. If the training score kept climbing while the test score fell, it would be <b>overfitting</b>: learning its examples by heart.</p>
-    <p>Look at <code>Backward</code>. It's the XOR program's backward and update steps, with one addition: it gives back the blame for its own inputs. Those are the outputs of the layer before, which does the same in turn.</p>
+    <p>Look at <code>Backward</code>. It's the XOR program's backward and update steps, with one addition: it gives back the blame for its own inputs. Those are the outputs of the layer before, which does the same in turn. <code>Learn</code> hands back what's left at the end. Nothing needs it yet, but chapter 7 will.</p>
     <div class="try"><h3>Try it</h3><p>Change <code>new Network(1, 2, 8, 1)</code> to <code>new Network(1, 2, 2, 1)</code>. Two lines can't enclose a circle. How many neurons does it take?</p></div>
 </section>
 
@@ -532,8 +535,176 @@ Epoch 10: 95.9% of the test digits right</code></pre>
     <p>The network has 2,410 weights and biases, and nobody told it what a 7 looks like.</p>
 </section>
 
+<section id="filters">
+    <h2>7. Seeing shapes</h2>
+    <p>The network in the last chapter has a weakness that its score hides. Every pixel has weights of its own, so nothing it learns about one place helps with another. Move a digit along by one pixel and it's a new picture. The program below tries that, and the network goes from about 96% right to about half.</p>
+    <p>An old idea helps. Instead of joining a neuron to all 64 pixels, let it see only 3×3 of them. Then slide it over the whole picture, using <b>the same nine weights</b> everywhere. That's a <b>filter</b>, and a network with filters is called <b>convolutional</b>.</p>
+    <figure class="part">
+        <svg class="drawing" viewBox="0 0 600 240" role="img" aria-label="A 7 drawn on 8 by 8 squares, a 3 by 3 filter that likes upright lines, the 6 by 6 map of where the filter found one, and the map pooled to 3 by 3">
+            <g><rect x="14" y="40" width="20" height="20" class="cell"/><rect x="34" y="40" width="20" height="20" class="cell"/><rect x="54" y="40" width="20" height="20" class="cell"/><rect x="54" y="40" width="20" height="20" class="ink"/><rect x="74" y="40" width="20" height="20" class="cell"/><rect x="74" y="40" width="20" height="20" class="ink"/><rect x="94" y="40" width="20" height="20" class="cell"/><rect x="94" y="40" width="20" height="20" class="ink"/><rect x="114" y="40" width="20" height="20" class="cell"/><rect x="114" y="40" width="20" height="20" class="ink"/><rect x="134" y="40" width="20" height="20" class="cell"/><rect x="154" y="40" width="20" height="20" class="cell"/><rect x="14" y="60" width="20" height="20" class="cell"/><rect x="34" y="60" width="20" height="20" class="cell"/><rect x="54" y="60" width="20" height="20" class="cell"/><rect x="54" y="60" width="20" height="20" class="ink"/><rect x="74" y="60" width="20" height="20" class="cell"/><rect x="94" y="60" width="20" height="20" class="cell"/><rect x="114" y="60" width="20" height="20" class="cell"/><rect x="114" y="60" width="20" height="20" class="ink"/><rect x="134" y="60" width="20" height="20" class="cell"/><rect x="154" y="60" width="20" height="20" class="cell"/><rect x="14" y="80" width="20" height="20" class="cell"/><rect x="34" y="80" width="20" height="20" class="cell"/><rect x="54" y="80" width="20" height="20" class="cell"/><rect x="74" y="80" width="20" height="20" class="cell"/><rect x="94" y="80" width="20" height="20" class="cell"/><rect x="114" y="80" width="20" height="20" class="cell"/><rect x="114" y="80" width="20" height="20" class="ink"/><rect x="134" y="80" width="20" height="20" class="cell"/><rect x="154" y="80" width="20" height="20" class="cell"/><rect x="14" y="100" width="20" height="20" class="cell"/><rect x="34" y="100" width="20" height="20" class="cell"/><rect x="54" y="100" width="20" height="20" class="cell"/><rect x="74" y="100" width="20" height="20" class="cell"/><rect x="94" y="100" width="20" height="20" class="cell"/><rect x="94" y="100" width="20" height="20" class="ink"/><rect x="114" y="100" width="20" height="20" class="cell"/><rect x="134" y="100" width="20" height="20" class="cell"/><rect x="154" y="100" width="20" height="20" class="cell"/><rect x="14" y="120" width="20" height="20" class="cell"/><rect x="34" y="120" width="20" height="20" class="cell"/><rect x="54" y="120" width="20" height="20" class="cell"/><rect x="74" y="120" width="20" height="20" class="cell"/><rect x="74" y="120" width="20" height="20" class="ink"/><rect x="94" y="120" width="20" height="20" class="cell"/><rect x="94" y="120" width="20" height="20" class="ink"/><rect x="114" y="120" width="20" height="20" class="cell"/><rect x="114" y="120" width="20" height="20" class="ink"/><rect x="134" y="120" width="20" height="20" class="cell"/><rect x="154" y="120" width="20" height="20" class="cell"/><rect x="14" y="140" width="20" height="20" class="cell"/><rect x="34" y="140" width="20" height="20" class="cell"/><rect x="54" y="140" width="20" height="20" class="cell"/><rect x="74" y="140" width="20" height="20" class="cell"/><rect x="94" y="140" width="20" height="20" class="cell"/><rect x="94" y="140" width="20" height="20" class="ink"/><rect x="114" y="140" width="20" height="20" class="cell"/><rect x="134" y="140" width="20" height="20" class="cell"/><rect x="154" y="140" width="20" height="20" class="cell"/><rect x="14" y="160" width="20" height="20" class="cell"/><rect x="34" y="160" width="20" height="20" class="cell"/><rect x="54" y="160" width="20" height="20" class="cell"/><rect x="74" y="160" width="20" height="20" class="cell"/><rect x="74" y="160" width="20" height="20" class="ink"/><rect x="94" y="160" width="20" height="20" class="cell"/><rect x="114" y="160" width="20" height="20" class="cell"/><rect x="134" y="160" width="20" height="20" class="cell"/><rect x="154" y="160" width="20" height="20" class="cell"/><rect x="14" y="180" width="20" height="20" class="cell"/><rect x="34" y="180" width="20" height="20" class="cell"/><rect x="54" y="180" width="20" height="20" class="cell"/><rect x="74" y="180" width="20" height="20" class="cell"/><rect x="74" y="180" width="20" height="20" class="ink"/><rect x="94" y="180" width="20" height="20" class="cell"/><rect x="114" y="180" width="20" height="20" class="cell"/><rect x="134" y="180" width="20" height="20" class="cell"/><rect x="154" y="180" width="20" height="20" class="cell"/><rect x="74" y="100" width="60" height="60" class="window-box"/></g>
+            <line x1="182" y1="120" x2="200" y2="120"/><path d="M198 113 L206 120 L198 127 Z" class="tip"/><g><rect x="214" y="90" width="20" height="20" class="cell"/><rect x="214" y="90" width="20" height="20" class="no"/><rect x="234" y="90" width="20" height="20" class="cell"/><rect x="234" y="90" width="20" height="20" class="yes"/><rect x="254" y="90" width="20" height="20" class="cell"/><rect x="254" y="90" width="20" height="20" class="no"/><rect x="214" y="110" width="20" height="20" class="cell"/><rect x="214" y="110" width="20" height="20" class="no"/><rect x="234" y="110" width="20" height="20" class="cell"/><rect x="234" y="110" width="20" height="20" class="yes"/><rect x="254" y="110" width="20" height="20" class="cell"/><rect x="254" y="110" width="20" height="20" class="no"/><rect x="214" y="130" width="20" height="20" class="cell"/><rect x="214" y="130" width="20" height="20" class="no"/><rect x="234" y="130" width="20" height="20" class="cell"/><rect x="234" y="130" width="20" height="20" class="yes"/><rect x="254" y="130" width="20" height="20" class="cell"/><rect x="254" y="130" width="20" height="20" class="no"/></g><line x1="282" y1="120" x2="300" y2="120"/><path d="M298 113 L306 120 L298 127 Z" class="tip"/>
+            <g><rect x="314" y="60" width="20" height="20" class="cell"/><rect x="334" y="60" width="20" height="20" class="cell"/><rect x="334" y="60" width="20" height="20" class="yes" fill-opacity="0.60"/><rect x="354" y="60" width="20" height="20" class="cell"/><rect x="374" y="60" width="20" height="20" class="cell"/><rect x="394" y="60" width="20" height="20" class="cell"/><rect x="394" y="60" width="20" height="20" class="yes" fill-opacity="1.00"/><rect x="414" y="60" width="20" height="20" class="cell"/><rect x="314" y="80" width="20" height="20" class="cell"/><rect x="334" y="80" width="20" height="20" class="cell"/><rect x="334" y="80" width="20" height="20" class="yes" fill-opacity="0.40"/><rect x="354" y="80" width="20" height="20" class="cell"/><rect x="374" y="80" width="20" height="20" class="cell"/><rect x="394" y="80" width="20" height="20" class="cell"/><rect x="394" y="80" width="20" height="20" class="yes" fill-opacity="0.60"/><rect x="414" y="80" width="20" height="20" class="cell"/><rect x="314" y="100" width="20" height="20" class="cell"/><rect x="334" y="100" width="20" height="20" class="cell"/><rect x="354" y="100" width="20" height="20" class="cell"/><rect x="374" y="100" width="20" height="20" class="cell"/><rect x="374" y="100" width="20" height="20" class="yes" fill-opacity="0.20"/><rect x="394" y="100" width="20" height="20" class="cell"/><rect x="394" y="100" width="20" height="20" class="yes" fill-opacity="0.40"/><rect x="414" y="100" width="20" height="20" class="cell"/><rect x="314" y="120" width="20" height="20" class="cell"/><rect x="334" y="120" width="20" height="20" class="cell"/><rect x="354" y="120" width="20" height="20" class="cell"/><rect x="374" y="120" width="20" height="20" class="cell"/><rect x="374" y="120" width="20" height="20" class="yes" fill-opacity="0.80"/><rect x="394" y="120" width="20" height="20" class="cell"/><rect x="414" y="120" width="20" height="20" class="cell"/><rect x="314" y="140" width="20" height="20" class="cell"/><rect x="334" y="140" width="20" height="20" class="cell"/><rect x="354" y="140" width="20" height="20" class="cell"/><rect x="354" y="140" width="20" height="20" class="yes" fill-opacity="0.40"/><rect x="374" y="140" width="20" height="20" class="cell"/><rect x="374" y="140" width="20" height="20" class="yes" fill-opacity="0.20"/><rect x="394" y="140" width="20" height="20" class="cell"/><rect x="414" y="140" width="20" height="20" class="cell"/><rect x="314" y="160" width="20" height="20" class="cell"/><rect x="334" y="160" width="20" height="20" class="cell"/><rect x="354" y="160" width="20" height="20" class="cell"/><rect x="354" y="160" width="20" height="20" class="yes" fill-opacity="0.60"/><rect x="374" y="160" width="20" height="20" class="cell"/><rect x="394" y="160" width="20" height="20" class="cell"/><rect x="414" y="160" width="20" height="20" class="cell"/><rect x="374" y="120" width="20" height="20" class="window-box"/></g>
+            <line x1="442" y1="120" x2="460" y2="120"/><path d="M458 113 L466 120 L458 127 Z" class="tip"/><g><rect x="474" y="90" width="20" height="20" class="cell"/><rect x="474" y="90" width="20" height="20" class="yes" fill-opacity="0.60"/><rect x="494" y="90" width="20" height="20" class="cell"/><rect x="514" y="90" width="20" height="20" class="cell"/><rect x="514" y="90" width="20" height="20" class="yes" fill-opacity="1.00"/><rect x="474" y="110" width="20" height="20" class="cell"/><rect x="494" y="110" width="20" height="20" class="cell"/><rect x="494" y="110" width="20" height="20" class="yes" fill-opacity="0.80"/><rect x="514" y="110" width="20" height="20" class="cell"/><rect x="514" y="110" width="20" height="20" class="yes" fill-opacity="0.40"/><rect x="474" y="130" width="20" height="20" class="cell"/><rect x="494" y="130" width="20" height="20" class="cell"/><rect x="494" y="130" width="20" height="20" class="yes" fill-opacity="0.60"/><rect x="514" y="130" width="20" height="20" class="cell"/></g>
+            <text x="94" y="226" class="note">the picture</text><text x="244" y="226" class="note">one filter</text><text x="374" y="226" class="note">its map</text><text x="504" y="226" class="note">after pooling</text>
+        </svg>
+        <figcaption>This filter likes upright strokes: blue weights add, orange ones take away. The outlined square of the map is its answer for the outlined pixels. The stronger the blue, the better the match.</figcaption>
+    </figure>
+    <p>Each filter makes a map of where it found its pattern. Then comes <b>pooling</b>: of every 2×2 places in the map, only the strongest goes on. That says "there's an upright stroke around here" without saying exactly where, so a small move matters less.</p>
+    <p>There are eight filters, so the ordinary network gets 8 × 3 × 3 = 72 numbers instead of 64 pixels. The rest is the last chapter again.</p>
+    <p class="file"><code>filters.cs</code> <a href="samples/filters.cs" download>Download</a></p>
+    <pre class="code" tabindex="0" aria-label="filters.cs"><code data-sample="filters"><i>// Run it with the folder that holds the two data files:</i>
+<i>//   dotnet run filters.cs path/to/folder</i>
+<b>string</b> folder = args.Length &gt; 0 ? args[0] : <s>"."</s>;
+<b>var</b> training = Load(Path.Combine(folder, <s>"optdigits.tra"</s>));
+<b>var</b> test = Load(Path.Combine(folder, <s>"optdigits.tes"</s>));
+<b>var</b> moved = test.Select(t =&gt; (Move(t.Pixels), t.Digit)).ToArray();
+
+<b>var</b> filters = <b>new</b> Filters(1, 8);
+<b>var</b> network = <b>new</b> Network(1, filters.Outputs, 32, 10); <i>// it's given what the filters found, not the pixels</i>
+<b>var</b> plain = <b>new</b> Network(1, 64, 32, 10); <i>// the last chapter's, to compare</i>
+
+<b>var</b> random = <b>new</b> Random(1);
+<b>for</b> (<b>int</b> epoch = 1; epoch &lt;= 10; epoch++)
+{
+    random.Shuffle(training);
+    <b>foreach</b> (<b>var</b> (pixels, digit) <b>in</b> training)
+    {
+        <b>var</b> answer = <b>new</b> <b>double</b>[10]; <i>// all 0 except the right digit</i>
+        answer[digit] = 1;
+        <b>double</b>[] blame = network.Learn(filters.Forward(pixels), answer, rate: 0.02);
+        filters.Backward(blame, rate: 0.02);
+        plain.Learn(pixels, answer, rate: 0.02);
+    }
+}
+
+Console.WriteLine(<s>$"Plain network:  {Right(test, plain.Predict):P1} right, {Right(moved, plain.Predict):P1} once moved"</s>);
+Console.WriteLine(<s>$"With filters:   {Right(test, Look):P1} right, {Right(moved, Look):P1} once moved"</s>);
+
+<b>double</b>[] Look(<b>double</b>[] pixels) =&gt; network.Predict(filters.Forward(pixels));
+
+<i>// The share it gets right. Its answer is the digit whose output is highest.</i>
+<b>static</b> <b>double</b> Right((<b>double</b>[] Pixels, <b>int</b> Digit)[] digits, Func&lt;<b>double</b>[], <b>double</b>[]&gt; predict) =&gt;
+    digits.Average(d =&gt; predict(d.Pixels) is <b>var</b> outputs &amp;&amp; Array.IndexOf(outputs, outputs.Max()) == d.Digit ? 1.0 : 0.0);
+
+<i>// The same picture, one pixel to the right.</i>
+<b>static</b> <b>double</b>[] Move(<b>double</b>[] pixels) =&gt; pixels.Select((_, i) =&gt; i % 8 == 0 ? 0 : pixels[i - 1]).ToArray();
+
+<i>// Each line is 64 numbers from 0 to 16, how dark each pixel is, and then the digit.</i>
+<b>static</b> (<b>double</b>[] Pixels, <b>int</b> Digit)[] Load(<b>string</b> file) =&gt;
+    File.ReadLines(file).Select(line =&gt; line.Split(<s>','</s>).Select(<b>int</b>.Parse).ToArray())
+        .Select(n =&gt; (n[..64].Select(v =&gt; v / 16.0).ToArray(), n[64])).ToArray();</code></pre>
+    <p>The filters are one new class:</p>
+    <pre class="code" tabindex="0" aria-label="filters.cs"><code data-sample="filters"><i>// Small patterns of 3x3 weights that slide over an 8x8 picture. Each makes a 6x6 map of where it found its pattern.</i>
+<b>class</b> Filters
+{
+    <b>private</b> <b>const</b> <b>int</b> Side = 8, Size = 3, MapSide = Side - Size + 1, Pool = 2, PooledSide = MapSide / Pool;
+
+    <b>private</b> <b>readonly</b> <b>double</b>[,,] _weights; <i>// [filter, down, across]</i>
+    <b>private</b> <b>readonly</b> <b>double</b>[] _biases;
+    <b>private</b> <b>double</b>[] _picture = [];
+    <b>private</b> <b>double</b>[] _outputs = [];
+    <b>private</b> (<b>int</b> Y, <b>int</b> X)[] _strongest = [];
+
+    <b>public</b> Filters(<b>int</b> seed, <b>int</b> count)
+    {
+        <b>var</b> random = <b>new</b> Random(seed);
+        _weights = <b>new</b> <b>double</b>[count, Size, Size];
+        _biases = <b>new</b> <b>double</b>[count];
+        <b>for</b> (<b>int</b> i = 0; i &lt; _weights.Length; i++)
+        {
+            _weights[i / (Size * Size), i / Size % Size, i % Size] = random.NextDouble() - 0.5;
+        }
+    }
+
+    <b>public</b> <b>int</b> Outputs =&gt; _biases.Length * PooledSide * PooledSide;
+
+    <b>public</b> <b>double</b>[] Forward(<b>double</b>[] picture)
+    {
+        _picture = picture;
+        _outputs = <b>new</b> <b>double</b>[Outputs];
+        _strongest = <b>new</b> (<b>int</b>, <b>int</b>)[Outputs];
+        <b>for</b> (<b>int</b> o = 0; o &lt; Outputs; o++)
+        {
+            <i>// Pooling: of each 2x2 places in the map, only the strongest goes on.</i>
+            <b>var</b> (filter, top, left) = Place(o);
+            <b>for</b> (<b>int</b> y = top; y &lt; top + Pool; y++)
+            {
+                <b>for</b> (<b>int</b> x = left; x &lt; left + Pool; x++)
+                {
+                    <b>double</b> found = Match(filter, y, x);
+                    <b>if</b> (found &gt; _outputs[o])
+                    {
+                        _outputs[o] = found;
+                        _strongest[o] = (y, x);
+                    }
+                }
+            }
+        }
+
+        <b>return</b> _outputs;
+    }
+
+    <i>// Takes the blame for each output, and corrects the weights that made it.</i>
+    <b>public</b> <b>void</b> Backward(<b>double</b>[] blame, <b>double</b> rate)
+    {
+        <b>for</b> (<b>int</b> o = 0; o &lt; Outputs; o++)
+        {
+            <b>if</b> (_outputs[o] == 0)
+            {
+                <b>continue</b>; <i>// it found nothing, so none of this is its fault</i>
+            }
+
+            <b>var</b> (filter, _, _) = Place(o);
+            <b>var</b> (y, x) = _strongest[o];
+            <b>for</b> (<b>int</b> down = 0; down &lt; Size; down++)
+            {
+                <b>for</b> (<b>int</b> across = 0; across &lt; Size; across++)
+                {
+                    _weights[filter, down, across] -= rate * blame[o] * _picture[(y + down) * Side + x + across];
+                }
+            }
+
+            _biases[filter] -= rate * blame[o];
+        }
+    }
+
+    <i>// One neuron's sum, but it only sees the 3x3 pixels under the filter.</i>
+    <b>private</b> <b>double</b> Match(<b>int</b> filter, <b>int</b> y, <b>int</b> x)
+    {
+        <b>double</b> sum = _biases[filter];
+        <b>for</b> (<b>int</b> down = 0; down &lt; Size; down++)
+        {
+            <b>for</b> (<b>int</b> across = 0; across &lt; Size; across++)
+            {
+                sum += _weights[filter, down, across] * _picture[(y + down) * Side + x + across];
+            }
+        }
+
+        <b>return</b> sum;
+    }
+
+    <i>// Which filter an output belongs to, and the top left of its 2x2 places in the map.</i>
+    <b>private</b> <b>static</b> (<b>int</b> Filter, <b>int</b> Top, <b>int</b> Left) Place(<b>int</b> output) =&gt;
+        (output / (PooledSide * PooledSide), output / PooledSide % PooledSide * Pool, output % PooledSide * Pool);
+}</code></pre>
+    <p>The <code>Network</code> and <code>Layer</code> classes follow, unchanged.</p>
+    <p class="file">It prints:</p>
+    <pre class="out" tabindex="0" aria-label="Output of filters.cs"><code data-output="filters">Plain network:  95.9% right, 48.8% once moved
+With filters:   97.1% right, 71.5% once moved</code></pre>
+    <p>Both networks saw the same digits the same number of times. The one with filters makes fewer mistakes, and copes much better when the digits move. It isn't much bigger either: 2,746 weights and biases against 2,410. The eight filters are only 80 of them.</p>
+    <p>It still loses a lot when the digits move, though. The filters find a stroke anywhere, but the layers after them have a separate weight for each place in the map. Bigger networks repeat the trick, with filters looking at the maps of other filters, until there's hardly any "where" left.</p>
+    <p>Look at <code>Backward</code>. The blame has to come back through the pooling, and only the strongest place in each 2×2 was passed on, so that place takes all of it. A weight that was used in many places is corrected once for each. Nobody tells a filter what to look for. It's the same learning as before.</p>
+    <div class="try"><h3>Try it</h3>
+        <ul>
+            <li>Put <code>//</code> in front of <code>filters.Backward(blame, rate: 0.02);</code> so that the filters stay random. The rest still learns, but the advantage goes: it does no better than the plain network.</li>
+            <li>Change <code>new Filters(1, 8)</code> to <code>new Filters(1, 1)</code>. One pattern isn't much to go on.</li>
+            <li>See what filters look for: turn them on in the app's <a href="guide.html#filters">Digits page</a> and draw something.</li>
+        </ul>
+    </div>
+</section>
+
 <section id="language">
-    <h2>7. A tiny language model</h2>
+    <h2>8. A tiny language model</h2>
     <p>A language model does one thing: given some text, it guesses what comes next. To write, it guesses, adds the guess to the end, and guesses again. ChatGPT writes this way too.</p>
     <p>You already have everything you need. Reading a digit meant choosing one of 10 answers. This means choosing one of the characters in a text. The <code>Network</code> and <code>Layer</code> classes don't change at all.</p>
     <figure class="part">
@@ -661,7 +832,7 @@ Epoch 30: this is the rat that chased the rat that ate the malt that lay in the
 
 <section id="next">
     <h2>Where next</h2>
-    <p>You've now written the core of every neural network. Bigger ones add better ways of taking steps, many examples at a time, and layers suited to pictures or language. The four steps stay the same.</p>
+    <p>You've now written the core of every neural network. Bigger ones add better ways of taking steps, many examples at a time, and many more layers. The four steps stay the same.</p>
     <ul>
         <li><b>See it happen.</b> <a href="index.html#download">Run Neural Network Lab</a> and open <b>Step through</b>. It shows these same sums, with real numbers, for a network with two hidden neurons.</li>
         <li><b>Experiment.</b> The <a href="guide.html#lab">Lab</a> has the circle and all the gates from this page, and draws what every neuron has learnt. Its <a href="guide.html#lessons">lessons</a> cover learning rates, overfitting and more.</li>

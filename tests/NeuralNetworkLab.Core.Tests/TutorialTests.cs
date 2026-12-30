@@ -36,13 +36,13 @@ public class TutorialTests
     public void EverySampleIsOnThePageAsItIs()
     {
         var samples = Directory.GetFiles(Path.Combine(Root, "website", "samples"), "*.cs").Select(f => Path.GetFileNameWithoutExtension(f)).ToArray();
-        Assert.Equal(7, samples.Length);
+        Assert.Equal(8, samples.Length);
         foreach (var sample in samples)
         {
             var code = Read("website", "samples", sample + ".cs");
             Assert.Contains($"href=\"samples/{sample}.cs\"", Page);
-            // the last two say their classes are the same as the network one's, rather than showing them again
-            var shown = string.Join("\n\n", Blocks("sample", sample)) + (sample is "digits" or "language" ? "\n" + Read("website", "samples", "network.cs")[Read("website", "samples", "network.cs").IndexOf(Classes, StringComparison.Ordinal)..] : "");
+            // the last three say their classes are the same as the network one's, rather than showing them again
+            var shown = string.Join("\n\n", Blocks("sample", sample)) + (sample is "digits" or "filters" or "language" ? "\n" + Read("website", "samples", "network.cs")[Read("website", "samples", "network.cs").IndexOf(Classes, StringComparison.Ordinal)..] : "");
             Assert.Equal(code.TrimEnd(), shown.TrimEnd());
         }
     }
@@ -50,7 +50,7 @@ public class TutorialTests
     [Fact]
     public void EverySamplePrintsWhatThePageSays()
     {
-        foreach (var sample in new[] { "neuron", "learn", "gates", "xor", "network", "digits", "language" })
+        foreach (var sample in new[] { "neuron", "learn", "gates", "xor", "network", "digits", "filters", "language" })
         {
             Assert.Equal(Assert.Single(Blocks("output", sample)), Run(sample, Path.Combine(Root, "src", "NeuralNetworkLab.Core", "Datasets", "Digits")));
         }
