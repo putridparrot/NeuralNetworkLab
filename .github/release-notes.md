@@ -2,8 +2,9 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Compare:** put two saved experiments side by side. See which settings differ, what each network learnt and whether one really is better.
-- **Online guide:** the menu and the Settings page now link to the website, which has a guide, a tutorial and a short history. They open in your own browser.
+- **Forecast from other columns:** a forecast can now learn from the rest of your file, such as the weather or a price, as well as the past values. For each column, say whether to use only its past or whether you'd know it ahead.
+- **Bike hire:** a new example to try it on, with two years of daily bike rentals.
+- **Sweep** is now explained on the Concepts page.
 
 | Your computer | Download |
 |---|---|
