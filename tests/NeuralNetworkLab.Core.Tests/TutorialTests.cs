@@ -13,7 +13,7 @@ public class TutorialTests
     private const string Usings = "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Threading; global using System.Threading.Tasks;";
     private const string Classes = "\n// Layers of neurons";
 
-    private static readonly string Root = FindRoot();
+    internal static readonly string Root = FindRoot();
     private static readonly string Page = Read("website", "tutorial.html");
 
     private static string FindRoot()
