@@ -2,9 +2,9 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Forecast from other columns:** a forecast can now learn from the rest of your file, such as the weather or a price, as well as the past values. For each column, say whether to use only its past or whether you'd know it ahead.
-- **Bike hire:** a new example to try it on, with two years of daily bike rentals.
-- **Sweep** is now explained on the Concepts page.
+- **Filters on the Digits page:** turn the network into a convolutional one, the kind made for pictures. Draw a digit and see where each filter finds its pattern. It reads digits better, and copes better when they move.
+- **A new lesson**, Seeing shapes, on why networks for pictures use filters.
+- **Sweep** can try different numbers of filters, and Concepts explains filters and pooling.
 
 | Your computer | Download |
 |---|---|
