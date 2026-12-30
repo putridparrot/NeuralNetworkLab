@@ -17,6 +17,7 @@
     <a href="index.html#inside">What's inside</a>
     <a href="index.html#run">Run it</a>
     <a href="tutorial.html">Tutorial</a>
+    <a href="concepts.html">Concepts</a>
     <a href="history.html">History</a>
     <a href="guide.html" aria-current="page">Guide</a>
     <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
@@ -202,9 +203,9 @@
             <tr><th scope="row">The loss is jumping about</th><td>The steps are too big to settle</td><td>A lower learning rate or a bigger batch</td></tr>
             <tr><th scope="row">Every neuron is a copy</th><td>All the weights started at zero</td><td>Xavier or He starting weights</td></tr>
             <tr><th scope="row">The hidden layers add nothing</th><td>Every activation is Linear</td><td>Tanh or ReLU</td></tr>
-            <tr><th scope="row">Dead neurons</th><td>ReLU neurons stuck at 0 can't recover</td><td>Leaky ReLU, a lower learning rate or a new seed</td></tr>
-            <tr><th scope="row">Vanishing gradients</th><td>The first layers get almost no signal</td><td>ReLU or Tanh, or fewer layers</td></tr>
-            <tr><th scope="row">Overfitting</th><td>It's memorising its examples</td><td>More points, fewer neurons, L2 or dropout</td></tr>
+            <tr><th scope="row"><a href="concepts.html#dead-relu">Dead neurons</a></th><td>ReLU neurons stuck at 0 can't recover</td><td>Leaky ReLU, a lower learning rate or a new seed</td></tr>
+            <tr><th scope="row"><a href="concepts.html#vanishing-gradients">Vanishing gradients</a></th><td>The first layers get almost no signal</td><td>ReLU or Tanh, or fewer layers</td></tr>
+            <tr><th scope="row"><a href="concepts.html#overfitting">Overfitting</a></th><td>It's memorising its examples</td><td>More points, fewer neurons, L2 or dropout</td></tr>
             <tr><th scope="row">Stuck, or Levelled off</th><td>The loss has stopped falling</td><td>A hidden layer, more neurons or a new seed</td></tr>
         </tbody>
     </table></div>
@@ -248,7 +249,7 @@
     <h2>Lessons and Concepts</h2>
     <p><b>Lessons</b> are eleven guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
-    <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons.</p>
+    <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
 </section>
 
 <section id="settings">
@@ -260,7 +261,7 @@
 </div>
 </main>
 <footer>
-    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="concepts.html">Concepts</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
     <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
     <div>Penguins: A. M. Horst, A. P. Hill and K. B. Gorman (2020), <i>palmerpenguins</i>, <a href="https://doi.org/10.5281/zenodo.3960218">doi.org/10.5281/zenodo.3960218</a>, collected by Kristen Gorman and the Palmer Station LTER, public domain (CC0).</div>
     <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>

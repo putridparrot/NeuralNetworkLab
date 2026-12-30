@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neural network terms explained</title>
+    <meta name="description" content="What neural network terms mean, in plain words: from neurons, weights and learning rates to attention and temperature.">
+    <meta name="theme-color" content="#12263f">
+    <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
+    <link rel="apple-touch-icon" href="img/appicon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+    <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
+    <a href="index.html#inside">What's inside</a>
+    <a href="index.html#run">Run it</a>
+    <a href="tutorial.html">Tutorial</a>
+    <a href="concepts.html" aria-current="page">Concepts</a>
+    <a href="history.html">History</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
+</header>
+<main id="main">
+<div class="guide">
+<nav class="toc" aria-label="Contents">
+    <a href="#about-the-network">The network</a>
+    <a href="#about-learning">Learning</a>
+    <a href="#about-data">Data</a>
+    <a href="#about-when-it-goes-wrong">When it goes wrong</a>
+    <a href="#about-language-models">Language models</a>
+</nav>
+<div>
+<div class="intro">
+    <h1>Concepts</h1>
+    <p>What the words mean, a sentence or two each. These are the app's own explanations, the ones behind its <b>?</b> buttons, so some of them mention its settings and pictures.</p>
+</div>
+<!-- concepts: written by ConceptsPageTests -->
+<ul class="terms">
+    <li><a href="#activation">Activation function</a></li>
+    <li><a href="#attention">Attention</a></li>
+    <li><a href="#heads">Attention heads</a></li>
+    <li><a href="#backpropagation">Backpropagation</a></li>
+    <li><a href="#batch-size">Batch size</a></li>
+    <li><a href="#bias">Bias</a></li>
+    <li><a href="#blocks">Blocks</a></li>
+    <li><a href="#classes">Classes</a></li>
+    <li><a href="#context">Context length</a></li>
+    <li><a href="#dead-relu">Dead neurons</a></li>
+    <li><a href="#dropout">Dropout</a></li>
+    <li><a href="#embedding">Embedding</a></li>
+    <li><a href="#epoch">Epoch</a></li>
+    <li><a href="#gradient">Gradient</a></li>
+    <li><a href="#hidden-layer">Hidden layers</a></li>
+    <li><a href="#chatgpt">How this relates to ChatGPT</a></li>
+    <li><a href="#inputs">Inputs</a></li>
+    <li><a href="#guessing">Just guessing</a></li>
+    <li><a href="#regularisation">L1 and L2</a></li>
+    <li><a href="#learning-rate">Learning rate</a></li>
+    <li><a href="#loss">Loss</a></li>
+    <li><a href="#neuron">Neuron</a></li>
+    <li><a href="#neurons">Neurons per layer</a></li>
+    <li><a href="#noise">Noise</a></li>
+    <li><a href="#samples">Number of points</a></li>
+    <li><a href="#optimiser">Optimiser</a></li>
+    <li><a href="#outputs">Outputs</a></li>
+    <li><a href="#overfitting">Overfitting</a></li>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#scaling">Scaling</a></li>
+    <li><a href="#seed">Seed</a></li>
+    <li><a href="#softmax">Softmax</a></li>
+    <li><a href="#initialisation">Starting weights</a></li>
+    <li><a href="#temperature">Temperature</a></li>
+    <li><a href="#test-set">Test set</a></li>
+    <li><a href="#token">Token</a></li>
+    <li><a href="#top-k">Top-k</a></li>
+    <li><a href="#training">Training</a></li>
+    <li><a href="#vanishing-gradients">Vanishing gradients</a></li>
+    <li><a href="#weight">Weight</a></li>
+</ul>
+
+<section id="about-the-network">
+    <h2>The network</h2>
+    <article class="concept" id="neuron">
+        <h3>Neuron</h3>
+        <p>A neuron multiplies each input by a weight, adds them up with a bias, and passes the total through an activation function.</p>
+        <p class="soft">On its own it can only split things with one straight line. Everything clever comes from combining many of them.</p>
+        <p><code>z = w₁x₁ + w₂x₂ + … + b,   a = f(z)</code></p>
+        <p><a href="tutorial.html#neuron">Write one in C#</a></p>
+    </article>
+    <article class="concept" id="weight">
+        <h3>Weight</h3>
+        <p>How much an input matters to a neuron. Positive pushes the neuron up, negative pushes it down, and near zero ignores the input.</p>
+        <p class="soft">In the diagram blue lines are positive and orange are negative; thicker means larger. Click a neuron to change its weights by hand.</p>
+    </article>
+    <article class="concept" id="bias">
+        <h3>Bias</h3>
+        <p>A number added to the weighted sum whatever the inputs are. It moves the point where the neuron switches on.</p>
+        <p class="soft">Without it, every neuron's dividing line would have to pass through the origin.</p>
+    </article>
+    <article class="concept" id="inputs">
+        <h3>Inputs</h3>
+        <p>What the network is given. The basic ones are the point's coordinates; the others are the same coordinates already bent.</p>
+        <p class="soft">The right input can replace a whole hidden layer. Try the circle with only x₁&#178; and x₂&#178; and no hidden layers. Choosing them by hand is called feature engineering.</p>
+    </article>
+    <article class="concept" id="outputs">
+        <h3>Outputs</h3>
+        <p>The last layer: the network's answer. Two classes need one output (how likely is it blue?); more classes get one output each.</p>
+        <p class="soft">Choose Softmax to give two classes an output each, and watch the outputs always add up to 1.</p>
+    </article>
+    <article class="concept" id="hidden-layer">
+        <h3>Hidden layers</h3>
+        <p>Layers between the inputs and the output. Each combines what the layer before found into something more complex.</p>
+        <p class="soft">In the diagram, first-layer neurons show simple edges, and later ones show shapes built from them. More layers can express more, but are harder to train.</p>
+        <p><a href="tutorial.html#hidden">See why they're needed</a></p>
+    </article>
+    <article class="concept" id="neurons">
+        <h3>Neurons per layer</h3>
+        <p>How many different things a layer can look for at once.</p>
+        <p class="soft">Too few and the network can't fit the pattern. Too many and it can memorise the examples instead of learning from them, and it's slower.</p>
+    </article>
+    <article class="concept" id="activation">
+        <h3>Activation function</h3>
+        <p>What a neuron does with its sum. It adds the bend that lets layers build curves; with Linear everywhere, any number of layers equals one.</p>
+        <p class="soft">ReLU is quick and gives straight-edged shapes. Tanh and Sigmoid give smooth ones but flatten out for large sums, which slows learning. Leaky ReLU, ELU and GELU are ReLU with its flat side softened.</p>
+    </article>
+    <article class="concept" id="softmax">
+        <h3>Softmax</h3>
+        <p>Turns a layer of scores into probabilities that add up to 1. Used on the output when exactly one answer is right.</p>
+        <p class="soft">Raising one score lowers every other probability.</p>
+        <p><code>aᵢ = e^zᵢ / Σ e^zⱼ</code></p>
+    </article>
+    <article class="concept" id="initialisation">
+        <h3>Starting weights</h3>
+        <p>Weights start random so that neurons begin different. If they start equal, they stay equal.</p>
+        <p class="soft">Xavier and He choose the size to suit the layer, so signals neither fade nor explode. Xavier suits Tanh and Sigmoid; He suits ReLU. Try All zeros to see why random matters.</p>
+    </article>
+    <article class="concept" id="seed">
+        <h3>Seed</h3>
+        <p>Picks which random numbers are used. The same seed always gives the same run.</p>
+        <p class="soft">Change it to see how much was luck. If a network only works with some seeds, it's probably too small. Use Sweep to try many seeds at once.</p>
+        <p><a href="guide.html#sweep">Try many at once</a></p>
+    </article>
+</section>
+
+<section id="about-learning">
+    <h2>Learning</h2>
+    <article class="concept" id="training">
+        <h3>Training</h3>
+        <p>Guess, measure the error, work out each weight's part in it, nudge the weights, and repeat.</p>
+        <p class="soft">Everything the network knows ends up in its weights. Use Step through to follow one round with real numbers.</p>
+    </article>
+    <article class="concept" id="loss">
+        <h3>Loss</h3>
+        <p>One number for how wrong the network is. Training only ever tries to make it smaller.</p>
+        <p class="soft">Mean squared error suits predicting amounts. Cross-entropy suits choosing a class, because it punishes being confidently wrong far more.</p>
+    </article>
+    <article class="concept" id="backpropagation">
+        <h3>Backpropagation</h3>
+        <p>Works out how the loss changes with every weight, by passing blame from the output back through the layers.</p>
+        <p class="soft">Each neuron's blame is the next layer's blame, carried back along the weights, times its own slope. A flat slope stops it.</p>
+        <p><code>δ = f'(z) &#183; Σ w δ(next),   gradient of w = δ &#183; input</code></p>
+        <p><a href="tutorial.html#hidden">Write it in C#</a></p>
+    </article>
+    <article class="concept" id="gradient">
+        <h3>Gradient</h3>
+        <p>How the loss changes as one weight goes up. Its sign says which way is worse; its size says how steeply.</p>
+        <p class="soft">Moving every weight a little against its gradient makes the loss go down. That's gradient descent.</p>
+        <p><a href="tutorial.html#learning">Watch it find a straight line</a></p>
+    </article>
+    <article class="concept" id="learning-rate">
+        <h3>Learning rate</h3>
+        <p>How big a step to take each time. The setting that matters most.</p>
+        <p class="soft">Too small and learning crawls. Too big and it overshoots, jumps about or blows up. It can change while training: try raising it slowly until the loss gets rough.</p>
+        <p><code>w ← w − rate &#215; gradient</code></p>
+        <p><a href="guide.html#sweep">Find the best one with a sweep</a></p>
+    </article>
+    <article class="concept" id="batch-size">
+        <h3>Batch size</h3>
+        <p>How many examples to average over before each nudge.</p>
+        <p class="soft">Small batches give many quick, noisy steps; the noise can even help. Large ones give fewer, smoother steps.</p>
+    </article>
+    <article class="concept" id="epoch">
+        <h3>Epoch</h3>
+        <p>One pass through all the training examples.</p>
+        <p class="soft">With 160 examples and a batch size of 16, an epoch is 10 steps.</p>
+    </article>
+    <article class="concept" id="optimiser">
+        <h3>Optimiser</h3>
+        <p>The rule for turning gradients into steps.</p>
+        <p class="soft">SGD steps straight downhill. Momentum builds up speed. RMSProp gives every weight its own step size. Adam does both and is the usual choice. SGD normally needs a larger learning rate than Adam.</p>
+    </article>
+    <article class="concept" id="regularisation">
+        <h3>L1 and L2</h3>
+        <p>A pull on every weight towards zero, so the network only keeps weights that earn their place.</p>
+        <p class="soft">L2 keeps all weights small and the shapes smooth. L1 pushes unimportant weights to nearly zero: watch lines disappear from the diagram. Too much and it can't learn at all.</p>
+    </article>
+    <article class="concept" id="dropout">
+        <h3>Dropout</h3>
+        <p>Switches off random neurons at each training step, so the network can't rely on any one of them.</p>
+        <p class="soft">It helps big networks that overfit. Small networks need all their neurons, so expect it to hurt here unless layers are wide.</p>
+    </article>
+</section>
+
+<section id="about-data">
+    <h2>Data</h2>
+    <article class="concept" id="problem">
+        <h3>Problem</h3>
+        <p>What the network has to learn. Points to sort, a curve to follow, or a table of answers.</p>
+        <p class="soft">Start with the circle. Spirals are the hardest: they need a bigger network and patience.</p>
+    </article>
+    <article class="concept" id="classes">
+        <h3>Classes</h3>
+        <p>How many groups there are to tell apart.</p>
+        <p class="soft">Each class gets its own output when there are more than two.</p>
+    </article>
+    <article class="concept" id="noise">
+        <h3>Noise</h3>
+        <p>Random error added to the examples, as real measurements have.</p>
+        <p class="soft">With a lot of noise a perfect score on the training points means the network has learnt the noise too.</p>
+    </article>
+    <article class="concept" id="samples">
+        <h3>Number of points</h3>
+        <p>How many examples there are, before some are held back for testing.</p>
+        <p class="soft">More examples are the best cure for overfitting.</p>
+    </article>
+    <article class="concept" id="test-set">
+        <h3>Test set</h3>
+        <p>Examples kept back and never trained on, to see whether the network learnt the pattern or just the examples.</p>
+        <p class="soft">Trust the test loss rather than the training loss.</p>
+        <p><a href="tutorial.html#network">Hold some back in C#</a></p>
+    </article>
+    <article class="concept" id="scaling">
+        <h3>Scaling</h3>
+        <p>Taking the average off each column of numbers and dividing by its spread, so that they all sit around 0 and are about the same size.</p>
+        <p class="soft">Without it, a weight in grams would drown out a length in centimetres. The average and spread come from the training rows only. Answers that are amounts are scaled too, so the loss isn't in the file's units, but the typical error is.</p>
+        <p><code>scaled = (value − average) / spread</code></p>
+        <p><a href="guide.html#csv">Use your own data</a></p>
+    </article>
+    <article class="concept" id="guessing">
+        <h3>Just guessing</h3>
+        <p>The score for not learning anything: always giving the commonest answer, or the average amount.</p>
+        <p class="soft">90% right sounds good, but not if 90% of the rows have the same answer. A network is only worth having if it beats this.</p>
+        <p><a href="guide.html#csv">Use your own data</a></p>
+    </article>
+</section>
+
+<section id="about-when-it-goes-wrong">
+    <h2>When it goes wrong</h2>
+    <article class="concept" id="overfitting">
+        <h3>Overfitting</h3>
+        <p>The network has memorised its examples, so it does well on them and worse on new ones.</p>
+        <p class="soft">The sign is the test loss rising while the training loss falls. Use more examples, a smaller network, L2 or dropout, or stop earlier.</p>
+        <p><a href="guide.html#warnings">How the app warns you</a></p>
+    </article>
+    <article class="concept" id="vanishing-gradients">
+        <h3>Vanishing gradients</h3>
+        <p>Blame shrinks at each layer on its way back, so the first layers of a deep network hardly learn.</p>
+        <p class="soft">Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole.</p>
+        <p><a href="history.html#layers">How it was discovered</a></p>
+    </article>
+    <article class="concept" id="dead-relu">
+        <h3>Dead neurons</h3>
+        <p>A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.</p>
+        <p class="soft">A big step usually causes it. Leaky ReLU avoids it by keeping a small slope on the negative side.</p>
+        <p><a href="guide.html#warnings">How the app warns you</a></p>
+    </article>
+</section>
+
+<section id="about-language-models">
+    <h2>Language models</h2>
+    <article class="concept" id="token">
+        <h3>Token</h3>
+        <p>A piece of text as a number. Here each character is a token; large models use pieces of words.</p>
+        <p class="soft">The model never sees letters, only which entry in its list each one is.</p>
+    </article>
+    <article class="concept" id="embedding">
+        <h3>Embedding</h3>
+        <p>The list of numbers that stands for a token inside the model. It's learnt, so tokens used in similar ways end up with similar numbers.</p>
+        <p class="soft">A larger size can hold more about each token but is slower. A second embedding says where in the text the token is.</p>
+    </article>
+    <article class="concept" id="context">
+        <h3>Context length</h3>
+        <p>How many tokens the model can look back over. It forgets anything earlier.</p>
+        <p class="soft">Short contexts train faster but lose the thread of a sentence.</p>
+    </article>
+    <article class="concept" id="attention">
+        <h3>Attention</h3>
+        <p>How a token gathers information from earlier ones. Each one asks a question, and takes most from the tokens that answer it best.</p>
+        <p class="soft">In the picture, each row is a character and the bright squares are what it looked at. It can't look ahead, so half the picture is empty.</p>
+        <p><code>softmax(QKᵀ / √width) V</code></p>
+        <p><a href="history.html#attention">Where it came from</a></p>
+    </article>
+    <article class="concept" id="heads">
+        <h3>Attention heads</h3>
+        <p>Several attentions side by side, each free to look for something different.</p>
+        <p class="soft">One head often looks at the character just before, while another looks for the start of the word.</p>
+    </article>
+    <article class="concept" id="blocks">
+        <h3>Blocks</h3>
+        <p>A block is attention followed by a small network. Stacking them lets later blocks work on what earlier ones found.</p>
+        <p class="soft">GPT-3 had 96 blocks. This has one to four.</p>
+    </article>
+    <article class="concept" id="temperature">
+        <h3>Temperature</h3>
+        <p>How adventurous to be when choosing the next token.</p>
+        <p class="soft">Near 0 it always takes its favourite. Around 0.8 is lively. Above 1.5 it falls apart.</p>
+        <p><a href="tutorial.html#language">Try it in C#</a></p>
+    </article>
+    <article class="concept" id="top-k">
+        <h3>Top-k</h3>
+        <p>Only choose from this many of the likeliest tokens.</p>
+        <p class="soft">It stops the occasional wild choice. 0 turns it off.</p>
+    </article>
+    <article class="concept" id="chatgpt">
+        <h3>How this relates to ChatGPT</h3>
+        <p>ChatGPT is built on the same kind of model, a transformer, and writes the same way: guess the next token, add it, repeat. Its models have millions of times more parameters, learnt from far more text, and their full design isn't public.</p>
+        <p class="soft">They are also trained further on examples of good answers and on people's feedback. This one only copies the style of a page of text, so expect it to repeat it or talk nonsense.</p>
+        <p><a href="tutorial.html#language">Write a tiny language model</a></p>
+    </article>
+</section>
+<!-- end of concepts -->
+</div>
+</div>
+</main>
+<footer>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="concepts.html">Concepts</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
+</footer>
+</body>
+</html>
