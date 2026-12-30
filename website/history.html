@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A short history of neural networks</title>
+    <meta name="description" content="From the perceptron to ChatGPT: a short history of neural networks, with the parts you can try for yourself.">
+    <meta name="theme-color" content="#12263f">
+    <link rel="icon" type="image/svg+xml" href="img/appicon.svg">
+    <link rel="apple-touch-icon" href="img/appicon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+    <a class="brand" href="index.html"><img src="img/appicon.svg" width="34" height="34" alt="">Neural Network Lab</a>
+    <a href="index.html#inside">What's inside</a>
+    <a href="index.html#run">Run it</a>
+    <a href="tutorial.html">Tutorial</a>
+    <a href="history.html" aria-current="page">History</a>
+    <a href="guide.html">Guide</a>
+    <a href="https://github.com/putridparrot/NeuralNetworkLab">GitHub</a>
+</header>
+<main id="main">
+<div class="guide">
+<nav class="toc" aria-label="Contents">
+    <a href="#neuron">One neuron</a>
+    <a href="#layers">Hidden layers</a>
+    <a href="#deep">Going deep</a>
+    <a href="#attention">Attention</a>
+    <a href="#size">How much they grew</a>
+</nav>
+<div>
+<div class="intro">
+    <h1>A short history of neural networks</h1>
+    <p>Neural networks aren't new. The first one that learnt was shown in 1958, and the subject has been written off and revived since. This is how it got from one neuron to ChatGPT.</p>
+    <p>Many of these steps are small enough to try for yourself, in the app or the tutorial. It's a selection, not the whole story: a great many people are left out.</p>
+</div>
+
+<section id="neuron">
+    <h2>1943–1969: one neuron</h2>
+    <p>The idea is older than most computers. It begins with a guess about how the brain might work.</p>
+    <ol class="years">
+        <li><span class="year">1943</span><div><h3>A neuron, on paper</h3><p>Warren McCulloch and Walter Pitts describe a nerve cell as a tiny yes-or-no device: add up the signals coming in, and fire if there are enough. They show that networks of these can work out any logical statement.</p><p>Nothing learns yet. Every connection has to be set by hand.</p><p class="see"><b>See it yourself:</b> the <a href="tutorial.html#neuron">umbrella neuron</a> in the tutorial has its weights set by hand too.</p><p class="soft paper"><a href="https://doi.org/10.1007/BF02478259">A logical calculus of the ideas immanent in nervous activity</a>, McCulloch and Pitts</p></div></li>
+        <li><span class="year">1958</span><div><h3>The perceptron</h3><p>Frank Rosenblatt adds the missing part: a rule for learning. Show the perceptron an example, and if it gets the answer wrong, nudge its weights towards the right one.</p><p>It is first shown to the press as a program on an IBM computer. The <i>New York Times</i> calls it the embryo of a computer "designed to read and grow wiser".</p><p>The machine built for the job, the Mark I Perceptron, follows. It looks at the world through 400 light sensors, and electric motors turn dials to change its weights.</p><p class="see"><b>See it yourself:</b> teach a single neuron a <a href="guide.html#gates">logic gate</a> in the Lab.</p><p class="soft paper"><a href="https://doi.org/10.1037/h0042519">The perceptron: a probabilistic model for information storage and organization in the brain</a>, Rosenblatt. <a href="https://news.cornell.edu/stories/2019/09/professors-perceptron-paved-way-ai-60-years-too-soon">Cornell's account of the story</a></p></div></li>
+        <li><span class="year">1960</span><div><h3>Learning downhill</h3><p>Bernard Widrow and Ted Hoff build ADALINE. Rather than only asking "right or wrong?", it measures <i>how far</i> wrong it is and takes a small step to reduce that. This is gradient descent, and networks still learn this way.</p><p class="see"><b>See it yourself:</b> <a href="tutorial.html#learning">chapter 2</a> of the tutorial uses the same rule to find a straight line.</p><p class="soft paper">Adaptive switching circuits, Widrow and Hoff</p></div></li>
+        <li><span class="year">1969</span><div><h3>The trouble with one layer</h3><p>In their book <i>Perceptrons</i>, Marvin Minsky and Seymour Papert prove that there are simple things a single layer can never do. XOR is the famous example: no one straight line can separate its answers.</p><p>People already knew that more layers would help. What nobody had was a good way to train them. Interest and funding drained away, though historians still argue over how much of that was the book's doing.</p><p class="see"><b>See it yourself:</b> <a href="tutorial.html#limits">watch one neuron fail at XOR</a>, or try it in the <a href="guide.html#lessons">lessons</a>.</p></div></li>
+    </ol>
+</section>
+
+<section id="layers">
+    <h2>1970–1998: hidden layers</h2>
+    <p>The way out was to put neurons between the input and the output, and find a way to tell each one how much it was to blame.</p>
+    <ol class="years">
+        <li><span class="year">1970s</span><div><h3>The answer, mostly unnoticed</h3><p>Seppo Linnainmaa publishes the key piece of maths in 1970: an efficient way to work backwards through a long calculation, finding how much each step affected the result. In 1974 Paul Werbos suggests using it to train networks. Few people notice.</p></div></li>
+        <li><span class="year">1982</span><div><h3>A network that remembers</h3><p>John Hopfield, a physicist, designs a network that stores patterns and can recall a whole one from a damaged part. It helps bring people back to the subject.</p><p class="soft paper"><a href="https://doi.org/10.1073/pnas.79.8.2554">Neural networks and physical systems with emergent collective computational abilities</a>, Hopfield</p></div></li>
+        <li><span class="year">1986</span><div><h3>Backpropagation</h3><p>David Rumelhart, Geoffrey Hinton and Ronald Williams show that passing the blame backwards really does train hidden layers, and that those layers discover useful features by themselves. They weren't the first to have the idea, but this is the paper that made it catch on.</p><p class="see"><b>See it yourself:</b> <a href="tutorial.html#hidden">chapter 4</a> of the tutorial solves XOR this way, and the app's <a href="guide.html#steps">Step through</a> page shows every sum.</p><p class="soft paper"><a href="https://doi.org/10.1038/323533a0">Learning representations by back-propagating errors</a>, Rumelhart, Hinton and Williams</p></div></li>
+        <li><span class="year">1989</span><div><h3>Reading handwriting</h3><p>Yann LeCun and colleagues at Bell Labs train a network to read handwritten zip codes from real US mail. It is <b>convolutional</b>: small detectors slide across the picture, so a stroke is recognised wherever it appears. Kunihiko Fukushima's neocognitron had used a similar layout in 1980.</p><p>By 1998 a later version, LeNet-5, is described, and networks like it are reading bank cheques.</p><p class="see"><b>See it yourself:</b> draw your own on the <a href="guide.html#digits">Digits</a> page. It uses a plain network rather than a convolutional one.</p><p class="soft paper"><a href="https://doi.org/10.1162/neco.1989.1.4.541">Backpropagation applied to handwritten zip code recognition</a>, LeCun and others. <a href="https://doi.org/10.1109/5.726791">Gradient-based learning applied to document recognition</a>, LeCun, Bottou, Bengio and Haffner</p></div></li>
+        <li><span class="year">1991</span><div><h3>Why deep networks won't learn</h3><p>Sepp Hochreiter, then a student, works out why adding layers so often makes things worse. The blame can shrink at every layer it passes back through, until the first layers hear almost nothing. This is the <b>vanishing gradient</b>.</p><p>In 1997 he and Jürgen Schmidhuber publish the LSTM, a network for sequences that is built to get around it. For years it is a favourite for speech and translation.</p><p class="see"><b>See it yourself:</b> the <a href="guide.html#lessons">lesson</a> on vanishing gradients lets you watch the signal fade.</p><p class="soft paper"><a href="https://doi.org/10.1162/neco.1997.9.8.1735">Long short-term memory</a>, Hochreiter and Schmidhuber</p></div></li>
+    </ol>
+</section>
+
+<section id="deep">
+    <h2>2003–2015: going deep</h2>
+    <p>The ideas were mostly in place. What was missing was enough examples, enough computing power, and a few practical tricks.</p>
+    <figure class="part">
+        <svg class="drawing thin" viewBox="0 0 680 246" role="img" aria-label="Three networks: inputs joined straight to one output, then the same with one hidden layer, then one with many hidden layers">
+            <line x1="40" y1="65" x2="130" y2="95"/><line x1="40" y1="95" x2="130" y2="95"/><line x1="40" y1="125" x2="130" y2="95"/><circle cx="40" cy="65" r="9"/><circle cx="40" cy="95" r="9"/><circle cx="40" cy="125" r="9"/><circle cx="130" cy="95" r="9"/>
+            <line x1="230" y1="65" x2="305" y2="50"/><line x1="230" y1="95" x2="305" y2="50"/><line x1="230" y1="125" x2="305" y2="50"/><line x1="230" y1="65" x2="305" y2="80"/><line x1="230" y1="95" x2="305" y2="80"/><line x1="230" y1="125" x2="305" y2="80"/><line x1="230" y1="65" x2="305" y2="110"/><line x1="230" y1="95" x2="305" y2="110"/><line x1="230" y1="125" x2="305" y2="110"/><line x1="230" y1="65" x2="305" y2="140"/><line x1="230" y1="95" x2="305" y2="140"/><line x1="230" y1="125" x2="305" y2="140"/><line x1="305" y1="50" x2="380" y2="95"/><line x1="305" y1="80" x2="380" y2="95"/><line x1="305" y1="110" x2="380" y2="95"/><line x1="305" y1="140" x2="380" y2="95"/><circle cx="230" cy="65" r="9"/><circle cx="230" cy="95" r="9"/><circle cx="230" cy="125" r="9"/><circle cx="305" cy="50" r="9"/><circle cx="305" cy="80" r="9"/><circle cx="305" cy="110" r="9"/><circle cx="305" cy="140" r="9"/><circle cx="380" cy="95" r="9"/>
+            <line x1="470" y1="65" x2="506" y2="35"/><line x1="470" y1="95" x2="506" y2="35"/><line x1="470" y1="125" x2="506" y2="35"/><line x1="470" y1="65" x2="506" y2="65"/><line x1="470" y1="95" x2="506" y2="65"/><line x1="470" y1="125" x2="506" y2="65"/><line x1="470" y1="65" x2="506" y2="95"/><line x1="470" y1="95" x2="506" y2="95"/><line x1="470" y1="125" x2="506" y2="95"/><line x1="470" y1="65" x2="506" y2="125"/><line x1="470" y1="95" x2="506" y2="125"/><line x1="470" y1="125" x2="506" y2="125"/><line x1="470" y1="65" x2="506" y2="155"/><line x1="470" y1="95" x2="506" y2="155"/><line x1="470" y1="125" x2="506" y2="155"/><line x1="506" y1="35" x2="542" y2="35"/><line x1="506" y1="65" x2="542" y2="35"/><line x1="506" y1="95" x2="542" y2="35"/><line x1="506" y1="125" x2="542" y2="35"/><line x1="506" y1="155" x2="542" y2="35"/><line x1="506" y1="35" x2="542" y2="65"/><line x1="506" y1="65" x2="542" y2="65"/><line x1="506" y1="95" x2="542" y2="65"/><line x1="506" y1="125" x2="542" y2="65"/><line x1="506" y1="155" x2="542" y2="65"/><line x1="506" y1="35" x2="542" y2="95"/><line x1="506" y1="65" x2="542" y2="95"/><line x1="506" y1="95" x2="542" y2="95"/><line x1="506" y1="125" x2="542" y2="95"/><line x1="506" y1="155" x2="542" y2="95"/><line x1="506" y1="35" x2="542" y2="125"/><line x1="506" y1="65" x2="542" y2="125"/><line x1="506" y1="95" x2="542" y2="125"/><line x1="506" y1="125" x2="542" y2="125"/><line x1="506" y1="155" x2="542" y2="125"/><line x1="506" y1="35" x2="542" y2="155"/><line x1="506" y1="65" x2="542" y2="155"/><line x1="506" y1="95" x2="542" y2="155"/><line x1="506" y1="125" x2="542" y2="155"/><line x1="506" y1="155" x2="542" y2="155"/><line x1="542" y1="35" x2="578" y2="35"/><line x1="542" y1="65" x2="578" y2="35"/><line x1="542" y1="95" x2="578" y2="35"/><line x1="542" y1="125" x2="578" y2="35"/><line x1="542" y1="155" x2="578" y2="35"/><line x1="542" y1="35" x2="578" y2="65"/><line x1="542" y1="65" x2="578" y2="65"/><line x1="542" y1="95" x2="578" y2="65"/><line x1="542" y1="125" x2="578" y2="65"/><line x1="542" y1="155" x2="578" y2="65"/><line x1="542" y1="35" x2="578" y2="95"/><line x1="542" y1="65" x2="578" y2="95"/><line x1="542" y1="95" x2="578" y2="95"/><line x1="542" y1="125" x2="578" y2="95"/><line x1="542" y1="155" x2="578" y2="95"/><line x1="542" y1="35" x2="578" y2="125"/><line x1="542" y1="65" x2="578" y2="125"/><line x1="542" y1="95" x2="578" y2="125"/><line x1="542" y1="125" x2="578" y2="125"/><line x1="542" y1="155" x2="578" y2="125"/><line x1="542" y1="35" x2="578" y2="155"/><line x1="542" y1="65" x2="578" y2="155"/><line x1="542" y1="95" x2="578" y2="155"/><line x1="542" y1="125" x2="578" y2="155"/><line x1="542" y1="155" x2="578" y2="155"/><line x1="578" y1="35" x2="614" y2="35"/><line x1="578" y1="65" x2="614" y2="35"/><line x1="578" y1="95" x2="614" y2="35"/><line x1="578" y1="125" x2="614" y2="35"/><line x1="578" y1="155" x2="614" y2="35"/><line x1="578" y1="35" x2="614" y2="65"/><line x1="578" y1="65" x2="614" y2="65"/><line x1="578" y1="95" x2="614" y2="65"/><line x1="578" y1="125" x2="614" y2="65"/><line x1="578" y1="155" x2="614" y2="65"/><line x1="578" y1="35" x2="614" y2="95"/><line x1="578" y1="65" x2="614" y2="95"/><line x1="578" y1="95" x2="614" y2="95"/><line x1="578" y1="125" x2="614" y2="95"/><line x1="578" y1="155" x2="614" y2="95"/><line x1="578" y1="35" x2="614" y2="125"/><line x1="578" y1="65" x2="614" y2="125"/><line x1="578" y1="95" x2="614" y2="125"/><line x1="578" y1="125" x2="614" y2="125"/><line x1="578" y1="155" x2="614" y2="125"/><line x1="578" y1="35" x2="614" y2="155"/><line x1="578" y1="65" x2="614" y2="155"/><line x1="578" y1="95" x2="614" y2="155"/><line x1="578" y1="125" x2="614" y2="155"/><line x1="578" y1="155" x2="614" y2="155"/><line x1="614" y1="35" x2="650" y2="80"/><line x1="614" y1="65" x2="650" y2="80"/><line x1="614" y1="95" x2="650" y2="80"/><line x1="614" y1="125" x2="650" y2="80"/><line x1="614" y1="155" x2="650" y2="80"/><line x1="614" y1="35" x2="650" y2="110"/><line x1="614" y1="65" x2="650" y2="110"/><line x1="614" y1="95" x2="650" y2="110"/><line x1="614" y1="125" x2="650" y2="110"/><line x1="614" y1="155" x2="650" y2="110"/><circle cx="470" cy="65" r="9"/><circle cx="470" cy="95" r="9"/><circle cx="470" cy="125" r="9"/><circle cx="506" cy="35" r="9"/><circle cx="506" cy="65" r="9"/><circle cx="506" cy="95" r="9"/><circle cx="506" cy="125" r="9"/><circle cx="506" cy="155" r="9"/><circle cx="542" cy="35" r="9"/><circle cx="542" cy="65" r="9"/><circle cx="542" cy="95" r="9"/><circle cx="542" cy="125" r="9"/><circle cx="542" cy="155" r="9"/><circle cx="578" cy="35" r="9"/><circle cx="578" cy="65" r="9"/><circle cx="578" cy="95" r="9"/><circle cx="578" cy="125" r="9"/><circle cx="578" cy="155" r="9"/><circle cx="614" cy="35" r="9"/><circle cx="614" cy="65" r="9"/><circle cx="614" cy="95" r="9"/><circle cx="614" cy="125" r="9"/><circle cx="614" cy="155" r="9"/><circle cx="650" cy="80" r="9"/><circle cx="650" cy="110" r="9"/>
+            <text x="85" y="212">1958</text><text x="85" y="234" class="note">one layer</text><text x="305" y="212">1986</text><text x="305" y="234" class="note">a hidden layer</text><text x="560" y="212">2012</text><text x="560" y="234" class="note">many layers</text>
+        </svg>
+        <figcaption>The shape of the idea over the years. These are sketches: the real ones had far more neurons.</figcaption>
+    </figure>
+    <ol class="years">
+        <li><span class="year">2003</span><div><h3>Guessing the next word</h3><p>Yoshua Bengio and colleagues train a network to predict the next word from the few before it. It's an ordinary network with a fixed window on the text.</p><p class="see"><b>See it yourself:</b> <a href="tutorial.html#language">chapter 7</a> of the tutorial does the same thing with characters.</p><p class="soft paper"><a href="https://www.jmlr.org/papers/v3/bengio03a.html">A neural probabilistic language model</a>, Bengio, Ducharme, Vincent and Jauvin</p></div></li>
+        <li><span class="year">2010</span><div><h3>Better starting points</h3><p>Xavier Glorot and Yoshua Bengio show that part of the trouble with deep networks is how their weights start out, and suggest a better way to choose them, now often called Xavier. Around the same time ReLU, a very simple activation function, turns out to keep the signal alive where sigmoid lets it fade.</p><p class="see"><b>See it yourself:</b> the <a href="guide.html#lessons">lessons</a> on where weights start and on activations.</p><p class="soft paper"><a href="https://proceedings.mlr.press/v9/glorot10a.html">Understanding the difficulty of training deep feedforward neural networks</a>, Glorot and Bengio</p></div></li>
+        <li><span class="year">2012</span><div><h3>AlexNet</h3><p>Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton enter a deep convolutional network in a contest to name what's in a photo. Allowed five guesses, it misses 15.3% of the time. The next best entry misses 26.2%.</p><p>It was trained for five to six days on two graphics cards made for playing games. After this, much of the field switches to neural networks.</p><p class="soft paper"><a href="https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks">ImageNet classification with deep convolutional neural networks</a>, Krizhevsky, Sutskever and Hinton</p></div></li>
+        <li><span class="year">2014</span><div><h3>Adam</h3><p>Diederik Kingma and Jimmy Ba publish Adam, which gives every weight its own step size and adjusts it as it goes. It becomes one of the most used ways to train a network.</p><p class="see"><b>See it yourself:</b> choose Adam in the <a href="guide.html#lab">Lab</a> and compare it with plain gradient descent.</p><p class="soft paper"><a href="https://arxiv.org/abs/1412.6980">Adam: a method for stochastic optimization</a>, Kingma and Ba</p></div></li>
+        <li><span class="year">2015</span><div><h3>152 layers</h3><p>Kaiming He and colleagues at Microsoft add shortcuts that let the signal skip past layers. With an easy way through, very deep networks become trainable. Their ResNet has up to 152 layers.</p><p class="soft paper"><a href="https://arxiv.org/abs/1512.03385">Deep residual learning for image recognition</a>, He, Zhang, Ren and Sun</p></div></li>
+    </ol>
+</section>
+
+<section id="attention">
+    <h2>2017 onwards: attention</h2>
+    <p>The latest chapter is about language, and about size.</p>
+    <ol class="years">
+        <li><span class="year">2017</span><div><h3>The transformer</h3><p>A team at Google drops the older designs for handling sequences and relies on <b>attention</b>: for each word, the network works out which other words matter. It can also look at a whole text at once instead of one word at a time, so it trains much faster.</p><p class="see"><b>See it yourself:</b> <a href="guide.html#gpt">Tiny GPT</a> is a small transformer. You can see which characters it looks back at.</p><p class="soft paper"><a href="https://arxiv.org/abs/1706.03762">Attention is all you need</a>, Vaswani and others</p></div></li>
+        <li><span class="year">2018–2020</span><div><h3>Bigger, and bigger again</h3><p>OpenAI trains transformers to predict the next piece of text, and keeps making them larger: 117 million weights in the first GPT, and 175 billion in GPT-3 two years later. The largest can do tasks it was never specifically trained for, given a few examples in the prompt.</p><p class="soft paper"><a href="https://arxiv.org/abs/2005.14165">Language models are few-shot learners</a>, Brown and others</p></div></li>
+        <li><span class="year">2022</span><div><h3>ChatGPT</h3><p>On 30 November, OpenAI opens ChatGPT to the public. It is a GPT model trained further to hold a conversation, and millions of people meet a neural network they can talk to.</p></div></li>
+        <li><span class="year">2024</span><div><h3>A Nobel Prize</h3><p>John Hopfield and Geoffrey Hinton share the Nobel Prize in Physics, for discoveries that "enable machine learning with artificial neural networks".</p><p class="soft paper"><a href="https://www.nobelprize.org/prizes/physics/2024/press-release/">The Nobel Prize press release</a></p></div></li>
+    </ol>
+</section>
+
+<section id="size">
+    <h2>How much they grew</h2>
+    <p>A weight is one adjustable number. The first row is the network you write in <a href="tutorial.html#digits">chapter 6</a> of the tutorial.</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Network</th><th>Year</th><th>Weights and biases</th><th>Compared with yours</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">The tutorial's digit reader</th><td>Today</td><td>2,410</td><td></td></tr>
+            <tr><th scope="row">LeNet-5</th><td>1998</td><td>about 60,000</td><td>25 times</td></tr>
+            <tr><th scope="row">AlexNet</th><td>2012</td><td>about 60 million</td><td>25 thousand times</td></tr>
+            <tr><th scope="row">GPT-3</th><td>2020</td><td>175 billion</td><td>73 million times</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every one of them learns the same way: make a guess, measure how wrong it was, pass the blame back, and adjust. That part you can <a href="tutorial.html">write yourself</a>.</p>
+</section>
+</div>
+</div>
+</main>
+<footer>
+    <div>Neural Network Lab. <a href="guide.html">User guide</a> · <a href="tutorial.html">Tutorial</a> · <a href="history.html">History</a> · <a href="https://github.com/putridparrot/NeuralNetworkLab">Source code</a></div>
+    <div>Digits: <i>Optical Recognition of Handwritten Digits</i>, E. Alpaydin and C. Kaynak (1998), UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C50P49">doi.org/10.24432/C50P49</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</div>
+    <div>Neural Network Lab isn't affiliated with or endorsed by OpenAI. ChatGPT is OpenAI's product, mentioned only for comparison.</div>
+</footer>
+</body>
+</html>

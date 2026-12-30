@@ -46,7 +46,7 @@ Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 | `src/NeuralNetworkLab.Desktop` | The window. |
 | `tests` | `dotnet test NeuralNetworkLab.slnx` |
 | `tools/preview` | The same UI in a browser, to check it. Also takes the screenshots (`--shots`) and makes the app's icon from its SVGs (`--icons`). |
-| `website` | The website, user guide and [tutorial](website/tutorial.html): plain HTML and CSS, no build. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. |
+| `website` | The website, user guide, [tutorial](website/tutorial.html) and [short history](website/history.html): plain HTML and CSS, no build. The tests run the programs in `website/samples` and check the tutorial shows them, and their output, exactly. |
 
 To see how learning works, read these in order:
 
