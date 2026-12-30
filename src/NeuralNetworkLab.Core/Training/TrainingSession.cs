@@ -16,7 +16,8 @@ public sealed class TrainingSession : BackgroundTrainer
 
     private readonly DenseNetwork _network;
     private readonly Random _random;
-    private readonly int[] _order;
+    private IReadOnlyList<Sample> _examples;
+    private int[] _order; // places in _examples
     private readonly List<LossPoint> _history = [];
     private readonly double[] _gradientSizes;
     private readonly int[] _dead;
@@ -38,6 +39,7 @@ public sealed class TrainingSession : BackgroundTrainer
         Data = dataset ?? DatasetBuilder.Build(_spec);
         _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed, _spec.Filters);
         _random = new Random(_spec.Seed);
+        _examples = Data.Train;
         _order = Enumerable.Range(0, Data.Train.Count).ToArray();
         _random.Shuffle(_order);
         _optimiserKind = _spec.Optimiser;
@@ -91,6 +93,20 @@ public sealed class TrainingSession : BackgroundTrainer
         }
     });
 
+    /// <summary>
+    /// Learns from these as well as the data from now on, in place of any given before. What it has learnt so far is kept, and
+    /// the training score is still for the data alone.
+    /// </summary>
+    /// <param name="extra">The examples to add.</param>
+    /// <param name="times">How often each comes up in an epoch: a few would hardly count among thousands.</param>
+    public void AlsoLearn(IReadOnlyList<Sample> extra, int times) => WithState(() =>
+    {
+        _examples = extra.Count == 0 ? Data.Train : [.. Data.Train, .. Enumerable.Repeat(extra, times).SelectMany(e => e)];
+        _order = Enumerable.Range(0, _examples.Count).ToArray();
+        _random.Shuffle(_order);
+        _position = 0;
+    });
+
     /// <summary>Changes one weight, or a neuron's bias (<paramref name="input"/> null), by hand.</summary>
     public void SetWeight(int layer, int neuron, int? input, float value) => WithState(() =>
     {
@@ -137,7 +153,7 @@ public sealed class TrainingSession : BackgroundTrainer
         _network.ClearGradients();
         for (var i = 0; i < count; i++)
         {
-            var sample = Data.Train[_order[_position + i]];
+            var sample = _examples[_order[_position + i]];
             _network.Forward(sample.Inputs, spec.Dropout, _random);
             _network.Backward(sample.Target, spec.Loss);
         }

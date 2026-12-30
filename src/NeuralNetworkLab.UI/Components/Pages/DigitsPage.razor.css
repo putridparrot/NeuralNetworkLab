@@ -18,3 +18,12 @@
 .dg-filters img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; display: block; }
 .dg-settings ::deep .nl-field { width: auto; }
 .dg-settings ::deep .nl-select { width: 96px; min-width: 0; }
+
+.dg-teach { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dg-teach .nl-chip { min-width: 30px; }
+.dg-teach .nl-chip:disabled { opacity: 0.4; cursor: default; }
+.dg-own { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 10px; max-height: 260px; overflow-y: auto; }
+.dg-own figure { margin: 0; font-size: 12px; position: relative; }
+.dg-own img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; border: 2px solid transparent; display: block; }
+.dg-own .wrong img { border-color: var(--nl-negative); }
+.dg-own .nl-x { position: absolute; left: 56px; top: 0; }

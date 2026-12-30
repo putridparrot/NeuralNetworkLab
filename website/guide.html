@@ -275,6 +275,15 @@
     </ol>
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
+    <h3 id="teach">Teach it your handwriting</h3>
+    <p class="soft">This is new, and isn't in version 0.4.0. It will be in the next one.</p>
+    <ol>
+        <li>Draw a digit it gets wrong, then press the right number beside <b>What is it?</b> If you press the wrong one, just press another.</li>
+        <li>Press <kbd>Epoch</kbd> a few times. It carries on from what it already knows, with your drawing shown ten times in each pass through the digits.</li>
+        <li>Draw it again. Two or three drawings of each digit it struggles with work better than one, because you never draw it quite the same way twice.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/digits-own.webp" title="Open full size"><picture><source srcset="img/screens/digits-own-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-own.webp" width="2880" height="1800" alt="The Digits page after learning from three drawn 5s" loading="lazy"></picture></a><figcaption>Three drawings of a 5 it used to misread, and what it makes of them now.</figcaption></figure>
+    <p><b>Your own digits</b> lists what you've added and marks any it still gets wrong. They're kept on your computer until you remove them, and a <a href="#sweep">sweep</a> on the digits learns from them too. Getting those right doesn't prove much, as it has seen them. The real test is a new drawing. There can be a price: with filters off, teaching it 5s with a curled tail made it take a few more real 0s for 5s, about 5 of 178 instead of 2. With 16 filters it didn't. Training a little further like this is called <a href="concepts.html#fine-tuning">fine-tuning</a>.</p>
     <h3 id="filters">Turn on filters</h3>
     <p>To begin with, the network has a separate weight for every pixel. It doesn't know which pixels are next to each other, and if a digit moves by one pixel, that's a different picture to it. The page shows how many test digits it still gets right when they're moved one pixel sideways. It's about half.</p>
     <p>Set <b>Filters</b> to 4, 8 or 16. Each filter is 3×3 weights that slide over the whole picture, so it can spot a stroke wherever it is. This is a <b>convolutional network</b>, the kind that <a href="history.html#layers">read handwritten zip codes in 1989</a>. Draw a digit and each filter shows where it found its pattern.</p>

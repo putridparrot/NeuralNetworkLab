@@ -56,7 +56,7 @@
                 <div class="nl-card nl-stack">
                     <div class="nl-row"><span class="nl-card-title">Draw a digit</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="Clear">Clear</button></div>
                     <div class="dg-draw">
-                        <DrawingPad Strokes="Digits.Strokes" OnDrawn="Recognise" />
+                        <DrawingPad Strokes="Digits.Strokes" OnDrawn="Drawn" />
                         <div class="nl-stack">
                             <div>
                                 <div class="nl-dim">What the network is given</div>
@@ -68,8 +68,49 @@
                             <Bars Items="@Enumerable.Range(0, 10).Select(i => (i.ToString(), (double)(_guess?[i] ?? 0)))" />
                         </div>
                     </div>
+                    <div class="dg-teach">
+                        <span>What is it? <Explain Id="fine-tuning" /></span>
+                        @for (var i = 0; i < 10; i++)
+                        {
+                            var digit = i;
+                            var chosen = Digits.Taught?.Digit == digit;
+                            <button type="button" class="nl-chip @(chosen ? "on" : "")" aria-pressed="@(chosen ? "true" : "false")" aria-label="@($"It's a {digit}")" title="@($"Learn from this drawing as a {digit}")" disabled="@(Digits.Strokes.Count == 0)" @onclick="@(() => Teach(digit))">@digit</button>
+                        }
+                    </div>
+                    <span class="nl-dim" role="status">@TeachText</span>
                     <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests. Nearly all its 7s had a bar across, for example, so a plain 7 can fool it.")</span>
                 </div>
+
+                @if (Own.All.Count > 0 || Own.Error is not null)
+                {
+                    <div class="nl-card nl-stack">
+                        <div class="nl-row"><span class="nl-card-title">Your own digits</span><span class="nl-spacer"></span>
+                            @if (Own.All.Count > 0)
+                            {
+                                <button type="button" class="nl-chip" @onclick="RemoveAll">@(_removing ? "Press again to remove them all" : "Remove all")</button>
+                            }
+                        </div>
+                        @if (Own.Error is not null)
+                        {
+                            <span role="alert">@Own.Error</span>
+                        }
+                        @if (_own.Length > 0)
+                        {
+                            <span class="nl-dim">It learns from these too, each @OwnDigits.Times times an epoch, and gets <b class="dg-own-right">@_own.Count(o => o.Guess == o.Drawing.Digit) of @_own.Length</b> right. They're kept on this computer, and Reset doesn't remove them. The scores don't count them.</span>
+                            <div class="dg-own">
+                                @foreach (var own in _own)
+                                {
+                                    var right = own.Guess == own.Drawing.Digit;
+                                    <figure @key="own.Drawing" class="@(right ? "" : "wrong")">
+                                        <img src="@own.Picture" alt="@($"Your {own.Drawing.Digit}")" />
+                                        <button type="button" class="nl-x" title="Remove this drawing" aria-label="@($"Remove this {own.Drawing.Digit}")" @onclick="@(() => Remove(own.Drawing))">×</button>
+                                        <figcaption><b>@own.Drawing.Digit</b>@(right ? "" : $" seen as {own.Guess}")</figcaption>
+                                    </figure>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
 
                 @if (_filters.Length > 0)
                 {
@@ -152,8 +193,13 @@
     private string[] _maps = [];
     private double _moved;
     private int[,] _confusion = new int[10, 10];
+    private (OwnDigit Drawing, string Picture, int Guess)[] _own = [];
+    private bool _removing;
+    private bool _adding;
+    private bool _full;
 
     private ExperimentSpec Spec => Digits.Spec;
+    private OwnDigits Own => Digits.Own;
     private TrainingSnapshot Now => _session!.Current;
     private int Neurons => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Neurons : 24;
     private ActivationKind Kind => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Activation : ActivationKind.ReLU;
@@ -161,17 +207,18 @@
     protected override TimeSpan Every => TimeSpan.FromMilliseconds(150);
 
     // a change of settings replaces the session, so the state is asked for it each time
-    protected override object Watched => (Digits.Spec, _session?.Current, _session?.IsRunning, Theme.IsDark);
+    protected override object Watched => (Digits.Spec, _session?.Current, _session?.IsRunning, Own.All, Theme.IsDark);
 
     protected override async Task PrepareAsync()
     {
         var dark = Theme.IsDark;
         var session = await Task.Run(() => Digits.Session); // reads the digits the first time
         var snapshot = session.Current;
-        (_weights, _filters, _confusion, _moved) = await Task.Run(() => (
+        var drawings = Own.All;
+        (_weights, _filters, _confusion, _moved, _own) = await Task.Run(() => (
             snapshot.Network.Filters is null ? Pictures(snapshot.Network.Layers[0].Weights, DigitsDataset.Side, dark) : [],
             snapshot.Network.Filters is { } filters ? Pictures(filters.Weights, Convolution.Size, dark) : [],
-            Confusion(snapshot, session.Data), DigitsDataset.RightWhenMoved(snapshot.Network)));
+            Confusion(snapshot, session.Data), DigitsDataset.RightWhenMoved(snapshot.Network), Guesses(snapshot, drawings, dark)));
         _session = session;
         Recognise();
     }
@@ -217,11 +264,79 @@
         return counts;
     }
 
+    private static (OwnDigit, string, int)[] Guesses(TrainingSnapshot snapshot, IReadOnlyList<OwnDigit> drawings, bool dark)
+    {
+        var network = snapshot.Network.Clone();
+        return drawings.Select(d => (d, Seen(d.Example.Inputs, dark), Dataset.Largest(network.Forward(d.Example.Inputs)))).ToArray();
+    }
+
+    /// <summary>A digit as the network is given it.</summary>
+    private static string Seen(float[] image, bool dark)
+    {
+        var (from, to) = dark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        return Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, image.Select(v => Palette.Blend(from, to, v)).ToArray());
+    }
+
+    private string TeachText =>
+        _full ? $"You've added {OwnDigits.Most}, which is as many as it can take. Remove some to add more."
+        : Digits.Taught is not { } taught ? "If it's wrong, or not sure, say what you drew and it will learn from your drawing."
+        : _session!.IsRunning ? $"Added as a {taught.Digit}. It's learning from it now."
+        : Now.Epoch == 0 ? $"Added as a {taught.Digit}. Press Run, and it will learn from it along with the rest."
+        : $"Added as a {taught.Digit}. Press Epoch a few times and watch its guess. It keeps what it has learnt so far.";
+
+    private void Drawn()
+    {
+        Digits.Taught = null;
+        Recognise();
+    }
+
+    /// <summary>Adds the drawing, or puts it right if it was added as another digit.</summary>
+    private async Task Teach(int digit)
+    {
+        if (_adding || Digits.Strokes.Count == 0 || Digits.Taught?.Digit == digit)
+        {
+            return;
+        }
+
+        (_removing, _adding) = (false, true);
+        var strokes = Digits.Strokes.Select(s => s.ToArray()).ToArray();
+        var points = strokes.Sum(s => s.Length);
+        var added = await Task.Run(() => Own.Add(digit, strokes, instead: Digits.Taught)); // may wait for the epoch it's on
+        _full = added is null;
+        if (Digits.Strokes.Sum(s => s.Count) == points) // not if it was drawn on meanwhile
+        {
+            Digits.Taught = added ?? Digits.Taught;
+        }
+
+        _adding = false;
+    }
+
+    private async Task Remove(OwnDigit drawing)
+    {
+        (_removing, _full) = (false, false);
+        if (ReferenceEquals(Digits.Taught, drawing))
+        {
+            Digits.Taught = null;
+        }
+
+        await Task.Run(() => Own.Remove(drawing));
+    }
+
+    /// <summary>Takes two presses, as there's no getting them back.</summary>
+    private async Task RemoveAll()
+    {
+        _removing = !_removing;
+        if (!_removing)
+        {
+            (_full, Digits.Taught) = (false, null);
+            await Task.Run(Own.Clear);
+        }
+    }
+
     private void Recognise()
     {
         var image = DigitDrawing.ToImage(Digits.Strokes);
-        var (from, to) = Theme.IsDark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
-        _seen = Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, image.Select(v => Palette.Blend(from, to, v)).ToArray());
+        _seen = Seen(image, Theme.IsDark);
         if (Digits.Strokes.Count == 0 || _session is null)
         {
             (_guess, _maps) = (null, []);
@@ -236,7 +351,7 @@
     private void Clear()
     {
         Digits.Strokes.Clear();
-        Recognise();
+        Drawn();
     }
 
     private void Toggle()

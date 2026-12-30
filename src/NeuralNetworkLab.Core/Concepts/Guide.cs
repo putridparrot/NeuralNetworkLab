@@ -102,7 +102,7 @@ public static class GuideLibrary
     public static readonly Guide Digits = new("Handwritten digits",
         "Real handwriting, collected for research and shared by the UCI Machine Learning Repository: 3,823 digits to learn from and 1,797 to test on, written by different people. They come with the app. Each was scanned and shrunk to 8×8 grey squares.",
         "It's given 64 numbers, how dark each square is, and answers with ten, how likely each digit is. It doesn't know what a line or a loop is, or even which squares are next to each other, unless you turn on Filters.",
-        "The test score passes 90% within a few epochs, then creeps up to about 96%, or nearer 98% with 16 filters. The weight pictures start as random specks and pick up faint patterns. Your own drawings go wrong more often than the score suggests.",
+        "The test score passes 90% within a few epochs, then creeps up to about 96%, or nearer 98% with 16 filters. The weight pictures start as random specks and pick up faint patterns. Your own drawings go wrong more often than the score suggests. When one does, say what it is and train a little further.",
         "Set Hidden layers to 0. It still does well, and each weight picture becomes a rough stencil of its digit. Then set Filters to 16 and see what changes.");
 
     /// <param name="text">The training text's id, or anything else for the user's own.</param>

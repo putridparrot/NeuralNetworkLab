@@ -19,7 +19,13 @@ builder.WebHost.UseStaticWebAssets();
 builder.WebHost.UseUrls(address);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-builder.Services.AddNeuralNetworkLabUI(Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview")); // not your own settings
+var data = Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview"); // not your own settings
+if (shots is not null)
+{
+    File.Delete(Path.Combine(data, "digits.json")); // drawings from the last run would be in the pictures
+}
+
+builder.Services.AddNeuralNetworkLabUI(data);
 
 var app = builder.Build();
 app.UseStaticFiles();

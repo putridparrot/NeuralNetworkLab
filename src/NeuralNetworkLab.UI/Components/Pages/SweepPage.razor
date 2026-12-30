@@ -44,7 +44,7 @@
                 <button type="button" class="nl-chip @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" disabled="@(!on && State.Chosen.Count >= SweepState.MostValues)" @onclick="@(() => State.Toggle(option))">@option.Name</button>
             }
         </div>
-        <span class="nl-dim">Choose 2 to @SweepState.MostValues. Everything else stays as it is on @(State.OnDigits ? "the Digits page" : $"the Lab page, now set to {Problem.Name(State.Spec.Problem)}").</span>
+        <span class="nl-dim">Choose 2 to @SweepState.MostValues. Everything else stays as it is on @(State.OnDigits ? "the Digits page, along with any digits of your own" : $"the Lab page, now set to {Problem.Name(State.Spec.Problem)}").</span>
     </div>
 
     @if (Sweep is { } sweep)

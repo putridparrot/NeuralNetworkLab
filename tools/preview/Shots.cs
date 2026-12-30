@@ -90,6 +90,20 @@ internal static class Shots
             await p.Eval("document.querySelector('.dp').scrollIntoView()"); await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]);
             await p.Wait("document.querySelectorAll('.dg-map').length == 16", 5, "a map from each filter"); await p.Eval("document.querySelector('.nl-page').scrollIntoView()");
         }),
+        new("digits-own", "/digits", async p =>
+        {
+            await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run");
+            await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause");
+            foreach (var x in new[] { 0, 6, -8 }) // 5s with a tail that curls right round: it takes them for 0s
+            {
+                await p.Click("Clear");
+                await p.Draw(".dp", [(112 + x, 34), (85, 34), (83, 81), .. Enumerable.Range(0, 17).Select(i => (-120 + 20 * i) * Math.PI / 180).Select(a => ((int)(101 + (58 + x) * Math.Cos(a)), (int)(131 + 59 * Math.Sin(a))))]);
+                await p.Eval("document.querySelector('[aria-label=\"It\\'s a 5\"]').click()"); await Task.Delay(500);
+            }
+
+            for (var i = 0; i < 4; i++) { await p.Click("Epoch"); await Task.Delay(700); }
+            await p.WaitForText("3 of 3", 10); await p.Eval("document.querySelector('.dg-own').scrollIntoView({ block: 'end' })");
+        }),
         new("gpt", "/gpt", async p =>
         {
             await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1500", 90, "1,500 steps"); await p.Click("⏸ Pause");

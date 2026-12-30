@@ -87,6 +87,8 @@ public static class ConceptLibrary
             "Something that keeps rising soon goes past every value the network learnt from, and networks are poor at going further than their examples. The changes stay about the same size, so it has seen their like before. Statisticians call this differencing.", "change = value − the one before"),
         new("guessing", Data, "Just guessing", "The score for not learning anything: always giving the commonest answer or the average amount, or forecasting that nothing will change.",
             "90% right sounds good, but not if 90% of the rows have the same answer. A network is only worth having if it beats this."),
+        new("fine-tuning", Data, "Fine-tuning", "Training a network a little further, on new examples, instead of starting again. It keeps most of what it knew.",
+            "A few examples would be lost among thousands, so each one is shown many times. The old examples stay in the mix: trained on the new ones alone, a network soon forgets the rest. The new ones only teach it what they show, so a few drawings by one person help most with that person's writing."),
 
         new("overfitting", Trouble, "Overfitting", "The network has memorised its examples, so it does well on them and worse on new ones.",
             "The sign is the test loss rising while the training loss falls. Use more examples, a smaller network, L2 or dropout, or stop earlier."),
