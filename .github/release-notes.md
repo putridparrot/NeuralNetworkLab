@@ -2,9 +2,9 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Filters on the Digits page:** turn the network into a convolutional one, the kind made for pictures. Draw a digit and see where each filter finds its pattern. It reads digits better, and copes better when they move.
-- **A new lesson**, Seeing shapes, on why networks for pictures use filters.
-- **Sweep** can try different numbers of filters, and Concepts explains filters and pooling.
+- **Teach it your handwriting:** when the Digits page misreads a drawing, say what it is. It carries on from what it already knows and learns from your drawing too. Two or three of each troublesome digit work best.
+- **Your own digits** are listed with any it still gets wrong, and kept on your computer until you remove them. A sweep on the digits learns from them too.
+- **Concepts** explains fine-tuning.
 
 | Your computer | Download |
 |---|---|
