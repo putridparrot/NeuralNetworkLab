@@ -111,6 +111,7 @@ kbd { font: inherit; font-weight: 600; }
 .drawing .curve { fill: none; stroke: var(--blue); stroke-width: 3; } .drawing .ball { fill: var(--orange); stroke: var(--bg); }
 .drawing .on-blue { fill: #fff; } .drawing .back { fill: none; stroke: var(--soft); stroke-width: 2; } .drawing .tip { fill: var(--soft); }
 .drawing .plot { stroke: var(--line); } .drawing .yes { fill: var(--blue); stroke: none; } .drawing .no { fill: var(--orange); stroke: none; } .drawing .split-line { stroke: var(--ink); stroke-dasharray: 7 5; }
+.drawing rect.cell { fill: var(--card); stroke: var(--line); stroke-width: 1; } .drawing rect.ink { fill: var(--ink); stroke: none; } .drawing rect.window-box { fill: none; stroke: var(--orange); stroke-width: 3; }
 
 /* the concepts */
 .guide .terms { list-style: none; margin-top: 28px; padding: 0; columns: 3 145px; column-gap: 24px; }

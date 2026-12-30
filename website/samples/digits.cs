@@ -58,8 +58,8 @@ class Network
         return values;
     }
 
-    // One round of learning on one example.
-    public void Learn(double[] inputs, double[] answers, double rate)
+    // One round of learning on one example. Gives back the blame for the inputs.
+    public double[] Learn(double[] inputs, double[] answers, double rate)
     {
         double[] outputs = Predict(inputs);
         double[] blame = outputs.Zip(answers, (output, answer) => output - answer).ToArray();
@@ -67,6 +67,8 @@ class Network
         {
             blame = _layers[i].Backward(blame, rate);
         }
+
+        return blame;
     }
 }
 
