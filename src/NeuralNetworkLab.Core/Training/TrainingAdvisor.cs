@@ -68,7 +68,7 @@ public static class TrainingAdvisor
             if (test > 1.25 * best && test > 1.5 * now.TrainLoss && test - best > 0.01)
             {
                 advice.Add(new Advice(AdviceLevel.Warning, "Overfitting",
-                    $"The test loss was {best:0.###} and is now {test:0.###}, while the training loss kept falling. The network is memorising its examples. Try more points, fewer neurons, L2 or dropout.", "overfitting"));
+                    $"The test loss was {best:0.###} and is now {test:0.###}, while the training loss kept falling. The network is memorising its examples. Try more examples, fewer neurons, L2 or dropout.", "overfitting"));
             }
         }
 
@@ -91,7 +91,7 @@ public static class TrainingAdvisor
         {
             advice.Add(new Advice(AdviceLevel.Good, "Solved",
                 now.TestAccuracy is { } accuracy
-                    ? $"{accuracy:P0} right on points it never trained on. See how small a network can still do it."
+                    ? $"{accuracy:P0} right on examples it never trained on. See how small a network can still do it."
                     : "It gets the examples right. See how small a network can still do it.", "loss"));
         }
 
@@ -110,7 +110,7 @@ public static class TrainingAdvisor
 
     private static Advice Stuck(ExperimentSpec spec)
     {
-        var noBend = spec.HiddenLayers.Count == 0 && spec.Group != ProblemGroup.Table;
+        var noBend = spec.HiddenLayers.Count == 0 && spec.Group is not (ProblemGroup.Table or ProblemGroup.Csv);
         return noBend
             ? new Advice(AdviceLevel.Info, "Stuck: no hidden layer",
                 "Without a hidden layer the network can only draw a straight line through its inputs. Add a hidden layer, or an input that is already curved.", "hidden-layer")

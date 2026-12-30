@@ -99,6 +99,7 @@ public class SweepTests
     [InlineData(ProblemKind.Sine)]
     [InlineData(ProblemKind.GateXor)]
     [InlineData(ProblemKind.Table)]
+    [InlineData(ProblemKind.Csv)]
     public async Task EverySettingOnOfferCanBeSwept(ProblemKind problem)
     {
         var spec = new ExperimentSpec().WithProblem(problem) with { LearningRate = 0.02f };

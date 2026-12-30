@@ -1,0 +1,115 @@
+@* The CSV problem's settings: which file, which column is the answer and which ones to work it out from. *@
+<div class="nl-row">
+    <label class="nl-chip cs-choose">Choose a file<InputFile accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" OnChange="Load" /></label>
+    <button type="button" class="nl-chip" aria-expanded="@(_pasting ? "true" : "false")" @onclick="@(() => _pasting = !_pasting)">Paste cells</button>
+</div>
+@if (_pasting)
+{
+    <textarea class="nl-input" rows="5" aria-label="Cells to learn from" placeholder="Copy cells from a spreadsheet, with their headings, and paste them here" @bind="_pasted" @bind:event="oninput"></textarea>
+    <button type="button" class="nl-chip" disabled="@string.IsNullOrWhiteSpace(_pasted)" @onclick="@(() => Read("pasted cells", _pasted))">Use these cells</button>
+}
+@if (_error is not null)
+{
+    <span class="cs-error" role="alert">@_error</span>
+}
+<div>
+    <b class="cs-name">@Data.Name</b>
+    <div class="nl-dim">
+        @(IsExample ? "An example to start with. " : "")@Data.Table.Rows.Count.ToString("N0") rows, @Data.Table.Columns.Count columns.
+        @if (Data.RowsInFile is { } rows)
+        {
+            <text>The file has @rows.ToString("N0"). @(rows > CsvTable.MaxRows ? $"{CsvTable.MaxRows:N0} picked at random is the most it will use." : "The others had too many values in them.")</text>
+        }
+        @if (Problem.RowsWithoutAnswer > 0)
+        {
+            <text>@Problem.RowsWithoutAnswer.ToString("N0") left out, with no @Data.Answer.</text>
+        }
+    </div>
+</div>
+<Field Label="Answer to learn" Concept="outputs">
+    <Pick Options="Usable" Value="Data.AnswerColumn" Text="@(c => c.Name)" Title="Answer to learn" ValueChanged="@((CsvColumn c) => Change(Data.WithAnswer(c)))" />
+</Field>
+@if (Data.AnswerColumn is { Kind: CsvKind.Number, Groups.Count: > 0 })
+{
+    <label class="nl-check" title="@($"Tick this if {string.Join(", ", Data.AnswerColumn.Groups)} are names for groups, not amounts")">
+        <input type="checkbox" checked="@Data.AsGroups" @onchange="@(e => Change(Data with { AsGroups = e.Value is true }))" />These numbers are groups
+    </label>
+}
+<Field Label="Inputs" Concept="scaling" Value="@($"{Data.InputCount} of {CsvData.MaxInputs}")">
+    <div class="nl-chips">
+        @foreach (var column in Usable.Where(c => c.Name != Data.Answer))
+        {
+            var on = Data.Inputs.Contains(column.Name);
+            <button type="button" class="nl-chip cs-column @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" disabled="@(!on && !Data.HasRoomFor(column))"
+                    title="@Hint(column)" @onclick="@(() => Change(Data.Toggle(column)))">@column.Name</button>
+        }
+    </div>
+</Field>
+@if (Data.Table.Columns.Where(c => c.WhyNot is not null).ToArray() is { Length: > 0 } unusable)
+{
+    <details class="nl-dim">
+        <summary>@unusable.Length column@(unusable.Length == 1 ? "" : "s") can't be used</summary>
+        @foreach (var column in unusable)
+        {
+            <div class="cs-name">@column.Name: @column.WhyNot</div>
+        }
+    </details>
+}
+@if (!IsExample)
+{
+    <button type="button" class="nl-chip" @onclick="@(() => Change(null))">Back to the penguins</button>
+}
+
+@code {
+    private const int MaxFileSize = 20 * 1024 * 1024;
+
+    private bool _pasting;
+    private string _pasted = string.Empty;
+    private string? _error;
+
+    [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
+    [Parameter] public EventCallback<ExperimentSpec> OnChange { get; set; }
+
+    private CsvData Data => Spec.CsvOrExample;
+    private bool IsExample => Data.Text == CsvData.Example.Text;
+    private CsvProblem Problem => Spec.CsvProblem!;
+    private CsvColumn[] Usable => Data.Table.Columns.Where(c => c.Kind != CsvKind.Unusable).ToArray();
+
+    private static string Hint(CsvColumn column) => column.Kind == CsvKind.Words ? $"Words: {string.Join(", ", column.Groups)}"
+        : column.CountsRows ? "Only numbers the rows, so there's nothing to learn from it" : "Numbers";
+
+    private Task Change(CsvData? data)
+    {
+        _error = null;
+        return OnChange.InvokeAsync(Spec.WithCsv(data));
+    }
+
+    private async Task Load(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var bytes = new MemoryStream();
+            await using var file = e.File.OpenReadStream(MaxFileSize);
+            await file.CopyToAsync(bytes);
+            await Read(e.File.Name, CsvTable.Decode(bytes.ToArray()));
+        }
+        catch (Exception problem) when (problem is IOException or JSException)
+        {
+            _error = e.File.Size > MaxFileSize ? "That file is too big: 20 MB is the most." : $"Couldn't read it: {problem.Message}";
+        }
+    }
+
+    private async Task Read(string name, string text)
+    {
+        try
+        {
+            var data = await Task.Run(() => CsvData.Read(name, text));
+            await Change(data);
+            (_pasting, _pasted) = (false, string.Empty);
+        }
+        catch (CsvException problem)
+        {
+            _error = problem.Message; // and carry on with what was there before
+        }
+    }
+}

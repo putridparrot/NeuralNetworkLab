@@ -29,6 +29,10 @@ public sealed record ExperimentSpec
     public int DataSeed { get; init; } = 1;
     public TableData Table { get; init; } = TableData.Default;
 
+    /// <summary>The file to learn from, or null for the example.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CsvData? Csv { get; init; }
+
     public IReadOnlyList<InputFeature> Features { get; init; } = [InputFeature.X1, InputFeature.X2];
 
     public IReadOnlyList<LayerSpec> HiddenLayers { get; init; } =
@@ -50,11 +54,19 @@ public sealed record ExperimentSpec
     [JsonIgnore]
     public ProblemGroup Group => Datasets.Problem.Group(Problem);
 
+    /// <summary>The file as examples, if that's the problem.</summary>
+    [JsonIgnore]
+    public CsvProblem? CsvProblem => Group == ProblemGroup.Csv ? Datasets.CsvProblem.For(CsvOrExample, DataSeed, TestShare) : null;
+
+    [JsonIgnore]
+    public CsvData CsvOrExample => Csv ?? CsvData.Example;
+
     [JsonIgnore]
     public int EffectiveClasses => Datasets.Problem.HasClasses(Problem) ? Classes : 2;
 
     [JsonIgnore]
-    public bool IsClassification => Group is ProblemGroup.Classification or ProblemGroup.Gate || (Group == ProblemGroup.Table && Table.IsYesNo);
+    public bool IsClassification => Group is ProblemGroup.Classification or ProblemGroup.Gate || (Group == ProblemGroup.Table && Table.IsYesNo)
+        || (Group == ProblemGroup.Csv && CsvOrExample.Groups.Count > 0);
 
     /// <summary>
     /// Two classes need only one output ("how likely is it blue?"), unless Softmax is chosen, which gives each its own.
@@ -64,17 +76,23 @@ public sealed record ExperimentSpec
     {
         ProblemGroup.Curve => 1,
         ProblemGroup.Table => Table.OutputNames.Count,
+        ProblemGroup.Csv => CsvOrExample.Groups.Count == 0 || (CsvOrExample.Groups.Count == 2 && OutputActivation != ActivationKind.Softmax) ? 1 : CsvOrExample.Groups.Count,
         _ => EffectiveClasses == 2 && OutputActivation != ActivationKind.Softmax ? 1 : EffectiveClasses
     };
 
     [JsonIgnore]
-    public int InputCount => Group == ProblemGroup.Table ? Table.InputNames.Count : Features.Count;
+    public int InputCount => Group switch
+    {
+        ProblemGroup.Table => Table.InputNames.Count,
+        ProblemGroup.Csv => CsvOrExample.InputCount,
+        _ => Features.Count
+    };
 
     [JsonIgnore]
     public IReadOnlyList<InputFeature> AvailableFeatures => Group switch
     {
         ProblemGroup.Curve => InputFeatures.ForCurve,
-        ProblemGroup.Table => [],
+        ProblemGroup.Table or ProblemGroup.Csv => [],
         ProblemGroup.Gate when Problem == ProblemKind.GateNot => [InputFeature.X1],
         _ => InputFeatures.ForPlane
     };
@@ -84,6 +102,8 @@ public sealed record ExperimentSpec
     public IReadOnlyList<ActivationKind> AvailableOutputs => Group switch
     {
         ProblemGroup.Curve => [ActivationKind.Linear, ActivationKind.Tanh],
+        ProblemGroup.Csv when CsvOrExample.Groups.Count == 0 => [ActivationKind.Linear], // the others would cap how large an answer can be
+        ProblemGroup.Csv when CsvOrExample.Groups.Count > 2 => [ActivationKind.Softmax, ActivationKind.Sigmoid, ActivationKind.Tanh, ActivationKind.Linear],
         ProblemGroup.Table when !Table.IsYesNo => [ActivationKind.Linear, ActivationKind.Tanh, ActivationKind.Sigmoid],
         // softmax says "exactly one of these": only for a table whose rows each have exactly one 1
         ProblemGroup.Table when Table.OutputNames.Count == 1 || Table.Rows.Any(r => r.Skip(Table.InputNames.Count).Sum() != 1) =>
@@ -114,11 +134,12 @@ public sealed record ExperimentSpec
             L2 = Math.Clamp(L2, 0, 1),
             Dropout = Math.Clamp(Dropout, 0, 0.9f),
             Table = Table is { IsValid: true } ? Table : TableData.Default,
+            Csv = Csv?.Mended(),
             HiddenLayers = (HiddenLayers ?? []).Take(MaxHiddenLayers)
                 .Select(l => new LayerSpec(Math.Max(1, l.Neurons), l.Activation == ActivationKind.Softmax ? ActivationKind.Tanh : l.Activation)).ToArray()
         };
 
-        if (spec.Group != ProblemGroup.Table)
+        if (spec.Group is not (ProblemGroup.Table or ProblemGroup.Csv))
         {
             var features = spec.AvailableFeatures.Where((Features ?? []).Contains).ToArray();
             spec = spec with { Features = features.Length > 0 ? features : spec.AvailableFeatures.Take(spec.Group == ProblemGroup.Curve ? 1 : 2).ToArray() };
@@ -158,16 +179,40 @@ public sealed record ExperimentSpec
         return spec.Normalised();
     }
 
-    /// <summary>Whether going from this to <paramref name="other"/> needs a new network or data, or can apply mid-run.</summary>
-    public bool NeedsRestart(ExperimentSpec other) => Structure(this) != Structure(other);
+    /// <summary>
+    /// The same experiment on another file, or other columns of it. A different kind of answer needs the output and loss that suit it.
+    /// </summary>
+    public ExperimentSpec WithCsv(CsvData? csv)
+    {
+        var before = CsvOrExample.Groups.Count;
+        var spec = (this with { Csv = csv }).Normalised();
+        if (spec.CsvOrExample.Groups.Count != before)
+        {
+            spec = spec with { OutputActivation = spec.AvailableOutputs[0] };
+            spec = spec with { Loss = spec.AvailableLosses[^1] };
+        }
 
-    // everything but the live settings, as text: records with lists inside don't compare by value
-    private static string Structure(ExperimentSpec s) =>
-        (s with { Optimiser = default, LearningRate = 0, BatchSize = 0, L1 = 0, L2 = 0, Dropout = 0 }).ToJson();
+        return spec.Normalised();
+    }
+
+    /// <summary>Whether going from this to <paramref name="other"/> needs a new network or data, or can apply mid-run.</summary>
+    public bool NeedsRestart(ExperimentSpec other) => !Structure(this).IsSameAs(Structure(other));
+
+    /// <summary>Whether every setting is the same. Records with lists inside don't compare by value, so it goes by the text.</summary>
+    public bool IsSameAs(ExperimentSpec other) =>
+        (Group != ProblemGroup.Csv || CsvOrExample.Text == other.CsvOrExample.Text) && WithoutFile(this) == WithoutFile(other);
+
+    // a file can be megabytes, too much to write out and compare each time
+    private static string WithoutFile(ExperimentSpec s) => (s.Csv is { } csv ? s with { Csv = csv with { Text = "" } } : s).ToJson();
+
+    // everything but the live settings
+    private static ExperimentSpec Structure(ExperimentSpec s) =>
+        s with { Optimiser = default, LearningRate = 0, BatchSize = 0, L1 = 0, L2 = 0, Dropout = 0 };
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
-    public string ToJson() => JsonSerializer.Serialize(this, Json);
+    /// <summary>As text, to save. A file that was loaded for another problem isn't put in: it may be private.</summary>
+    public string ToJson() => JsonSerializer.Serialize(Group == ProblemGroup.Csv ? this : this with { Csv = null }, Json);
 
     /// <exception cref="JsonException">The text isn't an experiment.</exception>
     public static ExperimentSpec FromJson(string json) =>
@@ -184,11 +229,13 @@ public sealed record ExperimentSpec
     private (string Name, string Value)[] Describe() =>
     [
         ("Problem", Datasets.Problem.Name(Problem) + (Datasets.Problem.HasClasses(Problem) ? $" ({Classes} classes)" : "")),
+        ("File", Group == ProblemGroup.Csv ? CsvOrExample.Name : "none"),
+        ("Answer", Group == ProblemGroup.Csv ? CsvOrExample.Answer : "the usual"),
         ("Points", Datasets.Problem.IsGenerated(Problem) ? $"{SampleCount}" : "all"),
         ("Noise", Datasets.Problem.IsGenerated(Problem) ? $"{Noise:0.###}" : "none"),
-        ("Test share", Datasets.Problem.IsGenerated(Problem) ? $"{TestShare:P0}" : "none"),
+        ("Test share", Datasets.Problem.IsGenerated(Problem) || Group == ProblemGroup.Csv ? $"{TestShare:P0}" : "none"),
         ("Data seed", $"{DataSeed}"),
-        ("Inputs", Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
+        ("Inputs", Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : Group == ProblemGroup.Csv ? string.Join(", ", CsvOrExample.Inputs) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
         ("Hidden layers", HiddenLayers.Count == 0 ? "none" : string.Join(", ", HiddenLayers.Select(l => $"{l.Neurons} {Activations.Activation.Name(l.Activation)}"))),
         ("Output", Activations.Activation.Name(OutputActivation)),
         ("Loss", Losses.Loss.Name(Loss)),

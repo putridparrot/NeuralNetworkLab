@@ -21,6 +21,14 @@
                 <Pick Options="@([2, 3, 4])" Value="Spec.Classes" Title="Classes" ValueChanged="@((int v) => Change(Spec with { Classes = v }))" />
             </Field>
         }
+        @if (Spec.Group == ProblemGroup.Csv)
+        {
+            <CsvPanel Spec="Spec" OnChange="OnChange" />
+            <Field Label="Kept for testing" Concept="test-set" Value="@($"{Spec.TestShare * 100:0}%")">
+                <Slider Max="0.8f" Step="0.1f" Value="Spec.TestShare" Title="Share kept for testing" ValueChanged="@(v => Change(Spec with { TestShare = v }))" />
+            </Field>
+            <button type="button" class="nl-chip" title="Keep a different set of rows for testing" @onclick="@(() => Change(Spec with { DataSeed = Spec.DataSeed + 1 }))">Test on other rows</button>
+        }
         @if (Problem.IsGenerated(Spec.Problem))
         {
             <Field Label="Points" Concept="samples" Value="@Spec.SampleCount.ToString()">

@@ -20,7 +20,10 @@ public enum ProblemView
     Curve,
 
     /// <summary>Anything else: a table of examples and answers.</summary>
-    Table
+    Table,
+
+    /// <summary>Rows of a file: how it does on them as a whole.</summary>
+    Csv
 }
 
 public sealed record Dataset(IReadOnlyList<Sample> Train, IReadOnlyList<Sample> Test, IReadOnlyList<string> InputNames,
