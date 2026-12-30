@@ -1,0 +1,44 @@
+@* The rows it does worst on, as they are in the file. Often the row is odd, or the answer isn't in its columns. *@
+@{
+    var problem = Report.Problem;
+    var worst = Report.Worst.Take(MaxRows).ToArray();
+}
+<span class="nl-card-title">Its worst answers</span>
+@if (worst.Length == 0)
+{
+    <span class="nl-dim">None: it gets every one of the @(Report.OnTest ? "test" : "training") rows right.</span>
+}
+else
+{
+    <div class="nl-scroll">
+        <table class="nl-table">
+            <thead>
+                <tr>@if (IsWhole) { <th>Row</th> }<th>@problem.Data.Answer</th><th>It said</th>@foreach (var name in problem.Data.Inputs) { <th class="nl-dim">@name</th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var answer in worst)
+                {
+                    var cells = problem.Data.Table.Rows[answer.Row];
+                    <tr>
+                        @if (IsWhole) { <td>@((answer.Row + 1).ToString("N0"))</td> }
+                        <td>@Text(answer.Right)</td>
+                        <td><b>@Text(answer.Said)</b></td>
+                        @foreach (var name in problem.Data.Inputs) { <td>@cells[problem.Data.Table.Column(name)!.Index]</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <span class="nl-dim">Look for something odd about these @(Report.OnTest ? "test " : "")rows. Is there a value missing or mistyped? Could you tell the answer from these columns yourself?</span>
+}
+
+@code {
+    private const int MaxRows = 6;
+
+    [Parameter, EditorRequired] public CsvReport Report { get; set; } = default!;
+
+    // with rows left out, a number wouldn't say where to find it
+    private bool IsWhole => Report.Problem.Data.RowsInFile is null;
+
+    private string Text(float answer) => Report.Problem.Answer is null ? Report.Problem.Groups[(int)answer] : CsvScore.Amount(answer);
+}

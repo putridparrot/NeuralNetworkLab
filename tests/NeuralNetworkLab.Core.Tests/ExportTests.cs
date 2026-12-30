@@ -12,7 +12,7 @@ namespace NeuralNetworkLab.Core.Tests;
 
 public class ExportTests
 {
-    private static MethodInfo Compile(string code)
+    internal static MethodInfo Compile(string code)
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is "System.Private.CoreLib.dll" or "System.Runtime.dll").Select(p => MetadataReference.CreateFromFile(p));

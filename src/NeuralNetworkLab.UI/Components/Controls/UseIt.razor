@@ -10,7 +10,14 @@
             {
                 var index = i;
                 <Field Label="@Asks[i].Name">
+                    @if (Asks[index].Choices is { } choices)
+                    {
+                        <Pick Options="choices" Value="@choices[(int)(Values()?[index] ?? 0)]" Title="@($"Value for {Asks[index].Name}")" ValueChanged="@((string v) => _typed[Asks[index].Name] = choices.ToList().IndexOf(v).ToString(CultureInfo.InvariantCulture))" />
+                    }
+                    else
+                    {
                     <input class="nl-input" type="number" step="any" aria-label="@($"Value for {Asks[index].Name}")" value="@Text(index)" @oninput="@(e => _typed[Asks[index].Name] = e.Value?.ToString() ?? "")" />
+                    }
                 </Field>
             }
         </div>
@@ -42,6 +49,10 @@
             }
             @if (network.Layers.Sum(l => l.NeuronCount) <= MaxNeurons)
             {
+                @if (Spec.Group == ProblemGroup.Csv)
+                {
+                    <span class="nl-dim">The sums use the scaled numbers. <Explain Id="scaling" /></span>
+                }
                 <details open="@(network.Layers.Count == 1)">
                     <summary>Show the sum</summary>
                     <div class="ui-sums nl-scroll">
@@ -98,10 +109,10 @@
     [Parameter, EditorRequired] public TrainingSnapshot Snapshot { get; set; } = default!;
 
     private IReadOnlyList<AskedValue> Asks => NetworkUse.Asks(Spec);
-    private string Name => _name ?? NetworkExport.ClassName(Problem.Name(Spec.Problem));
+    private string Name => _name ?? NetworkExport.ClassName(Spec.Group == ProblemGroup.Csv ? Spec.CsvOrExample.Answer : Problem.Name(Spec.Problem));
     private string Code => NetworkExport.CSharp(Name, Spec, Data, Snapshot.Network, Snapshot.Epoch);
 
-    private string Text(int i) => _typed.TryGetValue(Asks[i].Name, out var text) ? text : Spec.Group is ProblemGroup.Gate or ProblemGroup.Table ? "1" : "0.5";
+    private string Text(int i) => _typed.TryGetValue(Asks[i].Name, out var text) ? text : Asks[i].Usual is { } usual ? usual.ToString(CultureInfo.InvariantCulture) : Spec.Group is ProblemGroup.Gate or ProblemGroup.Table ? "1" : "0.5";
 
     private float[]? Values()
     {
@@ -111,6 +122,11 @@
             if (!float.TryParse(Text(i), NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || !float.IsFinite(values[i]))
             {
                 return null;
+            }
+
+            if (Asks[i].Choices is { } choices)
+            {
+                values[i] = Math.Clamp((int)values[i], 0, choices.Count - 1); // it may have been typed for another file
             }
         }
 
@@ -129,6 +145,11 @@
                 return [chances ? $"{output[0]:P0} likely to be blue, so {(output[0] >= 0.5f ? "blue" : "orange")}" : $"{Number(output[0])}, so {(output[0] >= 0.5f ? "blue" : "orange")}"];
             case ProblemGroup.Gate when output.Length == 1:
                 return [$"{Number(output[0])}, so {(output[0] >= 0.5f ? 1 : 0)}"];
+            case ProblemGroup.Csv when Spec.CsvProblem!.Answer is { } answer:
+                return [$"{answer.Name} = {CsvScore.Amount(Spec.CsvProblem.Unscale(output[0]))}"];
+            case ProblemGroup.Csv when output.Length == 1:
+                var groups = Spec.CsvProblem.Groups;
+                return [chances ? $"{output[0]:P0} likely to be {groups[1]}, so {groups[output[0] >= 0.5f ? 1 : 0]}" : $"{Number(output[0])}, so {groups[output[0] >= 0.5f ? 1 : 0]}"];
             case ProblemGroup.Table:
                 return output.Select((v, i) => $"{Data.OutputNames[i]} = {Number(v)}{(Data.IsClassification && !Data.OneClassPerSample ? $", so {(v >= 0.5f ? 1 : 0)}" : "")}");
             default:

@@ -12,6 +12,7 @@ public static class DatasetBuilder
         ProblemGroup.Classification => Plane(spec),
         ProblemGroup.Curve => Curve(spec),
         ProblemGroup.Gate => Gate(spec),
+        ProblemGroup.Csv => spec.CsvProblem!.Build(spec.OutputCount),
         _ => Table(spec)
     };
 
@@ -77,7 +78,7 @@ public static class DatasetBuilder
 
     private static (float, float) Polar(float radius, float angle) => (radius * MathF.Cos(angle), radius * MathF.Sin(angle));
 
-    private static float[] ClassTarget(int c, int outputs)
+    internal static float[] ClassTarget(int c, int outputs)
     {
         if (outputs == 1)
         {

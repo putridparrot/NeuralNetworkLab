@@ -69,6 +69,10 @@ public static class ConceptLibrary
             "More examples are the best cure for overfitting."),
         new("test-set", Data, "Test set", "Examples kept back and never trained on, to see whether the network learnt the pattern or just the examples.",
             "Trust the test loss rather than the training loss."),
+        new("scaling", Data, "Scaling", "Taking the average off each column of numbers and dividing by its spread, so that they all sit around 0 and are about the same size.",
+            "Without it, a weight in grams would drown out a length in centimetres. The average and spread come from the training rows only. Answers that are amounts are scaled too, so the loss isn't in the file's units, but the typical error is.", "scaled = (value − average) / spread"),
+        new("guessing", Data, "Just guessing", "The score for not learning anything: always giving the commonest answer, or the average amount.",
+            "90% right sounds good, but not if 90% of the rows have the same answer. A network is only worth having if it beats this."),
 
         new("overfitting", Trouble, "Overfitting", "The network has memorised its examples, so it does well on them and worse on new ones.",
             "The sign is the test loss rising while the training loss falls. Use more examples, a smaller network, L2 or dropout, or stop earlier."),

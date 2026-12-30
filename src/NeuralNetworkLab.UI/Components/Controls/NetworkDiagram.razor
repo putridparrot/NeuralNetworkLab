@@ -5,7 +5,7 @@
 *@
 <div class="nd-scroll">
     <div class="nd" style="max-width: @(TotalWidth)px; min-width: @(Columns * 92)px">
-        <div class="nd-heads">
+        <div class="nd-heads" style="@Sides">
             <div class="nd-head">
                 <div class="nd-name">Inputs <Explain Id="inputs" /></div>
                 <div class="nd-count nl-dim">@Session.Data.InputNames.Count</div>
@@ -76,11 +76,11 @@
                         </rect>
                         @if (c == 0)
                         {
-                            <SvgText X="@(X(c) - Size / 2 - 6)" Y="@(Y(c, n) + 4)" Anchor="end" Text="@name" />
+                            <SvgText X="@(X(c) - Size / 2 - 6)" Y="@(Y(c, n) + 4)" Anchor="end" Text="@Cut(name)" />
                         }
                         else if (c == Snapshot.Network.Layers.Count)
                         {
-                            <SvgText X="@(X(c) + Size / 2 + 6)" Y="@(Y(c, n) + 4)" Text="@name" />
+                            <SvgText X="@(X(c) + Size / 2 + 6)" Y="@(Y(c, n) + 4)" Text="@Cut(name)" />
                         }
                     </g>
                 }
@@ -88,7 +88,7 @@
         </svg>
 
         @* how hard each layer is being pushed to learn: vanishing gradients show here *@
-        <div class="nd-heads nd-gradients">
+        <div class="nd-heads nd-gradients" style="@Sides">
             <div class="nd-head"><div class="nl-dim">Gradient size <Explain Id="gradient" /></div></div>
             @foreach (var health in Snapshot.Layers)
             {
@@ -119,14 +119,21 @@
 
     private int Columns => Snapshot.Network.Layers.Count + 1;
     private int Column => Math.Clamp(700 / Columns, 116, 200);
-    private int TotalWidth => Column * Columns;
+    private int TotalWidth => Left + Column * Columns + Right;
+
+    // the names are beside the first and last neurons: long ones, from a file, need more than their half of a column
+    private int Left => Side(Session.Data.InputNames);
+    private int Right => Side(Session.Data.OutputNames);
+    private int Side(IReadOnlyList<string> names) => (int)Math.Max(0, 6.6 * names.Max(n => Cut(n).Length) - (Column / 2.0 - Size / 2 - 6));
+    private string Sides => $"padding: 0 {Svg.Percent((double)Right / TotalWidth)} 0 {Svg.Percent((double)Left / TotalWidth)}";
+    private static string Cut(string name) => name.Length > 22 ? name[..21] + "…" : name;
     private int Tallest => Enumerable.Range(0, Columns).Max(CountIn);
     private double Row => Math.Clamp(420.0 / Tallest, 26, 54);
     private double Size => Math.Min(38, Row - 6);
     private int TotalHeight => (int)Math.Ceiling(Row * Math.Max(Tallest, 3));
 
     private int CountIn(int column) => column == 0 ? Snapshot.Network.InputCount : Snapshot.Network.Layers[column - 1].NeuronCount;
-    private double X(int column) => Column * (column + 0.5);
+    private double X(int column) => Left + Column * (column + 0.5);
     private double Y(int column, int n) => TotalHeight / 2.0 + (n - (CountIn(column) - 1) / 2.0) * Row;
 
     private string NameOf(int column, int n) => column == 0 ? Session.Data.InputNames[n]
