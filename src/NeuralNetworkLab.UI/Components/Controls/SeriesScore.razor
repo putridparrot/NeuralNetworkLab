@@ -1,0 +1,21 @@
+@* How good its forecasts are, against the simplest ones anyone could make. *@
+<div class="nl-stat"><b>@CsvScore.Amount(Report.TypicalError)</b><span>typical error in @Report.Problem.Data.Value, one step ahead</span></div>
+<table class="nl-table">
+    <thead><tr><th>Without learning <Explain Id="guessing" /></th><th>Error</th></tr></thead>
+    <tbody>
+        <tr><td>Same as last time</td><td>@CsvScore.Amount(Report.LastTime)</td></tr>
+        @if (Report.Problem is { Repeat: var back, RepeatsChange: var change } && (back > 1 || change))
+        {
+            <tr><td>@(back == 1 ? "Same change as last time" : $"Same {(change ? "change" : "value")} as {back} back")</td><td>@CsvScore.Amount(Report.Repeating)</td></tr>
+        }
+    </tbody>
+</table>
+<span class="nl-dim">@(Report.OnTest ? $"Scored on the latest {Report.Answers.Count:N0}, which it never trained on." : "Scored on the values it trained on: none are kept for testing.")</span>
+@if (Report.Outside >= 0.1)
+{
+    <span class="ss-outside">⚠ @Report.Outside.ToString("P0") of these are outside anything it learnt from, @CsvScore.Amount(Report.Problem.Min) to @CsvScore.Amount(Report.Problem.Max). A network is poor at going further than its examples. Tick Learn from the changes.</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public SeriesReport Report { get; set; } = default!;
+}

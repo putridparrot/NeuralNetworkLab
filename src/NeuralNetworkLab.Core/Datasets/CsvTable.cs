@@ -81,8 +81,9 @@ public sealed partial class CsvTable
         }
     }
 
+    /// <param name="series">Whether it is one thing measured over and over, for which one column is enough.</param>
     /// <exception cref="CsvException">There's nothing here to learn from.</exception>
-    public static CsvTable Parse(string text)
+    public static CsvTable Parse(string text, bool series = false)
     {
         if (text.Contains('\0'))
         {
@@ -105,7 +106,7 @@ public sealed partial class CsvTable
         }
 
         var width = records[0].Length;
-        if (width < 2)
+        if (width < 2 && !series)
         {
             throw new CsvException("It has only one column. It needs one for the answer and at least one to work it out from, separated by commas, semicolons or tabs.");
         }
@@ -121,7 +122,7 @@ public sealed partial class CsvTable
         var good = all.Where(r => r.Skip(width).All(c => c.Length == 0)).Select(r => Enumerable.Range(0, width).Select(i => i < r.Length ? r[i] : "").ToArray()).ToList();
         if (good.Count < MinRows)
         {
-            throw new CsvException($"It has {good.Count} row{(good.Count == 1 ? "" : "s")} of data that can be used, and it needs at least {MinRows}. For a handful of examples, choose the table you type in.");
+            throw new CsvException($"It has {good.Count} row{(good.Count == 1 ? "" : "s")} of data that can be used, and it needs at least {(series ? SeriesData.MinValues : MinRows)}.{(series ? "" : " For a handful of examples, choose the table you type in.")}");
         }
 
         return new CsvTable(names.Select((n, i) => Describe(n, i, good, separator)).ToArray(), good, all.Count, all.Count - good.Count, separator);

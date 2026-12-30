@@ -1,0 +1,104 @@
+@* The forecasting problem's settings: which file, which column to forecast and how far back to look. *@
+<div class="nl-row">
+    <label class="nl-chip cs-choose">Choose a file<InputFile accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" OnChange="Load" /></label>
+    <button type="button" class="nl-chip" aria-expanded="@(_pasting ? "true" : "false")" @onclick="@(() => _pasting = !_pasting)">Paste cells</button>
+</div>
+@if (_pasting)
+{
+    <textarea class="nl-input" rows="5" aria-label="Cells to forecast from" placeholder="Copy cells from a spreadsheet, with their headings, and paste them here. One column is enough." @bind="_pasted" @bind:event="oninput"></textarea>
+    <button type="button" class="nl-chip" disabled="@string.IsNullOrWhiteSpace(_pasted)" @onclick="@(() => Read("pasted cells", _pasted))">Use these cells</button>
+}
+@if (_error is not null)
+{
+    <span class="cs-error" role="alert">@_error</span>
+}
+<div>
+    <b class="cs-name">@Data.Name</b>
+    <div class="nl-dim">
+        @(IsExample ? "An example to start with. " : "")@Problem.Values.Count.ToString("N0") in a row, from @Problem.TimeOf(0) to @Problem.TimeOf(Problem.Values.Count - 1).
+        @if (Data.RowsInFile is { } rows)
+        {
+            <text>The file has @rows.ToString("N0"). @(rows > CsvTable.MaxRows ? $"The latest {CsvTable.MaxRows:N0} is the most it will use." : "The others had too many values in them.")</text>
+        }
+        @if (Problem.RowsWithoutTime > 0)
+        {
+            <text>@Problem.RowsWithoutTime.ToString("N0") left out, with no @Data.When.</text>
+        }
+    </div>
+</div>
+@if (Problem.SharedTimes > 0)
+{
+    <span class="se-warning">⚠ @Problem.SharedTimes.ToString("N0") rows have the same @Data.When as another. If the file mixes several things together, such as different shops, keep only one of them.</span>
+}
+<Field Label="Value to forecast" Concept="forecasting">
+    <Pick Options="Data.Values" Value="Data.ValueColumn" Text="@(c => c.Name)" Title="Value to forecast" ValueChanged="@((CsvColumn c) => Change((Data with { Value = c.Name }).Fitted()))" />
+</Field>
+<Field Label="In order of">
+    <Pick Options="Orders" Value="@(Data.When ?? "")" Text="@(w => w == "" ? "the rows in the file" : w)" Title="In order of" ValueChanged="@((string w) => Change(Data.WithWhen(w == "" ? null : w)))" />
+</Field>
+@if (Data.When is null)
+{
+    <span class="nl-dim">The first row has to be the earliest.</span>
+}
+<Field Label="Look back" Concept="look-back" Value="@($"{Data.Back} value{(Data.Back == 1 ? "" : "s")}")">
+    <Slider Min="1" Max="@Data.FurthestBack" Step="1" Value="Data.Back" Title="How many earlier values to look at" ValueChanged="@(v => Change(Data with { Back = (int)v }))" />
+</Field>
+<div class="nl-row">
+    <label class="nl-check"><input type="checkbox" checked="@Data.Changes" @onchange="@(e => Change(Data with { Changes = e.Value is true }))" />Learn from the changes</label>
+    <Explain Id="changes" />
+</div>
+@if (!IsExample)
+{
+    <button type="button" class="nl-chip" @onclick="@(() => Change(null))">Back to the example</button>
+}
+
+@code {
+    private const int MaxFileSize = 20 * 1024 * 1024;
+
+    private bool _pasting;
+    private string _pasted = string.Empty;
+    private string? _error;
+
+    [Parameter, EditorRequired] public ExperimentSpec Spec { get; set; } = default!;
+    [Parameter] public EventCallback<ExperimentSpec> OnChange { get; set; }
+
+    private SeriesData Data => Spec.SeriesOrExample;
+    private bool IsExample => Data.Text == SeriesData.Example.Text;
+    private SeriesProblem Problem => Spec.SeriesProblem!;
+    private string[] Orders => ["", .. SeriesTimes.In(Data.Table).Select(t => t.Column.Name).Where(n => n != Data.Value)];
+
+    private Task Change(SeriesData? data)
+    {
+        _error = null;
+        return OnChange.InvokeAsync(Spec with { Series = data });
+    }
+
+    private async Task Load(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var bytes = new MemoryStream();
+            await using var file = e.File.OpenReadStream(MaxFileSize);
+            await file.CopyToAsync(bytes);
+            await Read(e.File.Name, CsvTable.Decode(bytes.ToArray()));
+        }
+        catch (Exception problem) when (problem is IOException or JSException)
+        {
+            _error = e.File.Size > MaxFileSize ? "That file is too big: 20 MB is the most." : $"Couldn't read it: {problem.Message}";
+        }
+    }
+
+    private async Task Read(string name, string text)
+    {
+        try
+        {
+            var data = await Task.Run(() => SeriesData.Read(name, text));
+            await Change(data);
+            (_pasting, _pasted) = (false, string.Empty);
+        }
+        catch (CsvException problem)
+        {
+            _error = problem.Message; // and carry on with what was there before
+        }
+    }
+}

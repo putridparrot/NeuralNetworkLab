@@ -3,9 +3,9 @@
     <div class="nl-card nl-stack">
         <Field Label="Problem" Concept="problem">
             <select class="nl-select" aria-label="Problem" value="@Spec.Problem" @onchange="ChooseProblem">
-                @foreach (var group in Enum.GetValues<ProblemKind>().GroupBy(Problem.Group))
+                @foreach (var group in Enum.GetValues<ProblemKind>().GroupBy(k => Problem.GroupName(Problem.Group(k))))
                 {
-                    <optgroup label="@Problem.GroupName(group.Key)">
+                    <optgroup label="@group.Key">
                         @foreach (var kind in group)
                         {
                             <option value="@kind" selected="@(kind == Spec.Problem)">@Problem.Name(kind)</option>
@@ -28,6 +28,13 @@
                 <Slider Max="0.8f" Step="0.1f" Value="Spec.TestShare" Title="Share kept for testing" ValueChanged="@(v => Change(Spec with { TestShare = v }))" />
             </Field>
             <button type="button" class="nl-chip" title="Keep a different set of rows for testing" @onclick="@(() => Change(Spec with { DataSeed = Spec.DataSeed + 1 }))">Test on other rows</button>
+        }
+        @if (Spec.Group == ProblemGroup.Forecast)
+        {
+            <SeriesPanel Spec="Spec" OnChange="OnChange" />
+            <Field Label="Kept for testing" Concept="test-set" Value="@($"the latest {Spec.TestShare * 100:0}%")">
+                <Slider Max="0.8f" Step="0.1f" Value="Spec.TestShare" Title="Share kept for testing" ValueChanged="@(v => Change(Spec with { TestShare = v }))" />
+            </Field>
         }
         @if (Problem.IsGenerated(Spec.Problem))
         {

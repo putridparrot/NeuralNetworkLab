@@ -13,6 +13,7 @@ public static class DatasetBuilder
         ProblemGroup.Curve => Curve(spec),
         ProblemGroup.Gate => Gate(spec),
         ProblemGroup.Csv => spec.CsvProblem!.Build(spec.OutputCount),
+        ProblemGroup.Forecast => spec.SeriesProblem!.Build(),
         _ => Table(spec)
     };
 

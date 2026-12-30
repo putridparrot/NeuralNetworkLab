@@ -1,0 +1,7 @@
+.cs-choose { position: relative; overflow: hidden; }
+/* the button is the whole of it, and can still be reached with the keyboard */
+.cs-choose ::deep input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.cs-choose:focus-within { outline: 2px solid var(--accent-fill-rest); outline-offset: 1px; }
+.cs-name { overflow-wrap: anywhere; }
+.cs-error { color: var(--nl-bad); }
+.se-warning { color: var(--nl-warn); }

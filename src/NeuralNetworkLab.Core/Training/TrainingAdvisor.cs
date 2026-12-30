@@ -110,7 +110,7 @@ public static class TrainingAdvisor
 
     private static Advice Stuck(ExperimentSpec spec)
     {
-        var noBend = spec.HiddenLayers.Count == 0 && spec.Group is not (ProblemGroup.Table or ProblemGroup.Csv);
+        var noBend = spec.HiddenLayers.Count == 0 && spec.Group is not (ProblemGroup.Table or ProblemGroup.Csv or ProblemGroup.Forecast);
         return noBend
             ? new Advice(AdviceLevel.Info, "Stuck: no hidden layer",
                 "Without a hidden layer the network can only draw a straight line through its inputs. Add a hidden layer, or an input that is already curved.", "hidden-layer")

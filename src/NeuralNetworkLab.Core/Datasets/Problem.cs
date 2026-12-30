@@ -19,7 +19,8 @@ public enum ProblemKind
     GateXor,
     GateXnor,
     Table,
-    Csv
+    Csv,
+    Forecast
 }
 
 public enum ProblemGroup
@@ -28,7 +29,8 @@ public enum ProblemGroup
     Curve,
     Gate,
     Table,
-    Csv
+    Csv,
+    Forecast
 }
 
 public static class Problem
@@ -39,7 +41,8 @@ public static class Problem
         <= ProblemKind.NoisyLine => ProblemGroup.Curve,
         <= ProblemKind.GateXnor => ProblemGroup.Gate,
         ProblemKind.Table => ProblemGroup.Table,
-        _ => ProblemGroup.Csv
+        ProblemKind.Csv => ProblemGroup.Csv,
+        _ => ProblemGroup.Forecast
     };
 
     public static string GroupName(ProblemGroup group) => group switch
@@ -66,6 +69,7 @@ public static class Problem
         ProblemKind.GateXnor => "XNOR",
         ProblemKind.Table => "Table you type in",
         ProblemKind.Csv => "CSV file",
+        ProblemKind.Forecast => "Forecast from a CSV file",
         _ => kind.ToString()
     };
 

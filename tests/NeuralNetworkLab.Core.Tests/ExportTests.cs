@@ -40,6 +40,11 @@ public class ExportTests
         {
             var values = asks.Select(_ => 3 * random.NextSingle() - 1.5f).ToArray();
             var expected = network.Forward(NetworkUse.Inputs(spec, values)).ToArray();
+            if (spec.SeriesProblem is { } series)
+            {
+                expected[0] = series.Decode(expected[0], values[^1]); // the code answers in the series' own units
+            }
+
             var answer = predict.Invoke(null, values.Cast<object>().ToArray());
             var actual = answer as float[] ?? [(float)answer!];
             Assert.Equal(expected.Length, actual.Length);

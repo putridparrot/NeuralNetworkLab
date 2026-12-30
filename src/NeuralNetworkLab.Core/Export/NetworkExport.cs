@@ -30,7 +30,7 @@ public static class NetworkExport
         className = ClassName(className);
         var asks = NetworkUse.Asks(spec);
         var arguments = Arguments(asks);
-        var inputs = spec.Group == ProblemGroup.Table ? arguments : spec.CsvProblem is { } csv ? CsvInputs(csv, asks, arguments) : spec.Features.Select(f => Expression(f, spec)).ToArray();
+        var inputs = spec.Group == ProblemGroup.Table ? arguments : spec.CsvProblem is { } csv ? CsvInputs(csv, asks, arguments) : spec.SeriesProblem is { } series ? SeriesInputs(series, arguments) : spec.Features.Select(f => Expression(f, spec)).ToArray();
         var single = network.Output.NeuronCount == 1;
         var simple = network.Layers.Count == 1 && single;
 
@@ -39,7 +39,7 @@ public static class NetworkExport
         code.AppendLine($"// {Plain(Problem.Name(spec.Problem))}, learnt in {epochs:N0} epochs. Made by Neural Network Lab.");
         foreach (var (ask, argument) in asks.Zip(arguments))
         {
-            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}{(ask.Choices is null ? $"learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing." : $"one of {string.Join(", ", ask.Choices.Select(Plain))}.")}");
+            code.AppendLine($"// {argument}: {(Plain(ask.Name) == argument ? "" : $"\"{Plain(ask.Name)}\", ")}{(ask.AnyLevel ? "a value from before. Back 1 is the latest, and only the changes between them count." : ask.Choices is null ? $"learnt from {Number(ask.Min)} to {Number(ask.Max)}. Outside that it's guessing." : $"one of {string.Join(", ", ask.Choices.Select(Plain))}.")}");
         }
 
         code.AppendLine($"public static class {className}").AppendLine("{");
@@ -89,6 +89,14 @@ public static class NetworkExport
                 ? (object)new { column = i.Column.Name, subtract = i.Average, thenDivideBy = i.Spread }
                 : new { column = i.Column.Name, oneIfEqualTo = i.Word, otherwise = 0 }).ToArray(),
             output = csv.Answer is { } answer ? new { multiplyBy = answer.Spread, thenAdd = answer.Average } : null
+        } : null,
+        // the same for a forecast, whose inputs are the last few values, or the changes between them
+        series = spec.SeriesProblem is { } series ? new
+        {
+            inputsAreChanges = series.Data.Changes,
+            subtract = series.Average,
+            thenDivideBy = series.Spread,
+            output = new { multiplyBy = series.Spread, thenAdd = series.Average, thenAddLatestValue = series.Data.Changes }
         } : null,
         layers = network.Layers.Select(l => new
         {
@@ -166,6 +174,7 @@ public static class NetworkExport
     private static string Meaning(ExperimentSpec spec, Dataset data) => spec.Group switch
     {
         ProblemGroup.Curve => "y",
+        ProblemGroup.Forecast => $"the next {Plain(data.OutputNames[0])}",
         _ when data.OutputNames.Count > 1 => string.Join(", ", data.OutputNames.Select(Plain)),
         ProblemGroup.Classification => "how likely it is to be blue",
         ProblemGroup.Csv when data.IsClassification => $"how likely {Plain(spec.CsvOrExample.Answer)} is to be {Plain(spec.CsvOrExample.Groups[1])}",
@@ -182,7 +191,12 @@ public static class NetworkExport
             : $"({argument[i.Column.Name]} == {Quoted(i.Word)} ? 1f : 0f)").ToArray();
     }
 
+    /// <summary>Each value scaled, or the change from one to the next.</summary>
+    private static string[] SeriesInputs(SeriesProblem series, string[] arguments) => Enumerable.Range(0, series.Data.Back)
+        .Select(i => $"(({(series.Data.Changes ? $"{arguments[i + 1]} - {arguments[i]}" : arguments[i])} - {Literal(series.Average)}) / {Literal(series.Spread)})").ToArray();
+
     private static string Unscaled(ExperimentSpec spec, string output) =>
+        spec.SeriesProblem is { } series ? $"({output}) * {Literal(series.Spread)} + {Literal(series.Average)}{(series.Data.Changes ? " + back1" : "")}" :
         spec.CsvProblem?.Answer is { } answer ? $"({output}) * {Literal(answer.Spread)} + {Literal(answer.Average)}" : output;
 
     private static string Expression(InputFeature feature, ExperimentSpec spec)

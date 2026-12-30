@@ -21,7 +21,7 @@ public sealed record NetworkPictures(string? Output, IReadOnlyList<(float X, flo
     /// <summary>Works them out. Takes a few milliseconds, so not on the UI thread; <paramref name="snapshot"/> isn't changed.</summary>
     public static NetworkPictures Draw(TrainingSnapshot snapshot, ExperimentSpec spec, Dataset data, bool dark)
     {
-        if (data.View is ProblemView.Table or ProblemView.Csv)
+        if (data.View is ProblemView.Table or ProblemView.Csv or ProblemView.Series)
         {
             return None;
         }
