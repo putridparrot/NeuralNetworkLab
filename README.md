@@ -40,7 +40,7 @@ dotnet publish src/NeuralNetworkLab.Desktop -c Release -r osx-arm64 --self-conta
 
 Use `osx-x64`, `win-x64` or `linux-x64` for the others.
 
-To make a release: set `Version` in the Desktop project and in the download links in `website/index.html`, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. Publishing it puts the website online with the new links. `tools/package.sh` makes one by hand.
+To make a release: set `Version` in the Desktop project and in the download links in `website/index.html`, say what's new in `.github/release-notes.md`, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. Publishing it puts the website online with the new links. `tools/package.sh` makes one by hand.
 
 Settings and saved experiments are in `.neuralnetworklab` in your home folder.
 
