@@ -74,6 +74,7 @@
     <li><a href="#seed">Seed</a></li>
     <li><a href="#softmax">Softmax</a></li>
     <li><a href="#initialisation">Starting weights</a></li>
+    <li><a href="#sweep">Sweep</a></li>
     <li><a href="#temperature">Temperature</a></li>
     <li><a href="#test-set">Test set</a></li>
     <li><a href="#token">Token</a></li>
@@ -203,6 +204,12 @@
         <h3>Dropout</h3>
         <p>Switches off random neurons at each training step, so the network can't rely on any one of them.</p>
         <p class="soft">It helps big networks that overfit. Small networks need all their neurons, so expect it to hurt here unless layers are wide.</p>
+    </article>
+    <article class="concept" id="sweep">
+        <h3>Sweep</h3>
+        <p>Training the same network several times with one setting changed, to find out which value works best.</p>
+        <p class="soft">Each value is tried with a few different seeds, as a single run can be lucky. If the results for two values overlap a lot, neither has been shown to be better. It's a small version of what's called hyperparameter tuning.</p>
+        <p><a href="guide.html#sweep">Run one in the app</a></p>
     </article>
 </section>
 

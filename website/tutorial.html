@@ -88,7 +88,7 @@ Output: 0.71
 Take the umbrella</code></pre>
     <ul>
         <li>A <b>weight</b> says how much an input matters. Cloud pushes hard towards yes. Wind pushes slightly towards no, as it would turn the umbrella inside out.</li>
-        <li>The <b>bias</b> is the answer's starting point. At −2, it takes a fair amount of cloud to change its mind.</li>
+        <li>The <b>bias</b> is the answer's starting point. Here it starts at −2, which means no, so it has to be fairly cloudy before the answer becomes yes.</li>
         <li><b>Sigmoid</b> squashes the total to between 0 and 1, so it can be read as how sure the neuron is.</li>
     </ul>
     <div class="try"><h3>Try it</h3><p>Set the cloud to 0.4. Then find a bias that makes it take the umbrella anyway.</p></div>
