@@ -1,0 +1,76 @@
+@* Every activation function's graph, with one sum put through all of them: where it lands, and whether the neuron counts as on. *@
+<div class="nl-stack ag">
+    <b>Try a value</b>
+    <p>A neuron adds up its inputs times its weights, plus its bias, to get z. Choose a z and see what the neuron would say with each function.</p>
+    <div class="ag-value">
+        <label class="nl-row">z = <input class="nl-input ag-number" type="number" step="any" aria-label="Value of z" value="@Exact(_z)" @oninput="Typed" /></label>
+        <Slider Min="@(-Reach)" Max="Reach" Step="0.1f" Value="@Math.Clamp(_z, -Reach, Reach)" Title="z" ValueChanged="@((float v) => _z = v)" />
+    </div>
+    <div class="ag-grid">
+        @foreach (var kind in Activation.Hidden)
+        {
+            var says = Activation.Apply(kind, _z);
+            var slope = Activation.Derivative(kind, _z);
+            var reading = ActivationReading.Of(kind, _z);
+            var (low, high) = Range(kind);
+            var outside = Math.Abs(_z) > Reach || says < low || says > high;
+            <section class="ag-one" aria-label="@Activation.Name(kind)">
+                <div class="ag-head"><b>@Activation.Name(kind)</b><span class="ag-state @reading.State.ToString().ToLowerInvariant()">@reading.Label</span></div>
+                <svg viewBox="0 0 @W @H" role="img" aria-label="@($"Graph of {Activation.Name(kind)}: {Exact(_z)} gives {Svg.Short(says)}")">
+                    <line x1="0" x2="@W" y1="@Y(0, kind)" y2="@Y(0, kind)" class="ag-axis" />
+                    <line x1="@X(0)" x2="@X(0)" y1="0" y2="@H" class="ag-axis" />
+                    @if (high < 2)
+                    {
+                        <line x1="0" x2="@W" y1="@Y(1, kind)" y2="@Y(1, kind)" class="ag-limit" />
+                        <SvgText X="4" Y="@(Place(1, kind) - 4)" Text="1" />
+                    }
+                    @if (kind is ActivationKind.Tanh or ActivationKind.Elu)
+                    {
+                        <line x1="0" x2="@W" y1="@Y(-1, kind)" y2="@Y(-1, kind)" class="ag-limit" />
+                        <SvgText X="@(W - 4)" Y="@(Place(-1, kind) - 4)" Anchor="end" Text="-1" />
+                    }
+                    <path d="@PathOf(kind)" class="ag-curve" />
+                    <path d="@($"M{X(_z)} {Y(0, kind)}V{Y(says, kind)}H{X(0)}")" class="ag-guide" />
+                    <circle cx="@X(_z)" cy="@Y(says, kind)" r="6" class="ag-dot @(outside ? "outside" : "")" />
+                </svg>
+                <div>says <b class="ag-says">@Svg.Short(says)</b>@(outside ? " (off the edge of the graph)" : "")</div>
+                <div class="nl-dim">@reading.Why</div>
+                <div class="nl-dim">Slope @Svg.Short(slope)@(slope == 0 ? ": flat here, so it learns nothing." : Math.Abs(slope) < Flat ? ": nearly flat here, so it learns slowly." : "")</div>
+            </section>
+        }
+    </div>
+    <p class="nl-dim">“Activated” comes from brain cells, which fire or don't. Here only ReLU switches right off; the others are more or less on. The slope matters for learning: blame is multiplied by it on the way back, so where the line is flat, little gets through. <Explain Id="vanishing-gradients" /></p>
+    <p class="nl-dim">Softmax has no graph here, because it needs a whole layer's sums at once. <Explain Id="softmax" /></p>
+</div>
+
+@code {
+    private const int W = 200, H = 130;
+    private const float Reach = 5, Limit = 1000, Flat = 0.05f;
+    private float _z = 1;
+
+    private static (float Low, float High) Range(ActivationKind kind) => kind is ActivationKind.Sigmoid or ActivationKind.Tanh ? (-1.4f, 1.4f) : (-2, 5.2f);
+
+    private static string X(float z) => Svg.N((Math.Clamp(z, -Reach, Reach) + Reach) / (2 * Reach) * (W - 12) + 6);
+    private static string Y(float a, ActivationKind kind) => Svg.N(Place(a, kind));
+
+    private static double Place(float a, ActivationKind kind)
+    {
+        var (low, high) = Range(kind);
+        return (high - Math.Clamp(a, low, high)) / (high - low) * (H - 12) + 6;
+    }
+
+    private static string PathOf(ActivationKind kind) => string.Concat(Enumerable.Range(0, 101).Select(i => i / 10f - Reach)
+        .Select(z => (Z: z, A: Activation.Apply(kind, z))).Where(p => p.A >= Range(kind).Low && p.A <= Range(kind).High)
+        .Select((p, i) => $"{(i == 0 ? 'M' : 'L')}{X(p.Z)} {Y(p.A, kind)}"));
+
+    private static string Exact(float value) => value.ToString("0.#####", CultureInfo.InvariantCulture);
+
+    // while it's only half typed, the last value stays
+    private void Typed(ChangeEventArgs e)
+    {
+        if (float.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var z) && float.IsFinite(z))
+        {
+            _z = Math.Clamp(z, -Limit, Limit);
+        }
+    }
+}

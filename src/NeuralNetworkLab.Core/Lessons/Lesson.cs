@@ -89,7 +89,7 @@ public static class LessonLibrary
                 "ReLU has one sharp bend, so the shape has straight sides and corners.",
                 Base with { HiddenLayers = Layers(ActivationKind.ReLU, 6, 6) }, (s, e) => e.HiddenLayers.Any(l => l.Activation == ActivationKind.ReLU) && s.TrainAccuracy >= 0.95),
             new("Now Tanh. Compare the shape's edge.",
-                "Tanh is smooth, so the edge is a curve. Neither is right or wrong: it's a question of what suits the problem.",
+                "Tanh is smooth, so the edge is a curve. Neither is right or wrong: it's a question of what suits the problem. To see each one's shape, press the ? beside Activation function at the top, then Try a value on the graphs.",
                 Base with { HiddenLayers = Layers(ActivationKind.Tanh, 6, 6) }, (s, e) => e.HiddenLayers.Any(l => l.Activation == ActivationKind.Tanh) && s.TrainAccuracy >= 0.95)
         ]),
         new("learning-rate", "Choosing a learning rate", "How big should each step be?",

@@ -71,6 +71,7 @@
         <dt>Run and Pause</dt><dd>Starts and stops training. <b>Speed</b> goes from 1 epoch a second to as fast as your computer can manage. An epoch is one pass through all the training points.</dd>
         <dt>Step and Epoch</dt><dd>Learn from one batch, or go through the points once, then stop.</dd>
         <dt>Reset</dt><dd>Goes back to the starting weights.</dd>
+        <dt>Back to defaults</dt><dd>Goes back to the network and settings the app starts with, which is handy after a lesson. The problem, and any data of yours, stays. It's under the Problem list. <span class="soft">This is new, and isn't in version 0.10.0. It will be in the next one.</span></dd>
     </dl>
     <p>Learning rate, optimiser, batch size, L1, L2 and dropout can change while it runs, so you see their effect straight away. Changing the problem, the inputs or the shape of the network starts it again.</p>
     <h3>The network</h3>
@@ -415,6 +416,10 @@
     <p><b>Lessons</b> are twenty-one guided experiments. Pick one and it sets up the right page with instructions along the top. Each starts with <b>The idea</b>, in plain words. If you're new to all this, begin with the first, <b>Reading the picture</b>. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
+    <h3 id="activations">Try the activation functions</h3>
+    <p class="soft">This is new, and isn't in version 0.10.0. It will be in the next one.</p>
+    <p>Under <b>Activation function</b> on the Concepts page there's a graph of each one. Type a value or drag the slider, and a dot shows where it lands on all seven. Beside each graph is what the neuron would say, and whether that counts as on.</p>
+    <p>Try -3, then 3. <b>ReLU</b> goes from exactly 0 to 3, while <b>Tanh</b> goes from nearly -1 to nearly 1, so for Tanh a negative sum isn't off at all. Now try 5 and look at the slopes. Tanh and Sigmoid are almost flat there, which is why <a href="concepts.html#vanishing-gradients">deep networks of them learn so slowly</a>.</p>
 </section>
 
 <section id="settings">

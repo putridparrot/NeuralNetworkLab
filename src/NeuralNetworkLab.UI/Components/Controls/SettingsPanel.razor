@@ -15,6 +15,8 @@
             </select>
         </Field>
         <About Guide="GuideLibrary.For(Spec.Problem)" Label="About this problem" />
+        @{ var defaults = Spec.Defaults(); }
+        <button type="button" class="nl-chip" disabled="@Spec.IsSameAs(defaults)" title="Go back to the network and settings the app starts with. The problem, and any data of yours, stays." @onclick="@(() => Change(defaults))">Back to defaults</button>
         @if (Problem.HasClasses(Spec.Problem))
         {
             <Field Label="Classes" Concept="classes">

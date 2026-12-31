@@ -203,6 +203,9 @@ public sealed record ExperimentSpec
         return spec.Normalised();
     }
 
+    /// <summary>What the app starts with for this problem: the usual network and settings, but any table or file stays.</summary>
+    public ExperimentSpec Defaults() => new ExperimentSpec { Table = Table, Csv = Csv, Series = Series }.WithProblem(Problem);
+
     /// <summary>
     /// The same experiment on another file, or other columns of it. A different kind of answer needs the output and loss that suit it.
     /// </summary>

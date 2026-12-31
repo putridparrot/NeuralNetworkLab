@@ -10,6 +10,25 @@ namespace NeuralNetworkLab.Core.Tests;
 
 public class TrainingTests
 {
+    [Fact]
+    public void SaysWhetherANeuronIsActivated()
+    {
+        foreach (var kind in Activations.Activation.Hidden)
+        {
+            foreach (var z in new[] { -1000f, -3, -0.5f, 0, 0.5f, 3, 1000 })
+            {
+                var reading = Activations.ActivationReading.Of(kind, z);
+                Assert.False(string.IsNullOrEmpty(reading.Label) || string.IsNullOrEmpty(reading.Why));
+                Assert.True(float.IsFinite(Activations.Activation.Apply(kind, z)) && float.IsFinite(Activations.Activation.Derivative(kind, z)));
+            }
+        }
+
+        Assert.Equal(Activations.ActivationState.Off, Activations.ActivationReading.Of(ActivationKind.ReLU, 0).State);
+        Assert.Equal(Activations.ActivationState.Partly, Activations.ActivationReading.Of(ActivationKind.Sigmoid, 0).State);
+        Assert.Equal(Activations.ActivationState.Off, Activations.ActivationReading.Of(ActivationKind.Tanh, 0).State);
+        Assert.Equal(Activations.ActivationState.On, Activations.ActivationReading.Of(ActivationKind.Tanh, -3).State);
+    }
+
     internal static TrainingSnapshot Train(ExperimentSpec spec, int epochs, Dataset? data = null)
     {
         using var session = new TrainingSession(spec, data);

@@ -98,6 +98,23 @@ public sealed class LabPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public void GoesBackToTheDefaultsAfterALesson()
+    {
+        _lab.StartLesson(LessonLibrary.Find("vanishing"));
+        _lab.StartLesson(null);
+        var page = Open();
+        Act(page, () => page.Find("select[aria-label='Problem']").Change("Moons"));
+        Assert.Equal(5, _lab.Spec.HiddenLayers.Count); // another problem keeps the lesson's network
+        Assert.False(Button(page, "Back to defaults").HasAttribute("disabled"));
+
+        Act(page, () => Button(page, "Back to defaults").Click());
+        Assert.Equal(ProblemKind.Moons, _lab.Spec.Problem);
+        Assert.True(_lab.Spec.IsSameAs(new Training.ExperimentSpec { Problem = ProblemKind.Moons }));
+        Assert.Equal(0, _lab.Session.Current.Epoch);
+        Assert.True(Button(page, "Back to defaults").HasAttribute("disabled"));
+    }
+
+    [Fact]
     public void EveryProblemCanBeUsed()
     {
         var page = Open();

@@ -83,7 +83,8 @@ textarea.nl-input { height: auto; padding: 6px 8px; resize: vertical; }
 .nl-check input { accent-color: var(--accent-fill-rest); margin: 0; }
 .nl-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .nl-chip { font: inherit; font-size: 12px; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--neutral-stroke-rest); background: transparent; color: inherit; cursor: pointer; }
-.nl-chip:hover { background: var(--neutral-fill-stealth-hover); }
+.nl-chip:hover:not(:disabled) { background: var(--neutral-fill-stealth-hover); }
+.nl-chip:disabled { opacity: 0.5; cursor: default; }
 a.nl-chip { text-decoration: none; }
 .nl-chip.on { background: var(--accent-fill-rest); border-color: var(--accent-fill-rest); color: var(--foreground-on-accent-rest, #fff); }
 .nl-mini { width: 22px; height: 22px; padding: 0; font: inherit; line-height: 1; border: 1px solid var(--neutral-stroke-rest); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }

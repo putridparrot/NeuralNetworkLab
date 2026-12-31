@@ -33,6 +33,20 @@ public class SpecAndLessonTests
     }
 
     [Fact]
+    public void DefaultsAreWhatEachProblemStartsWith()
+    {
+        var table = TableData.Default.WithInputs(4);
+        foreach (var problem in Enum.GetValues<ProblemKind>())
+        {
+            var changed = (new ExperimentSpec { Table = table }.WithProblem(problem) with { HiddenLayers = [], LearningRate = 1, Dropout = 0.5f, Seed = 9 }).Normalised();
+            Assert.True(changed.Defaults().IsSameAs(new ExperimentSpec { Table = table }.WithProblem(problem)), $"{problem}");
+        }
+
+        var bikes = new ExperimentSpec { Series = SeriesData.Bikes }.WithProblem(ProblemKind.Forecast);
+        Assert.Equal(SeriesData.Bikes.Name, (bikes with { Memory = 8 }).Defaults().SeriesOrExample.Name); // the data stays
+    }
+
+    [Fact]
     public void RoundTripsThroughJson()
     {
         var spec = new ExperimentSpec
