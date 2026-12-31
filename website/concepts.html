@@ -84,6 +84,7 @@
     <li><a href="#exploration">Random moves</a></li>
     <li><a href="#scaling">Scaling</a></li>
     <li><a href="#seed">Seed</a></li>
+    <li><a href="#skip-connections">Skip connections</a></li>
     <li><a href="#softmax">Softmax</a></li>
     <li><a href="#autoencoder">Squeeze and redraw</a></li>
     <li><a href="#initialisation">Starting weights</a></li>
@@ -138,6 +139,13 @@
         <p>Layers between the inputs and the output. Each combines what the layer before found into something more complex.</p>
         <p class="soft">In the diagram, first-layer neurons show simple edges, and later ones show shapes built from them. More layers can express more, but are harder to train.</p>
         <p><a href="tutorial.html#hidden">See why they're needed</a></p>
+    </article>
+    <article class="concept" id="skip-connections">
+        <h3>Skip connections</h3>
+        <p>What goes into a layer is added to what comes out, so signals can go past the layer as well as through it. A network built this way is called residual.</p>
+        <p class="soft">Blame comes back the same way, past a layer without being shrunk by it, so even the first of many layers finds out how to change. Each layer only has to learn what to add. It needs hidden layers of the same size, one after the other. A small network doesn't need it, but nearly all of today's very deep networks do, including the ones behind chatbots.</p>
+        <p><code>a = f(z) + the input beside it</code></p>
+        <p><a href="guide.html#skips">Try them in the Lab</a></p>
     </article>
     <article class="concept" id="neurons">
         <h3>Neurons per layer</h3>
@@ -347,7 +355,7 @@
     <article class="concept" id="vanishing-gradients">
         <h3>Vanishing gradients</h3>
         <p>Blame shrinks at each layer on its way back, so the first layers of a deep network hardly learn.</p>
-        <p class="soft">Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole.</p>
+        <p class="soft">Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole, and skip connections let it go round.</p>
         <p><a href="history.html#layers">How it was discovered</a></p>
     </article>
     <article class="concept" id="dead-relu">

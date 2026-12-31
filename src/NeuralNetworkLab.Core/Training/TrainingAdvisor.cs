@@ -59,7 +59,7 @@ public static class TrainingAdvisor
             && now.Layers[0].GradientSize < 0.02 * now.Layers[^1].GradientSize)
         {
             advice.Add(new Advice(AdviceLevel.Warning, "Vanishing gradients",
-                $"The first layer's gradients are {now.Layers[^1].GradientSize / Math.Max(now.Layers[0].GradientSize, 1e-12):0} times smaller than the last layer's, so it hardly learns. Try ReLU or Tanh, better starting weights or fewer layers.", "vanishing-gradients"));
+                $"The first layer's gradients are {now.Layers[^1].GradientSize / Math.Max(now.Layers[0].GradientSize, 1e-12):0} times smaller than the last layer's, so it hardly learns. Try ReLU or Tanh, better starting weights{(spec.CanSkip && !spec.Skips ? ", skip connections" : "")} or fewer layers.", "vanishing-gradients"));
         }
 
         if (history.Count >= 30 && now.TestLoss is { } test)

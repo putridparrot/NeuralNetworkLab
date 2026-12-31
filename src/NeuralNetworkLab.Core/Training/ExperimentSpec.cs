@@ -12,7 +12,7 @@ namespace NeuralNetworkLab.Training;
 /// <summary>Everything that defines an experiment: the problem, the network and how it's trained. Saved as JSON.</summary>
 public sealed record ExperimentSpec
 {
-    public const int MaxHiddenLayers = 6;
+    public const int MaxHiddenLayers = 8;
     public const int MaxNeurons = 16;
 
     public ProblemKind Problem { get; init; } = ProblemKind.Circles;
@@ -49,6 +49,14 @@ public sealed record ExperimentSpec
 
     public IReadOnlyList<LayerSpec> HiddenLayers { get; init; } =
         [new LayerSpec(6, ActivationKind.Tanh), new LayerSpec(4, ActivationKind.Tanh)];
+
+    /// <summary>Whether signals can skip past each hidden layer that's the same size as the one before it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Skips { get; init; }
+
+    /// <summary>Whether <see cref="Skips"/> would make a difference: there are two hidden layers of the same size in a row.</summary>
+    [JsonIgnore]
+    public bool CanSkip => HiddenLayers.Zip(HiddenLayers.Skip(1)).Any(p => p.First.Neurons == p.Second.Neurons);
 
     public ActivationKind OutputActivation { get; init; } = ActivationKind.Sigmoid;
     public LossKind Loss { get; init; } = LossKind.BinaryCrossEntropy;
@@ -264,6 +272,7 @@ public sealed record ExperimentSpec
         ("Inputs", Group == ProblemGroup.Forecast ? string.Join("; ", (SeriesOrExample.Others ?? []).Select(o => o.Known ? $"{o.Column} known ahead" : $"the last {SeriesOrExample.OthersBack} of {o.Column}").Prepend($"the last {SeriesOrExample.Back}")) : Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : Group == ProblemGroup.Csv ? string.Join(", ", CsvOrExample.Inputs) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
         ("Memory", Memory == 0 ? "off" : $"{Memory}"),
         ("Hidden layers", HiddenLayers.Count == 0 ? "none" : string.Join(", ", HiddenLayers.Select(l => $"{l.Neurons} {Activations.Activation.Name(l.Activation)}"))),
+        ("Skip connections", Skips && CanSkip ? "on" : "off"),
         ("Output", Activations.Activation.Name(OutputActivation)),
         ("Loss", Losses.Loss.Name(Loss)),
         ("Starting weights", Initialisers.Initialiser.Name(Initialiser)),
@@ -276,5 +285,5 @@ public sealed record ExperimentSpec
         ("Dropout", $"{Dropout:P0}")
     ];
 
-    public DenseNetwork CreateNetwork() => DenseNetwork.Create(InputCount, HiddenLayers, OutputCount, OutputActivation, Initialiser, Seed, memory: Memory, steps: Memory > 0 ? SeriesOrExample.Back : 0);
+    public DenseNetwork CreateNetwork() => DenseNetwork.Create(InputCount, HiddenLayers, OutputCount, OutputActivation, Initialiser, Seed, memory: Memory, steps: Memory > 0 ? SeriesOrExample.Back : 0, skips: Skips);
 }

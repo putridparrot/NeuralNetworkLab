@@ -18,6 +18,7 @@ public class ConceptsPageTests
     {
         ["neuron"] = ("tutorial.html#neuron", "Write one in C#"),
         ["hidden-layer"] = ("tutorial.html#hidden", "See why they're needed"),
+        ["skip-connections"] = ("guide.html#skips", "Try them in the Lab"),
         ["gradient"] = ("tutorial.html#learning", "Watch it find a straight line"),
         ["backpropagation"] = ("tutorial.html#hidden", "Write it in C#"),
         ["fine-tuning"] = ("guide.html#teach", "Teach it your handwriting"),

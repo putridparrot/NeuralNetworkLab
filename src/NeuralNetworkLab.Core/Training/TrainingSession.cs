@@ -41,7 +41,7 @@ public sealed class TrainingSession : BackgroundTrainer
         _spec = dataset is null ? spec.Normalised() : spec;
         Data = dataset ?? DatasetBuilder.Build(_spec);
         _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed, _spec.Filters,
-            _spec.Memory, _spec.Memory > 0 ? _spec.SeriesOrExample.Back : 0);
+            _spec.Memory, _spec.Memory > 0 ? _spec.SeriesOrExample.Back : 0, _spec.Skips);
         _random = new Random(_spec.Seed);
         _examples = Data.Train;
         _order = Enumerable.Range(0, Data.Train.Count).ToArray();
@@ -271,10 +271,10 @@ public sealed class TrainingSession : BackgroundTrainer
 
             for (var l = 0; active is not null && l < active.Length; l++)
             {
-                var outputs = _network.Layers[l].Outputs;
-                for (var n = 0; n < outputs.Length; n++)
+                var sums = _network.Layers[l].Sums;
+                for (var n = 0; n < sums.Length; n++)
                 {
-                    active[l][n] |= outputs[n] != 0;
+                    active[l][n] |= !(sums[n] <= 0); // not its output, which may have a skip added
                 }
             }
         }

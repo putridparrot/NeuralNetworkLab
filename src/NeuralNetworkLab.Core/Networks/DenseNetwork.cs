@@ -45,17 +45,19 @@ public sealed class DenseNetwork
     /// <param name="filters">How many filters to put in front, for inputs that are a square picture.</param>
     /// <param name="memory">How many neurons with a memory to put in front instead, for inputs that start with values in a row.</param>
     /// <param name="steps">How many of the inputs are those values.</param>
+    /// <param name="skips">Whether signals can skip past each hidden layer that's the same size as the hidden layer before it.</param>
     public static DenseNetwork Create(int inputs, IEnumerable<LayerSpec> hidden, int outputs, ActivationKind outputActivation,
-        InitialiserKind initialiser, int seed, int filters = 0, int memory = 0, int steps = 0)
+        InitialiserKind initialiser, int seed, int filters = 0, int memory = 0, int steps = 0, bool skips = false)
     {
         var random = new Random(seed);
         var layers = new List<Layer>();
         var front = filters > 0 ? Convolution.Create((int)MathF.Sqrt(inputs), filters, initialiser, random) : null;
         var recurrent = memory > 0 ? Recurrent.Create(steps, memory, inputs - steps, initialiser, random) : null;
         var previous = front?.Outputs.Length ?? recurrent?.Outputs.Length ?? inputs;
-        foreach (var spec in hidden.Append(new LayerSpec(outputs, outputActivation)))
+        LayerSpec[] sizes = [.. hidden, new LayerSpec(outputs, outputActivation)];
+        foreach (var spec in sizes)
         {
-            var layer = new Layer(layers.Count, previous, spec.Neurons, spec.Activation);
+            var layer = new Layer(layers.Count, previous, spec.Neurons, spec.Activation, skips && layers.Count > 0 && layers.Count < sizes.Length - 1 && previous == spec.Neurons);
             Initialiser.Fill(layer.Weights, initialiser, random); // biases start at zero
             layers.Add(layer);
             previous = spec.Neurons;

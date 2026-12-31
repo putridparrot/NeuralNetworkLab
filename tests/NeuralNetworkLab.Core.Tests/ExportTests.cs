@@ -81,6 +81,16 @@ public class ExportTests
     }
 
     [Fact]
+    public void TheCodeSkipsAsTheNetworkDoes()
+    {
+        var spec = new ExperimentSpec { Skips = true, HiddenLayers = [.. new[] { 5, 5, 5, 3 }.Select(n => new LayerSpec(n, ActivationKind.Sigmoid))] };
+        Same(spec);
+        Assert.DoesNotContain("Add(", NetworkExport.CSharp("None", spec with { Skips = false }, DatasetBuilder.Build(spec), (spec with { Skips = false }).CreateNetwork(), 0));
+        using var json = JsonDocument.Parse(NetworkExport.Json(spec, DatasetBuilder.Build(spec), spec.CreateNetwork(), 0));
+        Assert.Equal([false, true, true, false, false], json.RootElement.GetProperty("layers").EnumerateArray().Select(l => l.TryGetProperty("thenAddInputs", out _)));
+    }
+
+    [Fact]
     public void TheCodeRemembersAsTheNetworkDoes()
     {
         var spec = new ExperimentSpec { Memory = 4 }.WithProblem(ProblemKind.Forecast);

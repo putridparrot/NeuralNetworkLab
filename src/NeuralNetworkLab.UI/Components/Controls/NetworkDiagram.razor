@@ -47,6 +47,13 @@
             {
                 <path @key="edge.Key" d="@edge.Path" class="nd-edge @(edge.Positive ? "pos" : "neg")" stroke-width="@Svg.N(edge.Width)" opacity="@Svg.N(edge.Opacity)" />
             }
+            @for (var l = 0; l < Snapshot.Network.Layers.Count; l++)
+            {
+                @if (Snapshot.Network.Layers[l].Skips)
+                {
+                    <path d="@Skip(l)" class="nd-skip"><title>@($"Skip connection: what hidden layer {l} says is added to what hidden layer {l + 1} says")</title></path>
+                }
+            }
             @if (Snapshot.Network.Layers.Sum(l => l.Weights.Count) <= 200)
             {
                 @* wide invisible lines to click on *@
@@ -111,6 +118,9 @@
 <div class="nl-row">
     <FluentButton Appearance="Appearance.Outline" OnClick="AddLayer" Disabled="@(Spec.HiddenLayers.Count >= ExperimentSpec.MaxHiddenLayers)">+ Hidden layer</FluentButton>
     <Explain Id="hidden-layer" />
+    <label class="nl-check" title="@(Spec.CanSkip ? "Add what goes into a hidden layer to what comes out" : "Needs two hidden layers of the same size, one after the other")">
+        <input type="checkbox" checked="@(Spec.Skips && Spec.CanSkip)" disabled="@(!Spec.CanSkip)" @onchange="@(e => OnChange.InvokeAsync(Spec with { Skips = e.Value is true }))" />Skip connections</label>
+    <Explain Id="skip-connections" />
     <span class="nl-dim">@(Snapshot.Network.ParameterCount) weights and biases. <span class="nd-key pos"></span>positive <span class="nd-key neg"></span>negative weight. Click a neuron or line to change it.</span>
 </div>
 
@@ -139,11 +149,19 @@
     private int Tallest => Enumerable.Range(0, Columns).Max(CountIn);
     private double Row => Math.Clamp(420.0 / Tallest, 26, 54);
     private double Size => Math.Min(38, Row - 6);
-    private int TotalHeight => (int)Math.Ceiling(Row * Math.Max(Tallest, 3));
+    private int Above => Snapshot.Network.Layers.Any(l => l.Skips) ? 30 : 0; // room for the skips to arch over
+    private int TotalHeight => Above + (int)Math.Ceiling(Row * Math.Max(Tallest, 3));
 
     private int CountIn(int column) => column == 0 ? Snapshot.Network.Layers[0].InputCount : Snapshot.Network.Layers[column - 1].NeuronCount;
     private double X(int column) => Left + Column * (column + 0.5);
-    private double Y(int column, int n) => TotalHeight / 2.0 + (n - (CountIn(column) - 1) / 2.0) * Row;
+    private double Y(int column, int n) => (TotalHeight + Above) / 2.0 + (n - (CountIn(column) - 1) / 2.0) * Row;
+
+    // from the top of one hidden layer to the top of the next, which has the same number of neurons
+    private string Skip(int layer)
+    {
+        var (from, to, top) = (X(layer) + 5, X(layer + 1) - 5, Y(layer, 0) - Size / 2 - 3);
+        return $"M{Svg.N(from)} {Svg.N(top)}C{Svg.N(from + 14)} {Svg.N(top - 30)} {Svg.N(to - 14)} {Svg.N(top - 30)} {Svg.N(to)} {Svg.N(top)}m-7 -5l7 5l1.5 -8.5";
+    }
 
     private string NameOf(int column, int n) => column == 0 ? FirstNames[n]
         : column == Columns - 1 ? Session.Data.OutputNames[n] : $"Hidden layer {column}, neuron {n + 1}";

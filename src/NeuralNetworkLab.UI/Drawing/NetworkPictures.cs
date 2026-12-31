@@ -87,13 +87,13 @@ public sealed record NetworkPictures(string? Output, IReadOnlyList<(float X, flo
             }
         }
 
-        return (neurons.Select((layer, l) => layer.Select(v => Thumbnail(v, network.Layers[l].Activation, dark)).ToArray()).ToArray(),
+        return (neurons.Select((layer, l) => layer.Select(v => Thumbnail(v, network.Layers[l].Skips ? ActivationKind.Linear : network.Layers[l].Activation, dark)).ToArray()).ToArray(),
             inputs.Select(v => Thumbnail(v, ActivationKind.Linear, dark)).ToArray());
     }
 
     private static string Thumbnail(float[] values, ActivationKind activation, bool dark)
     {
-        // Sigmoid and Softmax run from 0 to 1, so their middle is a half. The rest are scaled to their largest value.
+        // Sigmoid and Softmax run from 0 to 1, so their middle is a half. The rest, and any with a skip added, are scaled to their largest value.
         var isShare = activation is ActivationKind.Sigmoid or ActivationKind.Softmax;
         var size = isShare ? 1 : MathF.Max(1e-6f, values.Max(MathF.Abs));
         var levels = new byte[values.Length];

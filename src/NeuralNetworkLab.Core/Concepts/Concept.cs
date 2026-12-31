@@ -34,6 +34,8 @@ public static class ConceptLibrary
             "With one output, 1 is blue, 0 is orange and near 0.5 is grey, so the grey border is where it can't decide. With an output for each colour, the largest wins, and it's paler where the network is less sure. A dot on another colour is one it gets wrong. It only learns from the dots, never from being asked."),
         new("hidden-layer", Network, "Hidden layers", "Layers between the inputs and the output. Each combines what the layer before found into something more complex.",
             "In the diagram, first-layer neurons show simple edges, and later ones show shapes built from them. More layers can express more, but are harder to train."),
+        new("skip-connections", Network, "Skip connections", "What goes into a layer is added to what comes out, so signals can go past the layer as well as through it. A network built this way is called residual.",
+            "Blame comes back the same way, past a layer without being shrunk by it, so even the first of many layers finds out how to change. Each layer only has to learn what to add. It needs hidden layers of the same size, one after the other. A small network doesn't need it, but nearly all of today's very deep networks do, including the ones behind chatbots.", "a = f(z) + the input beside it"),
         new("neurons", Network, "Neurons per layer", "How many different things a layer can look for at once.",
             "Too few and the network can't fit the pattern. Too many and it can memorise the examples instead of learning from them, and it's slower."),
         new("activation", Network, "Activation function", "What a neuron does with its sum. It adds the bend that lets layers build curves; with Linear everywhere, any number of layers equals one.",
@@ -104,7 +106,7 @@ public static class ConceptLibrary
         new("adversarial", Trouble, "Fooling a network", "Changing what a network is given, by a little, so that it gives a wrong answer. The result is called an adversarial example.",
             "Backpropagation can work out how the answer changes with each input, just as it does for each weight. Push every input slightly the way that helps, and many tiny pushes add up to a different answer. A random change of the same size hardly ever does it, because its pushes mostly cancel out. It works on large networks too, and a change made for one often fools another. Training on changed examples helps, but nobody has a complete cure.", "change ∝ slope of (score wanted − score now) with each input"),
         new("vanishing-gradients", Trouble, "Vanishing gradients", "Blame shrinks at each layer on its way back, so the first layers of a deep network hardly learn.",
-            "Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole."),
+            "Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole, and skip connections let it go round."),
         new("dead-relu", Trouble, "Dead neurons", "A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.",
             "A big step usually causes it. Leaky ReLU avoids it by keeping a small slope on the negative side."),
 

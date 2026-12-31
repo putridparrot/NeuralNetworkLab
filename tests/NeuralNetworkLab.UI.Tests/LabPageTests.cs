@@ -120,6 +120,31 @@ public sealed class LabPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public void TickingSkipConnectionsDrawsThem()
+    {
+        AngleSharp.Dom.IElement Box(IRenderedComponent<LabPage> p) => p.FindAll("label.nl-check").Single(l => l.TextContent.Contains("Skip connections")).QuerySelector("input")!;
+        var page = Open();
+        Assert.True(Box(page).HasAttribute("disabled")); // 6 neurons, then 4
+        Act(page, () => page.InvokeAsync(() => _lab.Change(_lab.Spec with { HiddenLayers = [.. Enumerable.Repeat(new Networks.LayerSpec(3, ActivationKind.Tanh), 3)] })).GetAwaiter().GetResult());
+        Assert.False(Box(page).HasAttribute("disabled"));
+        Assert.Empty(page.FindAll(".nd-skip"));
+
+        Act(page, () => Box(page).Change(true));
+        Assert.True(_lab.Spec.Skips);
+        Assert.Equal(2, page.FindAll(".nd-skip").Count);
+        Act(page, () => Button(page, "Use it").Click());
+        Assert.Contains("that skipped =", page.Find(".ui-sums").TextContent);
+
+        var steps = _context.Render<StepsPage>();
+        Assert.Contains("+ the input beside it", steps.Markup);
+        steps.FindAll(".st-stage")[2].Click();
+        Assert.Contains("came straight past the next layer", steps.Markup);
+
+        Act(page, () => Box(page).Change(false));
+        Assert.Empty(page.FindAll(".nd-skip"));
+    }
+
+    [Fact]
     public void AddsAndRemovesNeuronsAndLayers()
     {
         var page = Open();
