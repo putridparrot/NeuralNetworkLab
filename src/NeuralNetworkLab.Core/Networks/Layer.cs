@@ -83,6 +83,12 @@ public sealed class Layer
     }
 
     /// <summary>
+    /// What each input did to one neuron's sum on the last forward pass: the input times its weight. Together with the
+    /// neuron's bias, they add up to the sum.
+    /// </summary>
+    public float[] PushesOn(int neuron) => Inputs.Select((input, i) => input * Weights[neuron, i]).ToArray();
+
+    /// <summary>
     /// Blame passed back from the next layer: each neuron collects the next layer's deltas through the weights that
     /// carried its output there, then multiplies by its own slope.
     /// </summary>

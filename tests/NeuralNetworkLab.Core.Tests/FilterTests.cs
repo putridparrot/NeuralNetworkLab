@@ -32,6 +32,23 @@ public class FilterTests
         Assert.Equal([0, 0, 2, 0, 0, 3, 0, 0, 1], filters.Outputs);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void PushesAndTheBiasAddUpToTheSum(int filters)
+    {
+        var network = DenseNetwork.Create(64, [new LayerSpec(24, ActivationKind.ReLU)], 10, ActivationKind.Softmax, InitialiserKind.He, 1, filters);
+        network.Output.Biases.Values.AsSpan().Fill(0.5f);
+        network.Forward(DigitsDataset.Load().Test[0].Inputs);
+        foreach (var layer in network.Layers)
+        {
+            for (var n = 0; n < layer.NeuronCount; n++)
+            {
+                Assert.Equal(layer.Sums[n], layer.PushesOn(n).Sum() + layer.Biases.Values[n], 4);
+            }
+        }
+    }
+
     [Fact]
     public void PastTheEdgeCountsAsNothing()
     {

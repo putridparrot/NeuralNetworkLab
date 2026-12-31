@@ -283,6 +283,15 @@
     </ol>
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
+    <h3 id="why">See why it said that</h3>
+    <p class="soft">This is new, and isn't in version 0.9.0. It will be in the next one.</p>
+    <p>With training paused, draw a digit. The network works out its answer from the weights it already has, and the page shows the numbers on the way:</p>
+    <ol>
+        <li>Under <b>What each first-layer neuron looks for</b>, the neurons that respond most to your drawing are lit up. The number below each is its output.</li>
+        <li><b>What pushed the 7 up or down</b> (or whichever digit it guessed) multiplies those outputs by their weights to that digit. Blue pushes its score up and orange pushes it down. The pushes and the bias add up to the score, and the highest score wins.</li>
+        <li>Press another digit's number beside the bars to see why it lost. Press it again to go back to the guess.</li>
+    </ol>
+    <p>With more hidden layers, the pushes come from the last one. With none, you see what each pixel did.</p>
     <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
     <h3 id="kept">It stays trained</h3>
     <p>Close the app and open it again, and the network is still trained: the page says how far it had got and when it was saved. The same goes for <b>Squeeze and redraw</b>, <a href="#play">Learn to play</a> and <a href="#gpt">Tiny GPT</a>. Press <kbd>Reset</kbd> to start afresh with an untrained one.</p>

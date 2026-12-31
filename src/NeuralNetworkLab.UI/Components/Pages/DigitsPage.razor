@@ -69,7 +69,7 @@
                         </div>
                         <div class="dg-guess">
                             <div class="nl-stat"><b>@(_guess is null ? "–" : Dataset.Largest(_guess).ToString())</b><span>its guess <Explain Id="softmax" /></span></div>
-                            <Bars Items="@Enumerable.Range(0, 10).Select(i => (i.ToString(), (double)(_guess?[i] ?? 0)))" />
+                            <Bars Items="@Enumerable.Range(0, 10).Select(i => (i.ToString(), (double)(_guess?[i] ?? 0)))" Picked="Asked" OnPick="@(_ran is null ? default : EventCallback.Factory.Create<int>(this, Pick))" />
                         </div>
                     </div>
                     <div class="dg-teach">
@@ -84,6 +84,11 @@
                     <span class="nl-dim" role="status">@TeachText</span>
                     <span class="nl-dim">@(Now.Epoch == 0 ? "It hasn't learnt anything yet, so expect nonsense until you press Run." : "Real drawings differ from the training digits, so expect more mistakes than the test score suggests. Nearly all its 7s had a bar across, for example, so a plain 7 can fool it.")</span>
                 </div>
+
+                @if (_ran is not null && Asked is { } asked)
+                {
+                    <PushPanel Network="_ran" Digit="asked" Stencils="_weights" />
+                }
 
                 @if (Own.All.Count > 0 || Own.Error is not null)
                 {
@@ -137,12 +142,20 @@
                 {
                     <div class="nl-card nl-stack">
                         <div class="nl-row"><span class="nl-card-title">@(Spec.HiddenLayers.Count == 0 ? "What each output looks for" : "What each first-layer neuron looks for")</span><Explain Id="weight" /></div>
-                        <span class="nl-dim">Each square is a neuron's 64 weights laid out as a picture. Blue pixels excite it and orange ones put it off.</span>
+                        <span class="nl-dim">Each square is a neuron's 64 weights laid out as a picture. Blue pixels excite it and orange ones put it off. @(_said.Length == 0 ? "Draw a digit to see which ones respond to it." : Spec.HiddenLayers.Count == 0 ? "The ones with the biggest scores for your drawing are lit up. The number is the score." : "The ones that respond most to your drawing are lit up. The number is the neuron's output, which it passes on to the next layer.")</span>
                         <div class="dg-weights">
                             @for (var i = 0; i < _weights.Length; i++)
                             {
                                 var dead = _dead.Contains(i);
-                                <figure class="@(dead ? "dead" : "")"><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}{(dead ? ", not in use" : "")}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)@if (dead) {<span>not in use</span>}</figcaption></figure>
+                                var said = !dead && i < _said.Length ? _said[i] : (float?)null;
+                                <figure class="@(dead ? "dead" : "")">
+                                    <img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}{(dead ? ", not in use" : "")}")" style="@(said is null ? null : $"opacity: {Svg.N(0.2 + 0.8 * Strength(said.Value))}")" />
+                                    @if (said is { } output)
+                                    {
+                                        <div class="dg-said"><div class="@(output < 0 ? "below" : "")" style="width: @Svg.Percent(Strength(output))"></div></div>
+                                    }
+                                    <figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)@if (dead) {<span>not in use</span>} else if (said is { } number) {<span class="dg-output">@number.ToString("0.00")</span>}</figcaption>
+                                </figure>
                             }
                         </div>
                         @if (_dead.Count > 0)
@@ -196,6 +209,10 @@
 @code {
     private TrainingSession? _session;
     private float[]? _guess;
+    private DenseNetwork? _ran; // the network just after it was given the drawing, with every number it worked out
+    private float[] _said = []; // what each first-layer neuron made of the drawing
+    private float _loudest;
+    private int? _picked;
     private string? _seen;
     private string[] _weights = [];
     private IReadOnlyList<int> _dead = [];
@@ -210,6 +227,10 @@
 
     private ExperimentSpec Spec => Digits.Spec;
     private OwnDigits Own => Digits.Own;
+
+    /// <summary>The digit to explain: the one that was picked, or else its guess.</summary>
+    private int? Asked => _guess is null ? null : _picked ?? Dataset.Largest(_guess);
+
     private TrainingSnapshot Now => _session!.Current;
     private int Neurons => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Neurons : 24;
     private ActivationKind Kind => Spec.HiddenLayers.Count > 0 ? Spec.HiddenLayers[0].Activation : ActivationKind.ReLU;
@@ -351,18 +372,28 @@
         _seen = Seen(image, Theme.IsDark);
         if (Digits.Strokes.Count == 0 || _session is null)
         {
-            (_guess, _maps) = (null, []);
+            (_guess, _maps, _ran, _said) = (null, [], null, []);
             return;
         }
 
         var network = _session.Current.Network.Clone();
         _guess = network.Forward(image).ToArray();
         _maps = network.Filters is { } filters ? Maps(filters, Theme.IsDark) : [];
+        _ran = network.Output.Sums.All(float.IsFinite) ? network : null; // a run that blew up has nothing to explain
+        _said = _ran is null || network.Filters is not null ? []
+            : network.Layers.Count == 1 ? network.Output.Sums : network.Layers[0].Outputs;
+        _loudest = MathF.Max(1e-6f, _said.Select(MathF.Abs).DefaultIfEmpty().Max());
     }
+
+    private double Strength(float output) => MathF.Abs(output) / _loudest;
+
+    /// <summary>Explains another digit. Pressing the same one again goes back to following its guess.</summary>
+    private void Pick(int digit) => _picked = _picked == digit ? null : digit;
 
     private void Clear()
     {
         Digits.Strokes.Clear();
+        _picked = null;
         Drawn();
     }
 

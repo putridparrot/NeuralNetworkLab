@@ -29,3 +29,6 @@
 .dg-own img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; border: 2px solid transparent; display: block; }
 .dg-own .wrong img { border-color: var(--nl-negative); }
 .dg-own .nl-x { position: absolute; left: 56px; top: 0; }
+.dg-said { height: 4px; margin-top: 3px; border-radius: 2px; background: var(--nl-grid); overflow: hidden; }
+.dg-said div { height: 100%; background: var(--nl-positive); }
+.dg-said .below { background: var(--nl-negative); }

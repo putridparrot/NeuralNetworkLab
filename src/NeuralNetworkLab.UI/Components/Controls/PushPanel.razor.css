@@ -1,0 +1,12 @@
+.pp-rows { display: grid; gap: 4px; font-size: 12px; }
+.pp-row { display: grid; grid-template-columns: 98px 104px minmax(60px, 1fr) 48px; gap: 8px; align-items: center; }
+.pp-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pp-name img { width: 28px; height: 28px; image-rendering: pixelated; border-radius: 3px; }
+.pp-row code { white-space: nowrap; }
+.pp-track { position: relative; height: 12px; background: linear-gradient(var(--nl-axis), var(--nl-axis)) center / 1px 100% no-repeat; }
+.pp-track > div { position: absolute; top: 0; height: 100%; }
+.pp-track .up { left: 50%; background: var(--nl-positive); border-radius: 0 4px 4px 0; }
+.pp-track .down { right: 50%; background: var(--nl-negative); border-radius: 4px 0 0 4px; }
+.pp-value { text-align: right; font-variant-numeric: tabular-nums; }
+.pp-pixels { width: 160px; height: 160px; image-rendering: pixelated; border-radius: 4px; display: block; }
+.pp-total { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 6px; border-top: 1px solid var(--nl-grid); font-variant-numeric: tabular-nums; }
