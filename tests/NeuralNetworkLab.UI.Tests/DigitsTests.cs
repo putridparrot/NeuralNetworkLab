@@ -52,6 +52,35 @@ public class DigitsTests
         page.WaitForAssertion(() => Assert.Equal(4, page.FindAll(".dg-map").Count));
     }
 
+    [Fact]
+    public async Task TheLessonOnReadingADigitNamesWhatIsOnThePage()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddNeuralNetworkLabUI(Path.Combine(Path.GetTempPath(), "nnl-tests-none"));
+        var digits = context.Services.GetRequiredService<DigitsState>();
+        var lesson = LessonLibrary.Find("seven")!;
+        context.Services.GetRequiredService<LabState>().StartLesson(lesson);
+        for (var i = 0; i < 20; i++)
+        {
+            digits.Session.StepEpoch();
+        }
+
+        // a 7 with a bar across it, as the first step asks for
+        digits.Strokes.Add([(0.31f, 0.27f), (0.67f, 0.27f), (0.58f, 0.49f), (0.47f, 0.83f)]);
+        digits.Strokes.Add([(0.4f, 0.53f), (0.68f, 0.5f)]);
+        var page = context.Render<DigitsPage>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".pp")));
+        Assert.Contains("Step 1 of 5", page.Markup);
+        Assert.Equal("7", page.Find(".dg-guess .nl-stat b").TextContent);
+        var titles = page.FindAll(".nl-card-title").Select(t => t.TextContent).ToArray();
+        foreach (var (step, title) in new[] { (1, "What each first-layer neuron looks for"), (2, "What pushed the 7 up or down") })
+        {
+            Assert.Contains(title, lesson.Steps[step].Task);
+            Assert.Contains(title, titles);
+        }
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(1, 0)]
