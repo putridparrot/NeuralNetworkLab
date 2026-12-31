@@ -97,7 +97,7 @@ public sealed record Comparison(ExperimentSpec First, ExperimentSpec Second, IRe
         Add(generated && a.Noise != b.Noise, "noise");
         Add(HoldsBack(a) && a.TestShare != b.TestShare, "test share");
         Add((generated || a.Group == ProblemGroup.Csv) && a.DataSeed != b.DataSeed, "data seed");
-        Add(a.Group == ProblemGroup.Forecast && a.TestShare == b.TestShare && !MostlyShared(a.SeriesProblem!.TestPlaces, b.SeriesProblem!.TestPlaces), "inputs, as some have gaps in them");
+        Add(a.Group == ProblemGroup.Forecast && b.Group == ProblemGroup.Forecast && a.TestShare == b.TestShare && !MostlyShared(a.SeriesProblem!.TestPlaces, b.SeriesProblem!.TestPlaces), "inputs, as some have gaps in them");
         return different;
     }
 

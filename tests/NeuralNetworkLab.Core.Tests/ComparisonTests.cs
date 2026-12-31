@@ -35,6 +35,8 @@ public class ComparisonTests
     public void DifferentQuestionsAreNotScored()
     {
         Assert.Contains("different problems", Comparison.Of(Usual, Usual.WithProblem(ProblemKind.Xor)).WhyNot);
+        Assert.Contains("different problems", Comparison.Of(Usual, Usual.WithProblem(ProblemKind.Forecast)).WhyNot);
+        Assert.Contains("different problems", Comparison.Of(Usual.WithProblem(ProblemKind.Forecast), Usual).WhyNot);
         var blobs = Usual.WithProblem(ProblemKind.Blobs);
         Assert.Contains("numbers of classes", Comparison.Of(blobs, (blobs with { Classes = 3 }).Normalised()).WhyNot);
         Assert.Null(Comparison.Of(Usual, Usual with { Classes = 3, L2 = 0.1f }).WhyNot); // a ring only ever has two
