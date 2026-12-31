@@ -1,0 +1,214 @@
+@page "/remember"
+@using NeuralNetworkLab.Memories
+@inherits LiveComponent
+@inject RecallState Recall
+@inject LabState Lab
+@inject ThemeState Theme
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/remember")
+    {
+        <LessonPanel />
+    }
+
+    <div>
+        <div class="nl-row"><h1>Remember shapes</h1><About Guide="GuideLibrary.Remember" /></div>
+        <p class="nl-dim">Every square is a neuron, joined to all the others. Damage a shape it remembers, and the neurons pull each other back to it. <Explain Id="hopfield" /></p>
+    </div>
+
+    <div class="nl-toolbar">
+        <FluentButton Appearance="Appearance.Accent" OnClick="Toggle" Class="nl-run" Disabled="@Recall.IsSettled">@(Recall.IsRunning ? "⏸ Pause" : "▶ Run")</FluentButton>
+        <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Recall.Step())" Disabled="@Recall.IsSettled" Title="Give one neuron a turn">One neuron</FluentButton>
+        <FluentButton Appearance="Appearance.Outline" OnClick="@Recall.DoDamage" Title="@($"Change {Recall.Damage} squares, picked at random")">Damage it</FluentButton>
+        <Field Label="Squares to damage">
+            <Pick Options="@([5, 10, 15, 20])" Value="Recall.Damage" Text="@(v => $"{v} of {Shape.Count}")" Title="Squares to damage" ValueChanged="@((int v) => Recall.SetDamage(v))" />
+        </Field>
+    </div>
+
+    <div class="rc-columns">
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <span class="nl-card-title">What it sees</span>
+                <span class="nl-spacer"></span>
+                <button type="button" class="nl-chip" title="Swap on and off everywhere" @onclick="Recall.TurnInsideOut">Inside out</button>
+                <button type="button" class="nl-chip" @onclick="Recall.Clear">Clear</button>
+            </div>
+            <div class="rc-see">
+                <div class="rc-grid" role="group" aria-label="The squares. Click or drag to change them.">
+                    @for (var i = 0; i < Shape.Count; i++)
+                    {
+                        var square = i;
+                        var on = Recall.Squares[square];
+                        <button type="button" class="@(on ? "on" : "") @(Recall.Latest == square && !Recall.IsSettled ? "latest" : "")" aria-pressed="@(on ? "true" : "false")" aria-label="@($"Row {square / Shape.Side + 1}, column {square % Shape.Side + 1}")"
+                                @onpointerdown="@(e => Down(square, e))" @onpointerenter="@(e => Enter(square, e))" @onclick="@(e => Click(square, e))" @onfocus="@(() => _over = square)"></button>
+                    }
+                </div>
+                <div class="nl-stack rc-side">
+                    <div class="rc-status" role="status"><b>@Status.Title</b><div class="nl-dim">@Status.Text</div></div>
+                    <div class="nl-row rc-remember">
+                        <button type="button" class="nl-chip" disabled="@(Recall.WhyNotRemember is not null)" title="@(Recall.WhyNotRemember ?? "Learn what's on the grid")" @onclick="Recall.RememberGrid">Remember this</button>
+                    </div>
+                    <div>
+                        <div class="nl-dim">Links from the outlined square</div>
+                        <svg class="rc-links" viewBox="0 0 8 8" role="img" aria-label="@($"Links from row {_over / Shape.Side + 1}, column {_over % Shape.Side + 1}")">
+                            <image href="@_links" width="8" height="8" preserveAspectRatio="none" />
+                            <rect x="@(_over % Shape.Side)" y="@(_over / Shape.Side)" width="1" height="1" />
+                        </svg>
+                        <div class="nl-dim">Blue ones try to match it, and orange ones to be its opposite. Point at another square to see its links.</div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="nl-row"><span class="nl-card-title">Energy</span><Explain Id="energy" /><span class="nl-spacer"></span><span class="nl-dim">now <b class="rc-energy-now">@Number(Recall.Energies[^1])</b> after @Recall.Turns turns</span></div>
+                <svg class="rc-energy" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="@($"Energy went from {Number(Recall.Energies[0])} to {Number(Recall.Energies[^1])}")">
+                    <path d="@EnergyPath" vector-effect="non-scaling-stroke" />
+                </svg>
+                <span class="nl-dim">Each turn lowers it or leaves it as it is, so it has to come to rest somewhere.</span>
+            </div>
+        </div>
+
+        <div class="nl-card nl-stack">
+            <div class="nl-row"><span class="nl-card-title">What it remembers</span><Explain Id="hebb" /></div>
+            <div class="nl-stats">
+                <div class="nl-stat"><b class="rc-count">@Recall.Remembered.Count</b><span>remembered</span></div>
+                <div class="nl-stat"><b class="rc-holding">@Recall.Remembered.Count(Recall.Holds)</b><span>still hold</span></div>
+                <div class="nl-stat"><b class="rc-repaired">@(Recall.Repaired?.ToString("P0") ?? "–")</b><span>repaired after changing @Recall.Damage squares</span></div>
+            </div>
+            <span class="nl-dim">Click a picture to put it on the grid. A shape holds if nothing changes when the network is given it.</span>
+            <div class="rc-shapes">
+                @for (var i = 0; i < _shapes.Length; i++)
+                {
+                    var (shape, picture) = _shapes[i];
+                    var remembered = Recall.Remembered.Contains(shape);
+                    <figure @key="shape" class="@(remembered ? "in" : "")">
+                        <button type="button" class="rc-picture" title="Put it on the grid" aria-label="@($"Put {shape.Name} on the grid")" @onclick="@(() => Recall.Show(shape))"><img src="@picture" alt="" /></button>
+                        <figcaption>@shape.Name <span class="rc-mark @(remembered && !Recall.Holds(shape) ? "lost" : "")">@(!remembered ? "" : Recall.Holds(shape) ? "✓ holds" : "✗ lost")</span></figcaption>
+                        <button type="button" class="nl-chip @(remembered ? "on" : "")" aria-pressed="@(remembered ? "true" : "false")" aria-label="@($"Remember {shape.Name}")" @onclick="@(() => Recall.Toggle(shape))">@(remembered ? "Forget" : "Remember")</button>
+                    </figure>
+                }
+            </div>
+            @if (Recall.Remembered.Any(s => !Recall.Holds(s)))
+            {
+                <div class="nl-advice warning"><span class="mark">⚠</span><div><b>Too much alike, or too many</b><div>They share the same links, and some have blurred into each other. Forget a few, or choose shapes that have less in common.</div></div></div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int TurnsAtOnce = 2;
+
+    private (Shape Shape, string Picture)[] _shapes = [];
+    private int _over = 27; // the last square pointed at
+    private string? _links;
+    private bool _paint;
+
+    // while it's running there's a turn each time
+    protected override object Watched => (Recall.Version, Theme.IsDark, _over);
+
+    protected override Task PrepareAsync()
+    {
+        if (Recall.IsRunning)
+        {
+            Recall.Step(TurnsAtOnce); // which changes the version, so there's a next time
+        }
+
+        Draw();
+        return Task.CompletedTask;
+    }
+
+    protected override void OnInitialized() => Draw();
+
+    private void Draw()
+    {
+        var dark = Theme.IsDark;
+        var (off, on) = dark ? (0x2b2b2b, 0x4a9df0) : (0xf0f0f0, 0x2a7fe0);
+        _shapes = Recall.Shapes.Select(s => (s, Bitmap.FromPixels(Shape.Side, Shape.Side, s.Squares.Select(q => q ? on : off).ToArray()))).ToArray();
+        var links = Recall.Network.Links(_over).ToArray();
+        var strongest = Math.Max(1e-6f, links.Max(Math.Abs));
+        _links = Bitmap.FromPixels(Shape.Side, Shape.Side, links.Select(l => Palette.Diverging(l / strongest, dark)).ToArray());
+    }
+
+    private (string Title, string Text) Status
+    {
+        get
+        {
+            if (Recall.Remembered.Count == 0)
+            {
+                return ("It remembers nothing", "With no links between them, the neurons have nothing to go on. Give it a shape to remember.");
+            }
+
+            if (!Recall.IsSettled)
+            {
+                return Recall.IsRunning ? ("Settling…", "One neuron at a time follows what the others tell it.") : ("Not settled", "Some neurons disagree with the rest. Press Run.");
+            }
+
+            return Recall.Match switch
+            {
+                { Opposite: false } m => ($"✓ {m.Shape.Name}", Recall.Turns == 0 ? "It holds. Damage it, or draw on it, then press Run." : $"It got there in {Recall.Turns} turns."),
+                { } m => ($"{m.Shape.Name}, inside out", "Links only say which squares match, so the opposite of a shape suits them just as well."),
+                null => ("A false memory", "It has settled on something it was never shown, often a mixture of what it was.")
+            };
+        }
+    }
+
+    private string EnergyPath
+    {
+        get
+        {
+            var all = Recall.Energies;
+            var (low, high) = (all.Min(), all.Max());
+            var range = Math.Max(1e-6, high - low);
+            var across = Math.Max(1, all.Count - 1);
+            var points = all.Select((e, i) => $"{Svg.N(600.0 * i / across)} {Svg.N(5 + 80 * (high - e) / range)}").ToList();
+            return $"M{string.Join('L', points.Count == 1 ? [points[0], "600 5"] : points)}";
+        }
+    }
+
+    private static string Number(double value) => value.ToString("0.0", CultureInfo.InvariantCulture).Replace('-', '−');
+
+    private void Toggle()
+    {
+        if (Recall.IsRunning)
+        {
+            Recall.Pause();
+        }
+        else
+        {
+            Recall.Start();
+        }
+    }
+
+    private void Down(int square, PointerEventArgs e)
+    {
+        if (e.Button == 0)
+        {
+            _paint = !Recall.Squares[square];
+            Recall.Set(square, _paint);
+        }
+    }
+
+    private void Enter(int square, PointerEventArgs e)
+    {
+        _over = square;
+        if ((e.Buttons & 1) == 1)
+        {
+            Recall.Set(square, _paint);
+        }
+    }
+
+    /// <summary>From the keyboard. With a pointer it was done on the way down.</summary>
+    private void Click(int square, MouseEventArgs e)
+    {
+        if (e.Detail == 0)
+        {
+            Recall.Set(square, !Recall.Squares[square]);
+        }
+    }
+
+    public override void Dispose()
+    {
+        Recall.Pause(); // it only runs while it's being watched
+        base.Dispose();
+    }
+}

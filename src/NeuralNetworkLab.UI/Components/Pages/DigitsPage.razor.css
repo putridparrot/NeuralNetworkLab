@@ -7,6 +7,8 @@
 .dg-weights { display: grid; grid-template-columns: repeat(auto-fill, 52px); gap: 8px; }
 .dg-weights figure { margin: 0; text-align: center; font-size: 11px; }
 .dg-weights img { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; display: block; }
+.dg-weights .dead img { opacity: 0.4; }
+.dg-weights figcaption span { display: block; line-height: 1.1; }
 .dg-confusion { border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; width: 100%; max-width: 460px; }
 .dg-confusion th { font-weight: 600; padding: 2px; }
 .dg-confusion td { height: 24px; text-align: center; border-radius: 3px; background: var(--nl-grid); }

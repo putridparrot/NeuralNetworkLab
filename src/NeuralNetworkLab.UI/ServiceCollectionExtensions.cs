@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DigitsState>();
         services.AddSingleton<DigitMapState>();
         services.AddSingleton<GameState>();
+        services.AddSingleton<RecallState>();
         services.AddSingleton<GptState>();
         services.AddSingleton<SweepState>();
         services.AddSingleton<CompareState>();

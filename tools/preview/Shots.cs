@@ -90,6 +90,11 @@ internal static class Shots
             await p.Eval("document.querySelector('.dp').scrollIntoView()"); await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]);
             await p.Wait("document.querySelectorAll('.dg-map').length == 16", 5, "a map from each filter"); await p.Eval("document.querySelector('.dg-columns').scrollIntoView()");
         }),
+        new("digits-dead", "/digits", async p =>
+        {
+            await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run"); await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 40", 60, "40 epochs"); await p.Click("⏸ Pause");
+            await p.WaitForText("in use", 5); await p.Eval("document.querySelector('.dg-dead').scrollIntoView({ block: 'end' })");
+        }),
         new("digits-own", "/digits", async p =>
         {
             await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run");
@@ -122,6 +127,17 @@ internal static class Shots
             await p.Eval("(async () => { for (let i = 0; i < 100 && parseInt(document.querySelector('.pl-caught').innerText) < 98; i++) { [...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == 'One game').click(); await new Promise(r => setTimeout(r, 200)); } })()"); // it has its ups and downs
             await p.Wait("parseInt(document.querySelector('.pl-caught').innerText) >= 98", 25, "98% caught");
             await p.Wait("/row [4-6]/.test(document.querySelector('.pl-game svg').getAttribute('aria-label'))", 10, "the ball half way down"); await p.Click("Freeze this game");
+        }),
+        new("remember", "/remember", async p =>
+        {
+            await p.Eval("document.querySelector('[aria-label=\"Put T on the grid\"]').click()"); await p.Click("Damage it"); await p.Wait("!document.querySelector('.rc-status').innerText.includes('✓')", 5, "some damage");
+            await p.Eval("(async () => { for (let i = 0; i < 25; i++) { [...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == 'One neuron').click(); await new Promise(r => setTimeout(r, 60)); } })()");
+            await p.WaitForText("after 25 turns", 10);
+        }),
+        new("remember-lost", "/remember", async p =>
+        {
+            foreach (var shape in new[] { "Heart", "H", "Z" }) { await p.Eval($"document.querySelector('[aria-label=\"Remember {shape}\"]').click()"); await Task.Delay(300); }
+            await p.WaitForText("Too much alike", 5);
         }),
         new("lab-memory", "/", async p =>
         {

@@ -39,6 +39,7 @@
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
     <a href="#play">Learn to play</a>
+    <a href="#remember">Remember shapes</a>
     <a href="#gpt">Tiny GPT</a>
     <a href="#lessons">Lessons and Concepts</a>
     <a href="#settings">Settings and files</a>
@@ -279,6 +280,7 @@
     </ol>
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
+    <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
     <h3 id="teach">Teach it your handwriting</h3>
     <ol>
         <li>Draw a digit it gets wrong, then press the right number beside <b>What is it?</b> If you press the wrong one, just press another.</li>
@@ -327,6 +329,19 @@
         <dt>Value of later</dt><dd>How much a reward counts if it comes one move later. At 0 only the very next move matters, and it seldom catches much more than half.</dd>
         <dt>Random moves</dt><dd>How often it tries something at random while it learns. This game is small enough to learn with none, or with nothing else.</dd>
     </dl>
+</section>
+
+<section id="remember">
+    <h2>Remember shapes</h2>
+    <p class="soft">This is new, and isn't in version 0.6.0. It will be in the next one.</p>
+    <p>A <b>Hopfield network</b> remembers pictures. Every square is a neuron, joined to all the others. It has no layers and nothing to train: it learns a shape the moment you ask it to.</p>
+    <ol>
+        <li>Click a shape it remembers, then press <kbd>Damage it</kbd>. You can also click or drag on the squares to change them yourself.</li>
+        <li>Press <kbd>▶ Run</kbd>. The neurons take turns to follow what the others tell them, until none of them wants to change.</li>
+        <li>Press <kbd>Remember</kbd> under more shapes, or draw one and press <kbd>Remember this</kbd>. A shape marked <b>✗ lost</b> no longer stays put when the network is given it.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/remember.webp" title="Open full size"><picture><source srcset="img/screens/remember-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/remember.webp" width="2880" height="1800" alt="The Remember shapes page: a damaged T being repaired, its energy falling, and the shapes the network can remember" loading="lazy"></picture></a><figcaption>Half way through repairing a T. The ring shows which neuron had the last turn.</figcaption></figure>
+    <p>It can hold seven very different shapes, but starts to lose them at five if they're alike, as letters are. Then it may settle on a <b>false memory</b>: a mixture that it was never shown.</p>
 </section>
 
 <section id="gpt">
