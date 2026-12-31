@@ -134,11 +134,20 @@ public class SpecAndLessonTests
     {
         static TrainingSnapshot Run(string lesson, int step, int epochs) => TrainingTests.Train(LessonLibrary.Find(lesson)!.Steps[step].Setup!, epochs);
 
-        // along x₂ = 0, as the lesson says: blue, not sure, then orange
-        var blobs = Run("picture", 0, 20).Network.Clone();
-        var along = new[] { -0.6f, -0.2f, 0, 0.2f, 0.6f }.Select(x => blobs.Forward([x, 0])[0]).ToArray();
-        Assert.Equal(along.OrderDescending(), along);
-        Assert.True(along[0] > 0.9 && along[2] is > 0.3f and < 0.7f && along[4] < 0.1, string.Join(", ", along));
+        // along x₂ = 0, as the lesson says: orange, blue, then orange, even if it's paused as soon as the step is done
+        var step = LessonLibrary.Find("picture")!.Steps[0];
+        using var circle = new TrainingSession(step.Setup!);
+        while (!step.Done!(circle.Current, step.Setup!))
+        {
+            circle.StepEpoch();
+        }
+
+        foreach (var network in new[] { circle.Current.Network.Clone(), Run("picture", 0, 200).Network.Clone() })
+        {
+            var along = new[] { -0.8f, 0, 0.8f }.Select(x => network.Forward([x, 0])[0]).ToArray();
+            Assert.True(along is [< 0.3f, > 0.7f, < 0.3f], string.Join(", ", along));
+        }
+
         Assert.True(Run("xor", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("activation", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("initialisation", 0, 50).TrainAccuracy < 0.75);

@@ -44,15 +44,14 @@ public static class LessonLibrary
             "/", ["picture", "inputs", "outputs"],
         [
             new("Look at the picture on the right. The dots are the data: each has a place, x₁ across and x₂ up, and a colour, which is the right answer. Press Run and watch what changes.",
-                "The dots stayed put, because they're the examples it learns from. The background changed: that's what the network says, and it now agrees with the dots.",
-                Base with { Problem = ProblemKind.Blobs, HiddenLayers = [], LearningRate = 0.05f }, (s, _) => s.Epoch > 5 && s.TrainAccuracy > 0.95),
+                "The dots stayed put, because they're the examples it learns from. The background changed: that's what the network says, and it now agrees with nearly all the dots.",
+                Base with { Problem = ProblemKind.Circles }, (s, _) => s.Epoch > 5 && s.TrainAccuracy > 0.95),
             new("Press Pause, then Use it. Type a place of your own for x₁ and x₂, then find that place in the picture.",
                 "You get one number back: how likely it is that a point there is blue. In training, blue dots had the answer 1 and orange dots 0. So near 100% means blue, near 0% means orange, and there's no need for a second output. The background has the same colour at that place."),
-            new("Set x₂ to 0, then try -0.6, -0.2, 0, 0.2 and 0.6 for x₁.",
-                "Only the place changes; the weights stay the same. The answer slides from probably blue, through not sure, to probably orange. The app does this for 3,600 places in a grid and colours each by its answer, and that's the whole background. It's grey where the answer is near 50%, which is the border. Asking teaches the network nothing: it only learns from the dots."),
-            new("Now a network with a hidden layer. Run it until it's over 95% right, then look at the small pictures on the neurons in the diagram.",
-                "They're made in the same way, but each shows one neuron's own output: blue where it's high and orange where it's low. The output neuron combines them into the big picture.",
-                Base with { Problem = ProblemKind.Xor, HiddenLayers = Layers(ActivationKind.Tanh, 4), LearningRate = 0.03f }, (s, _) => s.TrainAccuracy >= 0.95)
+            new("Set x₂ to 0, then try -0.8, -0.5, 0, 0.5 and 0.8 for x₁. That walks straight across the middle of the picture.",
+                "The answer goes from orange to blue and back to orange. Only the place changed; the weights stayed the same. The app does this for 3,600 places in a grid and colours each by its answer, and that's the whole background. It's grey where the answer is near 50%, which is the border. Asking teaches the network nothing: it only learns from the dots."),
+            new("Look at the small pictures on the neurons in the diagram.",
+                "They're made in the same way, but each shows one neuron's own output: blue where it's high and orange where it's low. The first ones are simple, split by a straight edge. Each layer combines the one before, and the last neuron's picture is the big one.")
         ]),
         new("neuron", "A single neuron", "What can one neuron do?",
             "A neuron is a small sum. It multiplies each input by a weight, which is how much that input matters, and adds a bias, a number that's the same whatever the inputs are. Then it squashes the total to between 0 and 1. This network is one neuron, so what it says is the network's answer.",

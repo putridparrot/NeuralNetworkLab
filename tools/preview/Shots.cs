@@ -170,8 +170,8 @@ internal static class Shots
         new("lesson-picture", "/lessons", async p =>
         {
             await p.Eval("document.querySelectorAll('.ls-card')[0].click()"); await p.WaitForText("Step 1 of 4", 10); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 30); await p.Click("⏸ Pause");
-            await p.Click("Next"); await p.Click("Use it"); await p.Click("Next"); await p.Type("Value for x₁", "-0.6"); await p.Type("Value for x₂", "0"); await p.WaitForText("so blue", 5);
-            await p.Type("Value for x₁", "0.6"); await p.WaitForText("so orange", 5); await p.Eval("document.querySelector('.lp-see').open = true");
+            await p.Click("Next"); await p.Click("Use it"); await p.Click("Next"); await p.Type("Value for x₁", "0"); await p.Type("Value for x₂", "0"); await p.WaitForText("so blue", 5);
+            await p.Type("Value for x₁", "0.8"); await p.WaitForText("so orange", 5); await p.Eval("document.querySelector('.lp-see').open = true");
         }),
         new("lesson", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[2].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 20); await p.Click("⏸ Pause"); }),
         new("lab-overfit", "/lessons", async p =>
