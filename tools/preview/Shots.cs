@@ -109,6 +109,12 @@ internal static class Shots
             for (var i = 0; i < 4; i++) { await p.Click("Epoch"); await Task.Delay(700); }
             await p.WaitForText("3 of 3", 10); await p.Eval("document.querySelector('.dg-own').scrollIntoView({ block: 'end' })");
         }),
+        new("digits-fool", "/digits/fool", async p =>
+        {
+            await p.WaitForText("Change a picture", 20); await p.Click("▶ Run"); await p.Wait("+document.querySelector('.fl-network').innerText.match(/had (\\d+)/)?.[1] >= 20", 60, "20 epochs"); await p.Click("⏸ Pause");
+            await p.Eval("(() => { const s = document.querySelector('input[title=\"How much of the change\"]'); s.value = 1.5; s.dispatchEvent(new Event('input', { bubbles: true })); })()");
+            await p.WaitForText("150%", 5); await p.Wait("document.querySelector('.fl-fooled') && !document.body.innerText.includes('tried again when')", 10, "the hundred digits"); await Task.Delay(500);
+        }),
         new("digits-map", "/digits/map", async p =>
         {
             await p.WaitForText("The map it made", 20); await p.Click("▶ Run");

@@ -112,15 +112,7 @@ public sealed class Convolution
     /// </summary>
     public void Backward(Layer next)
     {
-        Array.Clear(_deltas);
-        for (var o = 0; o < Outputs.Length; o++)
-        {
-            if (Outputs[o] > 0) // ReLU's slope is 0 otherwise
-            {
-                _deltas[_strongest[o]] = next.BlameFor(o);
-            }
-        }
-
+        CollectDeltas(next);
         for (var f = 0; f < FilterCount; f++)
         {
             var deltas = Map(_deltas, f);
@@ -143,6 +135,41 @@ public sealed class Convolution
                 }
 
                 Weights.Gradients[f * Size * Size + w] += gradient;
+            }
+        }
+    }
+
+    /// <summary>How the loss changes with each pixel: the blame of every place in the maps it was part of, through the weight it met there.</summary>
+    internal float[] BlameForInputs(Layer next)
+    {
+        CollectDeltas(next);
+        var blame = new float[Inputs.Length];
+        for (var f = 0; f < FilterCount; f++)
+        {
+            var deltas = Map(_deltas, f);
+            for (var w = 0; w < Size * Size; w++)
+            {
+                foreach (var (at, from, count) in new Overlap(Side, w))
+                {
+                    for (var i = 0; i < count; i++)
+                    {
+                        blame[from + i] += Weights[f, w] * deltas[at + i];
+                    }
+                }
+            }
+        }
+
+        return blame;
+    }
+
+    private void CollectDeltas(Layer next)
+    {
+        Array.Clear(_deltas);
+        for (var o = 0; o < Outputs.Length; o++)
+        {
+            if (Outputs[o] > 0) // ReLU's slope is 0 otherwise
+            {
+                _deltas[_strongest[o]] = next.BlameFor(o);
             }
         }
     }

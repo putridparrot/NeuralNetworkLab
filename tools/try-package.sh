@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unpacks a download made by package.sh and uses it for a moment: tools/try-package.sh <system> [folder it's in]
+# Unpacks a download made by package.sh, uses it for a moment, closes it and opens it again: tools/try-package.sh <system> [folder it's in]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,14 +13,17 @@ case $system in
 win-*)
     powershell -NoProfile -Command "Expand-Archive -Path '$(cygpath -w "$from"/NeuralNetworkLab-*-"$system".zip)' -DestinationPath ."
     NeuralNetworkLab/NeuralNetworkLab.exe --check | cat
+    NeuralNetworkLab/NeuralNetworkLab.exe --check-again | cat
     ;;
 linux-*)
     tar -xzf "$from"/NeuralNetworkLab-*-"$system".tar.gz
     xvfb-run -a NeuralNetworkLab/NeuralNetworkLab --check
+    xvfb-run -a NeuralNetworkLab/NeuralNetworkLab --check-again
     ;;
 osx-*)
     ditto -x -k "$from"/NeuralNetworkLab-*-"$system".zip .
     codesign --verify --deep --strict "Neural Network Lab.app"
     "Neural Network Lab.app/Contents/MacOS/NeuralNetworkLab" --check
+    "Neural Network Lab.app/Contents/MacOS/NeuralNetworkLab" --check-again
     ;;
 esac

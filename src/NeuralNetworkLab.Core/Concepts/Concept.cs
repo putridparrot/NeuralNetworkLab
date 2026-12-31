@@ -99,6 +99,8 @@ public static class ConceptLibrary
 
         new("overfitting", Trouble, "Overfitting", "The network has memorised its examples, so it does well on them and worse on new ones.",
             "The sign is the test loss rising while the training loss falls. Use more examples, a smaller network, L2 or dropout, or stop earlier."),
+        new("adversarial", Trouble, "Fooling a network", "Changing what a network is given, by a little, so that it gives a wrong answer. The result is called an adversarial example.",
+            "Backpropagation can work out how the answer changes with each input, just as it does for each weight. Push every input slightly the way that helps, and many tiny pushes add up to a different answer. A random change of the same size hardly ever does it, because its pushes mostly cancel out. It works on large networks too, and a change made for one often fools another. Training on changed examples helps, but nobody has a complete cure.", "change ∝ slope of (score wanted − score now) with each input"),
         new("vanishing-gradients", Trouble, "Vanishing gradients", "Blame shrinks at each layer on its way back, so the first layers of a deep network hardly learn.",
             "Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole."),
         new("dead-relu", Trouble, "Dead neurons", "A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.",

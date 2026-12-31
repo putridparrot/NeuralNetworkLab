@@ -10,6 +10,7 @@ on:
       - src/NeuralNetworkLab.Desktop/**
       - src/NeuralNetworkLab.UI/NeuralNetworkLab.UI.csproj
       - tools/package.sh
+      - tools/try-package.sh
       - .github/workflows/release.yml
   workflow_dispatch:
 
