@@ -14,7 +14,7 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
-/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/play" or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/play", "/remember" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -202,6 +202,17 @@ public static class LessonLibrary
                 "Now only the very next move counts. It can learn the last move, but nothing before that seems to matter, so it seldom catches much more than half."),
             new("Set Value of later back to 0.9 and Random moves to All. Reset and run it again.",
                 "It learns to play well from games played entirely at random. The score is from playing its own best moves. It learnt what each move is worth, not to copy what it did.")
+        ]),
+        new("remember", "Filling in the gaps", "Can a network remember?", "/remember", ["hopfield", "hebb", "energy"],
+        [
+            new("It remembers an X, a T and an L. Click the picture of the T, press Damage it, then press Run.",
+                "The squares put themselves right, one at a time. Nobody tells it that this was a T: each neuron only follows what the others say. The energy goes down until there's nothing left to change."),
+            new("Click the X, then press Inside out. Is there anything for Run to do?",
+                "No, it's already at rest. The links say which squares match, not which are on, so the opposite of every shape is remembered too."),
+            new("Now have it remember the Heart and the H as well.",
+                "One of the shapes is lost, and far fewer are repaired. These shapes have a lot of squares in common, so their links get mixed up. Click the lost one and press Run to see what it turns into."),
+            new("Forget the L, the Heart and the H. Have it remember the Frame, the Cross, the Rows, the Columns and the Checks instead.",
+                "That's seven shapes, and all of them hold. It isn't only how many there are that matters, but how different they are.")
         ]),
         new("next-character", "Predicting the next character", "How does ChatGPT write?", "/gpt", ["token", "attention", "temperature", "chatgpt"],
         [

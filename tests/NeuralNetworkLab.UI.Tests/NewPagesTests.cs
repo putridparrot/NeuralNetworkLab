@@ -127,6 +127,7 @@ public sealed class NewPagesTests : IAsyncLifetime
     [Theory]
     [InlineData("redraw", typeof(DigitMapPage))]
     [InlineData("play", typeof(PlayPage))]
+    [InlineData("remember", typeof(RecallPage))]
     public void LessonsShowOnTheirPages(string lesson, Type type)
     {
         Get<LabState>().StartLesson(LessonLibrary.Find(lesson));

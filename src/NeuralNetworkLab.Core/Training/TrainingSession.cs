@@ -20,7 +20,7 @@ public sealed class TrainingSession : BackgroundTrainer
     private int[] _order; // places in _examples
     private readonly List<LossPoint> _history = [];
     private readonly double[] _gradientSizes;
-    private readonly int[] _dead;
+    private readonly int[][] _dead;
     private int _historyEvery = 1;
     private int _position;
     private int _epoch;
@@ -46,7 +46,7 @@ public sealed class TrainingSession : BackgroundTrainer
         _optimiserKind = _spec.Optimiser;
         _optimiser = Optimiser.Create(_optimiserKind);
         _gradientSizes = new double[_network.Layers.Count];
-        _dead = new int[_network.Layers.Count];
+        _dead = [.. _network.Layers.Select(_ => Array.Empty<int>())];
         Evaluate();
         Record();
         _current = Snapshot();
@@ -221,7 +221,7 @@ public sealed class TrainingSession : BackgroundTrainer
         _train = Measure(Data.Train, active);
         for (var l = 0; l < active.Length; l++)
         {
-            _dead[l] = _network.Layers[l].Activation == ActivationKind.ReLU ? active[l].Count(a => !a) : 0;
+            _dead[l] = _network.Layers[l].Activation == ActivationKind.ReLU ? [.. Enumerable.Range(0, active[l].Length).Where(n => !active[l][n])] : [];
         }
 
         _test = Data.Test.Count > 0 ? Measure(Data.Test, null) : null;

@@ -117,6 +117,12 @@ public static class GuideLibrary
         "Moving at random catches 28% of games. After 500 games it usually catches 80% or more, and after 1,000 nearly all of them. The background shows its hopes spreading up from the bottom of the board, because the last moves are the first it understands.",
         "Set Value of later to 0 and reset. It cares only about its very next move, so it seldom catches much more than half.");
 
+    public static readonly Guide Remember = new("Remember shapes",
+        "The shapes were drawn for this app, and you can add your own. They're 8 by 8 squares, each on or off. Your own are kept until you forget them or close the app.",
+        "There's one neuron for each square, joined to all 63 others. To remember a shape, it strengthens the links between squares that match and weakens the rest. To recall one, the neurons take turns: each adds up what the others tell it, and switches on or off to suit.",
+        "With three shapes, it nearly always repairs one that has had 10 of its 64 squares changed. It holds seven or more if they're very different, but shapes that are alike blur together from about five.",
+        "Click a shape and press Inside out. It's already settled, with nothing for Run to do, because the links only say which squares match.");
+
     /// <param name="text">The training text's id, or anything else for the user's own.</param>
     public static Guide Gpt(string text) => new("Tiny GPT",
         text switch

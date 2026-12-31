@@ -14,6 +14,7 @@ public static class ConceptLibrary
     private const string Trouble = "When it goes wrong";
     private const string Data = "Data";
     private const string Playing = "Learning by trying";
+    private const string Remembering = "Remembering";
     private const string Language = "Language models";
 
     public static readonly IReadOnlyList<Concept> All =
@@ -108,6 +109,13 @@ public static class ConceptLibrary
             "At 0 only the very next move counts. The reward here comes at the end, so earlier moves never hear about it and most of the play stays aimless. At 1 a catch is worth the same however far off it is. It's usually called the discount factor."),
         new("exploration", Playing, "Random moves", "The share of moves made at random while it learns, to find out what they lead to.",
             "A player that only does what it already thinks best may never find anything better. In this game it matters little: every game starts somewhere different, and an untrained network's mistakes are varied enough. In a bigger game it can make all the difference. Random moves are for learning only, so they aren't used when it's scored."),
+
+        new("hopfield", Remembering, "Hopfield network", "A network that remembers patterns. Every neuron is joined to every other one, and each keeps changing to suit the rest until they all agree. Give it part of a pattern, or a damaged one, and it fills in the rest.",
+            "There are no layers, and no separate output: the neurons are the picture. For patterns with nothing in common, it can hold about one for every seven neurons. Patterns that are alike get in each other's way much sooner. John Hopfield described it in 1982 and shared the 2024 Nobel Prize in Physics. The attention in language models has since been shown to work much like a modern version of it."),
+        new("hebb", Remembering, "Hebb's rule", "Neurons that agree get a stronger link. For each pattern to remember, every pair in the same state is linked a little more, and every pair in different states a little less.",
+            "It's learnt in one go, with no loss, no gradients and no backpropagation. Forgetting is the same thing backwards. The rule is named after the psychologist Donald Hebb, who suggested in 1949 that brains learn in a similar way.", "link between a and b = Σ a × b / number of neurons, over every pattern"),
+        new("energy", Remembering, "Energy", "One number for how much the neurons disagree with their links. It's low when they agree.",
+            "A neuron only changes when that lowers the energy, so the network rolls downhill until it can't go any lower. The shapes it remembers are the bottoms of valleys, and a damaged shape starts part of the way up one. When there are too many, valleys merge, and it comes to rest somewhere it was never taught. The loss is a landscape too, but there it's the weights that move. Here they stay put and the neurons move.", "E = −½ Σ link × a × b"),
 
         new("token", Language, "Token", "A piece of text as a number. Here each character is a token; large models use pieces of words.",
             "The model never sees letters, only which entry in its list each one is."),

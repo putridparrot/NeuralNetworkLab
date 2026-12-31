@@ -139,9 +139,14 @@
                         <div class="dg-weights">
                             @for (var i = 0; i < _weights.Length; i++)
                             {
-                                <figure><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)</figcaption></figure>
+                                var dead = _dead.Contains(i);
+                                <figure class="@(dead ? "dead" : "")"><img src="@_weights[i]" alt="@($"Weights of neuron {i + 1}{(dead ? ", not in use" : "")}")" /><figcaption class="nl-dim">@(Spec.HiddenLayers.Count == 0 ? i : i + 1)@if (dead) {<span>not in use</span>}</figcaption></figure>
                             }
                         </div>
+                        @if (_dead.Count > 0)
+                        {
+                            <span class="nl-dim dg-dead">@(_dead.Count == 1 ? "One neuron isn't in use. It outputs 0 for every training digit, so it can't learn." : $"{_dead.Count} neurons aren't in use. They output 0 for every training digit, so they can't learn.") @(Spec.L2 > 0 ? "L2 then fades their weights to nothing. " : "")Leaky ReLU avoids this. <Explain Id="dead-relu" /></span>
+                        }
                     </div>
                 }
             </div>
@@ -191,6 +196,7 @@
     private float[]? _guess;
     private string? _seen;
     private string[] _weights = [];
+    private IReadOnlyList<int> _dead = [];
     private string[] _filters = [];
     private string[] _maps = [];
     private double _moved;
@@ -221,6 +227,8 @@
             snapshot.Network.Filters is null ? Pictures(snapshot.Network.Layers[0].Weights, DigitsDataset.Side, dark) : [],
             snapshot.Network.Filters is { } filters ? Pictures(filters.Weights, Convolution.Size, dark) : [],
             Confusion(snapshot, session.Data), DigitsDataset.RightWhenMoved(snapshot.Network), Guesses(snapshot, drawings, dark)));
+        // before training it's only how the weights happened to fall
+        _dead = snapshot.Epoch > 0 && snapshot.Network.Filters is null && Spec.HiddenLayers.Count > 0 ? snapshot.Layers[0].Dead : [];
         _session = session;
         Recognise();
     }

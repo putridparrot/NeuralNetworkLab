@@ -26,6 +26,7 @@ public class ConceptsPageTests
         ["recurrent"] = ("guide.html#memory", "Try it on a forecast"),
         ["autoencoder"] = ("guide.html#redraw", "Try it on real handwriting"),
         ["reinforcement"] = ("guide.html#play", "Watch it learn a game"),
+        ["hopfield"] = ("guide.html#remember", "Watch it repair a shape"),
         ["learning-rate"] = ("guide.html#sweep", "Find the best one with a sweep"),
         ["seed"] = ("guide.html#sweep", "Try many at once"),
         ["sweep"] = ("guide.html#sweep", "Run one in the app"),
