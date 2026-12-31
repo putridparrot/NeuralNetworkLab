@@ -1,0 +1,33 @@
+@inject LabState Lab
+@* Says that a page's network was trained another time, until it's trained further or reset. *@
+@if (Page.Opened is { } opened && Steps == opened.Steps)
+{
+    <div class="nl-advice good" role="status">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div><b>Still trained from last time</b>
+            <div>@Learnt, saved @When(opened.When.ToLocalTime()). @(Lab.Lesson?.Page == Address ? "This lesson starts with an untrained network, so press Reset first." : "Press Run to carry on, or Reset to start afresh.")</div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TrainedPage Page { get; set; } = default!;
+
+    /// <summary>How far the network has got now.</summary>
+    [Parameter, EditorRequired] public long Steps { get; set; }
+
+    /// <summary>That in words, such as "26 epochs".</summary>
+    [Parameter, EditorRequired] public string Learnt { get; set; } = string.Empty;
+
+    /// <summary>The page's address, to know whether the lesson is about it.</summary>
+    [Parameter, EditorRequired] public string Address { get; set; } = string.Empty;
+
+    public static string Count(long count, string what) => $"{count:N0} {what}{(count == 1 ? "" : "s")}";
+
+    private static string When(DateTimeOffset saved) => (DateTime.Today - saved.Date).Days switch
+    {
+        0 => $"today at {saved:HH:mm}",
+        1 => $"yesterday at {saved:HH:mm}",
+        _ => $"on {saved.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}"
+    };
+}

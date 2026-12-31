@@ -48,7 +48,7 @@
                 <span class="nl-spacer"></span>
                 <a href="/compare">Compare two</a>
             </div>
-            <span class="nl-dim">@(_message ?? $"Saves the settings (not the learnt weights: for those, see Use it) as a JSON file in {Library.Folder}.{((Spec.Csv is not null && Spec.Group == ProblemGroup.Csv) || (Spec.Series is not null && Spec.Group == ProblemGroup.Forecast) ? " It will have a copy of your data in it." : "")}")</span>
+            <span class="nl-dim">@(_message ?? $"Saves the settings, and what the network has learnt, as a JSON file in {Library.Folder}.{((Spec.Csv is not null && Spec.Group == ProblemGroup.Csv) || (Spec.Series is not null && Spec.Group == ProblemGroup.Forecast) ? " It will have a copy of your data in it." : "")}")</span>
         </div>
     }
 
@@ -205,7 +205,8 @@
 
     private void Save()
     {
-        _message = Library.Save(_name, Spec) ?? $"Saved {_name.Trim()}.";
+        var run = Lab.Session.Save();
+        _message = Library.Save(_name, Spec, run) ?? $"Saved {_name.Trim()}{(run is null ? ", with only its settings" : $", {OpenedNote.Count(run.Epoch, "epoch")} into its training")}.";
     }
 
     private void Open(string name)
@@ -213,11 +214,14 @@
         var (spec, error) = Library.Load(name);
         if (spec is not null)
         {
-            Lab.Change(spec);
+            var run = Library.LoadTrained(name);
             _name = name;
+            _message = Lab.Open(spec, run) ? $"Opened {name}, {OpenedNote.Count(Now.Epoch, "epoch")} into its training."
+                : run is null ? $"Opened {name}. Only its settings were saved." : $"Opened the settings of {name}. What it had learnt couldn't be read.";
+            return;
         }
 
-        _message = error ?? $"Opened {name}.";
+        _message = error;
     }
 
     public override void Dispose()

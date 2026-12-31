@@ -95,7 +95,7 @@ public static class GuideLibrary
 
     public static readonly Guide Compare = new("Compare",
         "It takes two experiments you've saved, or a saved one and what's on the Lab page now. Your own run on the Lab page isn't touched.",
-        "Saving keeps the settings, not what was learnt, so each run trains a new network from scratch. Both experiments get the same seeds: the same rolls of the dice for their starting weights and the order they see the examples in.",
+        "Only the settings are used, not what was learnt before, so each run trains a new network from scratch. Both experiments get the same seeds: the same rolls of the dice for their starting weights and the order they see the examples in.",
         "The table shows only the settings that differ. The verdict calls a winner only when the gap is bigger than luck is likely to explain. If more than one setting differs, it can't say which of them made the difference. Some pairs can't be scored against each other at all, such as two different problems, and it says so.",
         "Save an experiment, change just one thing, such as the activation, and save it under another name. Compare the two and see whether the change was worth it.");
 

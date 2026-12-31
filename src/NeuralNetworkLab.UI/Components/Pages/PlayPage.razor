@@ -36,12 +36,17 @@
         </Field>
     </div>
 
+    <OpenedNote Page="Game" Steps="Now.Games" Learnt="@OpenedNote.Count(Now.Games, "game")" Address="/play" />
+
     <div class="pl-columns">
         <div class="nl-card nl-stack">
             <div class="nl-row">
                 <span class="nl-card-title">Watch it play</span>
                 <span class="nl-spacer"></span>
-                <button type="button" class="nl-chip" aria-pressed="@(_watching ? "false" : "true")" @onclick="@(() => _watching = !_watching)">@(_watching ? "Freeze this game" : "Carry on")</button>
+                @if (!Session.IsRunning)
+                {
+                    <button type="button" class="nl-chip" title="It plays as well as it can so far, but doesn't learn from it" @onclick="@(() => _watching = !_watching)">@(_watching ? "Stop playing" : "Play without learning")</button>
+                }
             </div>
             <div class="pl-game">
                 <svg width="@(CatchGame.Width * Cell)" height="@(CatchGame.Height * Cell)" viewBox="0 0 @(CatchGame.Width * Cell) @(CatchGame.Height * Cell)" role="img" aria-label="@($"The ball is in column {_state.BallX + 1}, row {_state.BallY + 1}. The middle of the bat is in column {_state.Bat + 1}.")">
@@ -50,7 +55,7 @@
                     <circle cx="@(_state.BallX * Cell + Cell / 2)" cy="@(_state.BallY * Cell + Cell / 2 - (CatchGame.IsOver(_state) ? 5 : 0))" r="10" class="pl-ball" />
                 </svg>
                 <div class="nl-stack pl-side">
-                    <div class="pl-result">@(!CatchGame.IsOver(_state) ? "Playing…" : CatchGame.IsCaught(_state) ? "✓ Caught" : "✗ Missed")</div>
+                    <div class="pl-result">@(!CatchGame.IsOver(_state) ? Moving ? "Playing…" : "Paused" : CatchGame.IsCaught(_state) ? "✓ Caught" : "✗ Missed")</div>
                     <div>
                         <div class="nl-dim">What it expects from each move</div>
                         <table class="nl-table pl-moves">
@@ -70,7 +75,7 @@
                     </div>
                 </div>
             </div>
-            <span class="nl-dim">The background is what it hopes for if the ball were in each place, with the bat where it is and the ball drifting as it is: blue for a catch, orange for a miss. It never makes random moves here.</span>
+            <span class="nl-dim">The background is what it hopes for if the ball were in each place, with the bat where it is and the ball drifting as it is: blue for a catch, orange for a miss. It never makes random moves here. The game moves while it's learning, and stops when you press Pause.</span>
         </div>
 
         <div class="nl-card nl-stack">
@@ -98,23 +103,24 @@
     private float[] _worth = new float[CatchGame.MoveNames.Count];
     private int _best;
     private int _waited;
-    private bool _watching = true;
+    private bool _watching; // playing without learning
     private string? _hopes;
 
     private GameSpec Spec => Game.Spec;
     private GameTrainingSession Session => Game.Session;
     private GameSnapshot Now => Session.Current;
+    private bool Moving => _watching || Session.IsRunning;
 
     protected override TimeSpan Every => TimeSpan.FromMilliseconds(170);
 
-    // while it's being watched there's a new turn each time
-    protected override object Watched => (Now, Session.IsRunning, Theme.IsDark, _watching ? Environment.TickCount64 / 100 : 0);
+    // while it's playing there's a new turn each time
+    protected override object Watched => (Now, Session.IsRunning, Theme.IsDark, Moving ? Environment.TickCount64 / 100 : 0);
 
     protected override void OnInitialized() => Deal();
 
     protected override Task PrepareAsync()
     {
-        if (_watching)
+        if (Moving)
         {
             if (!CatchGame.IsOver(_state))
             {
@@ -151,6 +157,7 @@
 
     private void Toggle()
     {
+        _watching = false; // so that Pause stops everything
         if (Session.IsRunning)
         {
             Session.Pause();
@@ -163,6 +170,7 @@
 
     private void Reset()
     {
+        _watching = false;
         Game.Reset();
         Look();
     }

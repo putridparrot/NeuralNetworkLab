@@ -217,7 +217,7 @@
 <section id="compare">
     <h2>Compare and save</h2>
     <p><kbd>Keep run</kbd> leaves the current run's curve on the loss chart. Change something, run again, and both are drawn together with the differences listed underneath. You can keep 3 runs at once.</p>
-    <p><kbd>Save or open</kbd> stores the settings of an experiment under a name. It doesn't save what the network has learnt: <a href="#use">Use it</a> does that. The same settings and seed will learn the same thing again.</p>
+    <p><kbd>Save or open</kbd> stores an experiment under a name: its settings, and what the network has learnt. Open it later and it carries on from there. Version 0.6.0 saves only the settings. To use what it has learnt outside the app, see <a href="#use">Use it</a>.</p>
 </section>
 
 <section id="sweep">
@@ -259,7 +259,8 @@
             <tr><th scope="row"><a href="concepts.html#dead-relu">Dead neurons</a></th><td>ReLU neurons stuck at 0 can't recover</td><td>Leaky ReLU, a lower learning rate or a new seed</td></tr>
             <tr><th scope="row"><a href="concepts.html#vanishing-gradients">Vanishing gradients</a></th><td>The first layers get almost no signal</td><td>ReLU or Tanh, or fewer layers</td></tr>
             <tr><th scope="row"><a href="concepts.html#overfitting">Overfitting</a></th><td>It's memorising its examples</td><td>More points, fewer neurons, L2 or dropout</td></tr>
-            <tr><th scope="row">Stuck, or Levelled off</th><td>The loss has stopped falling</td><td>A hidden layer, more neurons or a new seed</td></tr>
+            <tr><th scope="row">Stuck, or Levelled off</th><td>The loss has stopped falling</td><td>What the message suggests: often a hidden layer, more neurons or a new seed</td></tr>
+            <tr><th scope="row">As good as it gets</th><td>What's left of the loss is about the size of the noise</td><td>Nothing: it has worked</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -281,6 +282,9 @@
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
     <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
+    <h3 id="kept">It stays trained</h3>
+    <p class="soft">This is new, and isn't in version 0.6.0. It will be in the next one.</p>
+    <p>Close the app and open it again, and the network is still trained: the page says how far it had got and when it was saved. The same goes for <b>Squeeze and redraw</b>, <a href="#play">Learn to play</a> and <a href="#gpt">Tiny GPT</a>. Press <kbd>Reset</kbd> to start afresh with an untrained one.</p>
     <h3 id="teach">Teach it your handwriting</h3>
     <ol>
         <li>Draw a digit it gets wrong, then press the right number beside <b>What is it?</b> If you press the wrong one, just press another.</li>
@@ -320,9 +324,9 @@
     <h2>Learn to play</h2>
     <p>A ball falls, and the bat has to be under it when it lands. Nobody shows the network the right moves. It plays, is told only whether it caught the ball, and works out the rest. This is <b>reinforcement learning</b>.</p>
     <ol>
-        <li>Watch it play before it has learnt anything. Moving at random would catch 28% of games.</li>
+        <li>Press <kbd>Play without learning</kbd> to see it before it has learnt anything. Moving at random would catch 28% of games. (In version 0.6.0 there's no button: the game is always moving.)</li>
         <li>Press <kbd>▶ Run</kbd>. The background shows what it hopes for if the ball were in each place: blue for a catch, orange for a miss. The colour starts at the bottom and spreads up, because the last moves are the first it understands.</li>
-        <li>After about 1,000 games it catches nearly all of them.</li>
+        <li>After about 1,000 games it catches nearly all of them. Press <kbd>⏸ Pause</kbd> and everything stops.</li>
     </ol>
     <figure><a class="window" href="img/screens/play.webp" title="Open full size"><picture><source srcset="img/screens/play-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/play.webp" width="2880" height="1800" alt="The Learn to play page: a ball above a bat, what the network expects from each move, and the share of games caught rising to nearly all" loading="lazy"></picture></a><figcaption>The table beside the game is what it expects from each move.</figcaption></figure>
     <dl>
@@ -341,6 +345,15 @@
         <li>Press <kbd>Remember</kbd> under more shapes, or draw one and press <kbd>Remember this</kbd>. A shape marked <b>✗ lost</b> no longer stays put when the network is given it.</li>
     </ol>
     <figure><a class="window" href="img/screens/remember.webp" title="Open full size"><picture><source srcset="img/screens/remember-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/remember.webp" width="2880" height="1800" alt="The Remember shapes page: a damaged T being repaired, its energy falling, and the shapes the network can remember" loading="lazy"></picture></a><figcaption>Half way through repairing a T. The ring shows which neuron had the last turn.</figcaption></figure>
+    <h3 id="remember-how">How it works</h3>
+    <p>The page has these steps too, with the sums worked out for whichever square you point at.</p>
+    <ol>
+        <li><b>Every square is a neuron.</b> It's either on, which counts as 1, or off, which counts as −1.</li>
+        <li><b>Remembering sets the links.</b> If two squares match in a shape, their link goes up by 1/64. If they differ, it goes down by 1/64. One pass over the shapes is all the learning there is, and the shapes aren't stored anywhere else.</li>
+        <li><b>Recalling follows the links.</b> The neurons take turns, in a random order. Each multiplies every other neuron's 1 or −1 by the link to it and adds them up. Above 0 it switches on, and below 0 it switches off.</li>
+        <li><b>It works like a vote.</b> In a slightly damaged T most squares are still right, so they outvote the wrong ones, and each one put right adds its vote to theirs.</li>
+    </ol>
+    <p>The <a href="concepts.html#energy">energy</a> says how much the neurons disagree with their links. No turn can raise it, so they always come to rest. The other networks in the app learn by measuring a loss and nudging their weights. Here there's no loss and no backpropagation, and pressing Run doesn't teach it anything: the links stay as they are, and it's the neurons that change.</p>
     <p>It can hold seven very different shapes, but starts to lose them at five if they're alike, as letters are. Then it may settle on a <b>false memory</b>: a mixture that it was never shown.</p>
 </section>
 
@@ -370,7 +383,7 @@
 <section id="settings">
     <h2>Settings and files</h2>
     <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
-    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. After version 0.6.0, so is what the <a href="#kept">Digits, Learn to play and Tiny GPT pages have learnt</a>, in a folder inside it called <code>trained</code>. If you gave Tiny GPT a text of your own, that's kept there with it. Pressing <kbd>Reset</kbd> on a page removes its file. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
 </section>
 </div>
 </div>

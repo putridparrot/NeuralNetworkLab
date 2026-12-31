@@ -50,6 +50,26 @@ public sealed class RecallPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheSumsAreForTheSquareYouPointAt()
+    {
+        var recall = Get<RecallState>();
+        var page = _context.Render<RecallPage>();
+        // the top left two squares: on in X, T and L alike, so they match in all three
+        await page.InvokeAsync(() => page.FindAll(".rc-grid button")[0].PointerEnter(new PointerEventArgs()));
+        Assert.Contains("match in 3 of 3 shapes, and differ in 0. Link: (3 − 0) ÷ 64 = 0.047", page.Find(".rc-link").TextContent);
+        Assert.Contains("should be on, and it is", page.Find(".rc-pull").TextContent);
+        await page.InvokeAsync(() => recall.Set(0, false));
+        page.WaitForAssertion(() => Assert.Contains("should be on. It will change when its turn comes", page.Find(".rc-pull").TextContent));
+
+        foreach (var shape in recall.Remembered)
+        {
+            await page.InvokeAsync(() => recall.Toggle(shape));
+        }
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".rc-sum")));
+    }
+
+    [Fact]
     public async Task TooManyAlikeAreLost()
     {
         var page = _context.Render<RecallPage>();

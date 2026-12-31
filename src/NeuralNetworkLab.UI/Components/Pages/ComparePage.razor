@@ -78,7 +78,7 @@
                 }
                 else
                 {
-                    <span class="nl-dim">Saving keeps the settings, not what was learnt, so both are trained again. They get the same seeds, so neither has a luckier start.</span>
+                    <span class="nl-dim">Both are trained again from scratch, whatever they had learnt when you saved them. They get the same seeds, so neither has a luckier start.</span>
                 }
                 <div class="nl-row">
                     @foreach (var side in new[] { State.First, State.Second }.Where(s => s.Name != CompareState.FromLab && s.Spec is not null))

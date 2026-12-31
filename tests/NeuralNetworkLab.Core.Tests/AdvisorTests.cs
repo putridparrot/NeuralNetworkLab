@@ -58,9 +58,37 @@ public class AdvisorTests
     public void SaysWhenItsSolved() => Assert.Contains(Review(new ExperimentSpec { LearningRate = 0.02f }, 300), a => a.Level == AdviceLevel.Good);
 
     [Fact]
+    public void AStraightLineIsNotToldToBend()
+    {
+        var line = Titles(new ExperimentSpec { Problem = ProblemKind.NoisyLine, HiddenLayers = [], Noise = 0.3f, LearningRate = 0.02f });
+        Assert.DoesNotContain("Stuck: no hidden layer", line);
+        Assert.Contains("As good as it gets", line);
+
+        var blobs = Titles(new ExperimentSpec { Problem = ProblemKind.Blobs, HiddenLayers = [], Noise = 0.5f, LearningRate = 0.02f });
+        Assert.DoesNotContain("Stuck: no hidden layer", blobs);
+        Assert.Contains("Levelled off", blobs);
+    }
+
+    [Fact]
+    public void ACurveIsStillToldToBend() =>
+        Assert.Contains("Stuck: no hidden layer", Titles(new ExperimentSpec { Problem = ProblemKind.Sine, HiddenLayers = [], LearningRate = 0.02f }));
+
+    /// <summary>Everything it says during a run. The loss wobbles, so what it says at any one epoch is down to luck.</summary>
+    private static string[] Titles(ExperimentSpec spec)
+    {
+        spec = spec.Normalised();
+        using var session = new TrainingSession(spec);
+        return Enumerable.Range(0, 400).SelectMany(_ =>
+        {
+            session.StepEpoch();
+            return TrainingAdvisor.Review(session.Current, spec).Select(a => a.Title);
+        }).Distinct().ToArray();
+    }
+
+    [Fact]
     public void EveryAdviceConceptExists()
     {
-        string[] used = ["learning-rate", "initialisation", "activation", "dead-relu", "vanishing-gradients", "overfitting", "loss", "training", "hidden-layer"];
+        string[] used = ["learning-rate", "initialisation", "activation", "dead-relu", "vanishing-gradients", "overfitting", "loss", "training", "hidden-layer", "noise"];
         Assert.All(used, id => Assert.NotNull(ConceptLibrary.Get(id)));
     }
 }

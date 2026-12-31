@@ -18,6 +18,10 @@ public sealed record GptSample(long Step, string Text);
 
 public sealed record GptSnapshot(TinyGpt Model, long Steps, double Loss, IReadOnlyList<LossPoint> History, IReadOnlyList<GptSample> Samples, bool Diverged);
 
+/// <summary>What a tiny GPT has learnt so far, to keep in a file and carry on from later.</summary>
+/// <param name="Characters">The characters of its text, in order: what its token numbers mean.</param>
+public sealed record SavedGpt(SavedRun Run, string Characters, double Loss, IReadOnlyList<GptSample> Samples);
+
 /// <summary>
 /// Trains a tiny GPT: take random stretches of the text, have the model guess every next character, and nudge the
 /// parameters towards the ones that really came next.
@@ -30,7 +34,7 @@ public sealed class GptTrainingSession : BackgroundTrainer
     private readonly TinyGpt _model;
     private readonly int[] _text;
     private readonly Random _random;
-    private readonly Adam _optimiser = new();
+    private readonly Optimiser _optimiser = new Adam();
     private readonly List<LossPoint> _history = [];
     private readonly List<GptSample> _samples = [];
     private int _historyEvery = 10;
@@ -39,7 +43,9 @@ public sealed class GptTrainingSession : BackgroundTrainer
     private volatile GptSpec _spec;
     private volatile GptSnapshot _current;
 
-    public GptTrainingSession(GptSpec spec, string text)
+    /// <param name="from">What to carry on from, saved from a session with the same shape and text.</param>
+    /// <exception cref="InvalidDataException"><paramref name="from"/> is from another model or text, or damaged.</exception>
+    public GptTrainingSession(GptSpec spec, string text, SavedGpt? from = null)
     {
         if (text.Length < MinimumText(spec.Shape))
         {
@@ -51,9 +57,27 @@ public sealed class GptTrainingSession : BackgroundTrainer
         _text = Tokeniser.Encode(text);
         _model = TinyGpt.Create(spec.Shape, Tokeniser.Count, spec.Seed);
         _random = new Random(spec.Seed);
-        _loss = StartingLoss;
-        _history.Add(new LossPoint(0, _loss, null));
-        Write();
+        if (from is not null)
+        {
+            if (from.Characters != string.Concat(Tokeniser.Characters) || from.Samples is null || !double.IsFinite(from.Loss))
+            {
+                throw new InvalidDataException("What was learnt is from another text.");
+            }
+
+            from.Run.CopyTo(_model.Parameters);
+            _optimiser = from.Run.RestoreOptimiser(_model.Parameters);
+            (_steps, _historyEvery, _loss) = (from.Run.Steps, from.Run.HistoryEvery, from.Loss);
+            _history.AddRange(from.Run.History);
+            _samples.AddRange(from.Samples);
+            _random = new Random(unchecked(spec.Seed + (int)_steps));
+        }
+        else
+        {
+            _loss = StartingLoss;
+            _history.Add(new LossPoint(0, _loss, null));
+            Write();
+        }
+
         _current = Snapshot();
     }
 
@@ -67,6 +91,15 @@ public sealed class GptTrainingSession : BackgroundTrainer
 
     /// <summary>Applies a new learning rate or batch size mid-run.</summary>
     public void Update(GptSpec spec) => _spec = spec;
+
+    /// <summary>What it has learnt, to carry on from another time, or null if there's nothing worth keeping.</summary>
+    public SavedGpt? Save()
+    {
+        SavedGpt? saved = null;
+        WithState(() => saved = _steps == 0 || !double.IsFinite(_loss) ? null
+            : new SavedGpt(SavedRun.Of(_model.Parameters, OptimiserKind.Adam, _optimiser, _steps, (int)_steps, _history, _historyEvery), string.Concat(Tokeniser.Characters), _loss, _samples.ToArray()));
+        return saved;
+    }
 
     public void Step()
     {

@@ -1,6 +1,7 @@
 using NeuralNetworkLab;
 using NeuralNetworkLab.Components;
 using NeuralNetworkLab.Preview;
+using NeuralNetworkLab.Services;
 
 // The app's own UI on http://127.0.0.1:5210, without the desktop window. For one person: everyone connected shares
 // the same experiment. Shots.RunAsync (dotnet run -- --shots <folder>) drives it in headless Edge and saves pictures.
@@ -35,6 +36,7 @@ app.MapRazorComponents<App>().AddInteractiveServerRenderMode().AddAdditionalAsse
 
 if (shots is null)
 {
+    app.Services.GetRequiredService<TrainingKeeper>().Start();
     Console.WriteLine($"Open {address}");
     app.Run();
     return 0;

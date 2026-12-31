@@ -194,7 +194,7 @@ public static class LessonLibrary
         ]),
         new("play", "Learning by trying", "Can it learn with no right answers?", "/play", ["reinforcement", "discount", "exploration"],
         [
-            new("Before training, watch it play a few games.",
+            new("Before training, press Play without learning and watch a few games.",
                 "It often heads for one side or stands still. It has no idea what the game is about: all it will ever be told is 1 for a catch and −1 for a miss."),
             new("Press Run and watch the background. Pause after about 1,000 games.",
                 "Colour starts at the bottom and spreads up. It first learns which last moves catch the ball, then which moves lead to those, and so on back to the start. It ends up catching nearly every game."),

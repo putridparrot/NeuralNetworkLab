@@ -15,6 +15,24 @@ public abstract class Optimiser
 {
     public abstract void Update(IReadOnlyList<Parameter> parameters, float learningRate);
 
+    /// <summary>What it remembers between steps, each with an array per parameter. None if it hasn't taken a step, or doesn't remember anything.</summary>
+    public virtual IReadOnlyList<float[][]> Memories => [];
+
+    /// <summary>How many steps it has taken, if that makes a difference to it.</summary>
+    public virtual int Steps => 0;
+
+    /// <summary>Carries on from what <see cref="Memories"/> and <see cref="Steps"/> gave.</summary>
+    /// <exception cref="InvalidDataException">Another kind of optimiser gave them.</exception>
+    public void Restore(int steps, IReadOnlyList<float[][]> memories)
+    {
+        if (steps < 0 || !TryRestore(steps, memories))
+        {
+            throw new InvalidDataException("What the optimiser remembered doesn't suit it.");
+        }
+    }
+
+    protected virtual bool TryRestore(int steps, IReadOnlyList<float[][]> memories) => memories.Count == 0;
+
     public static Optimiser Create(OptimiserKind kind) => kind switch
     {
         OptimiserKind.Sgd => new Sgd(),
@@ -56,6 +74,14 @@ public sealed class Momentum : Optimiser
     private const float Keep = 0.9f;
     private float[][]? _velocity;
 
+    public override IReadOnlyList<float[][]> Memories => _velocity is null ? [] : [_velocity];
+
+    protected override bool TryRestore(int steps, IReadOnlyList<float[][]> memories)
+    {
+        _velocity = memories.Count == 1 ? memories[0] : null;
+        return _velocity is not null;
+    }
+
     public override void Update(IReadOnlyList<Parameter> parameters, float learningRate)
     {
         var velocity = Memory(ref _velocity, parameters);
@@ -76,6 +102,14 @@ public sealed class RmsProp : Optimiser
 {
     private const float Keep = 0.9f;
     private float[][]? _squares;
+
+    public override IReadOnlyList<float[][]> Memories => _squares is null ? [] : [_squares];
+
+    protected override bool TryRestore(int steps, IReadOnlyList<float[][]> memories)
+    {
+        _squares = memories.Count == 1 ? memories[0] : null;
+        return _squares is not null;
+    }
 
     public override void Update(IReadOnlyList<Parameter> parameters, float learningRate)
     {
@@ -101,6 +135,20 @@ public sealed class Adam : Optimiser
     private float[][]? _means;
     private float[][]? _squares;
     private int _steps;
+
+    public override IReadOnlyList<float[][]> Memories => _means is null || _squares is null ? [] : [_means, _squares];
+    public override int Steps => _steps;
+
+    protected override bool TryRestore(int steps, IReadOnlyList<float[][]> memories)
+    {
+        if (memories.Count != 2 || steps == 0)
+        {
+            return false;
+        }
+
+        (_steps, _means, _squares) = (steps, memories[0], memories[1]);
+        return true;
+    }
 
     public override void Update(IReadOnlyList<Parameter> parameters, float learningRate)
     {
