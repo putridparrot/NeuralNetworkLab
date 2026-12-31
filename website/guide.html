@@ -192,7 +192,7 @@
             <li>Press <kbd>+ Hidden layer</kbd> and run it once more. Now it can.</li>
         </ol>
     </div>
-    <figure class="part small"><a class="window" href="img/screens/lab-gate-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-gate-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-gate-part.webp" width="696" height="1129" alt="XOR solved: a band of orange between two blue corners, and a table with all four answers right" loading="lazy"></picture></a><figcaption>XOR solved. The 1s are in opposite corners, so it takes more than one line.</figcaption></figure>
+    <figure class="part small"><a class="window" href="img/screens/lab-gate-part.webp" title="Open full size"><picture><source srcset="img/screens/lab-gate-part-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lab-gate-part.webp" width="696" height="1228" alt="XOR solved: a band of orange between two blue corners, and a table with all four answers right" loading="lazy"></picture></a><figcaption>XOR solved. The 1s are in opposite corners, so it takes more than one line.</figcaption></figure>
 </section>
 
 <section id="use">
@@ -284,13 +284,13 @@
     <figure><a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page with a drawn 7" loading="lazy"></picture></a><figcaption>The table on the right shows which digits it mixes up. Mistakes are off the diagonal.</figcaption></figure>
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
     <h3 id="why">See why it said that</h3>
-    <p class="soft">This is new, and isn't in version 0.9.0. It will be in the next one.</p>
     <p>With training paused, draw a digit. The network works out its answer from the weights it already has, and the page shows the numbers on the way:</p>
     <ol>
         <li>Under <b>What each first-layer neuron looks for</b>, the neurons that respond most to your drawing are lit up. The number below each is its output.</li>
         <li><b>What pushed the 7 up or down</b> (or whichever digit it guessed) multiplies those outputs by their weights to that digit. Blue pushes its score up and orange pushes it down. The pushes and the bias add up to the score, and the highest score wins.</li>
         <li>Press another digit's number beside the bars to see why it lost. Press it again to go back to the guess.</li>
     </ol>
+    <figure><a class="window" href="img/screens/digits-why.webp" title="Open full size"><picture><source srcset="img/screens/digits-why-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-why.webp" width="2880" height="1800" alt="What pushed the 7 up or down: a list of neurons with a blue or orange bar for each, their total, and below them the neurons that respond to the drawing lit up" loading="lazy"></picture></a><figcaption>A 7, neuron by neuron. The pushes and the bias add up to its score.</figcaption></figure>
     <p>With more hidden layers, the pushes come from the last one. With none, you see what each pixel did. The <a href="#lessons">lesson</a> <b>Reading a digit</b> takes you through it.</p>
     <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
     <h3 id="kept">It stays trained</h3>
@@ -412,7 +412,7 @@
 
 <section id="lessons">
     <h2>Lessons and Concepts</h2>
-    <p><b>Lessons</b> are nineteen guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
+    <p><b>Lessons</b> are twenty-one guided experiments. Pick one and it sets up the right page with instructions along the top. Each starts with <b>The idea</b>, in plain words. If you're new to all this, begin with the first, <b>Reading the picture</b>. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
 </section>

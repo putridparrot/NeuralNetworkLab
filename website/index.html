@@ -62,6 +62,7 @@
         <div>
             <h2>Teach it your handwriting</h2>
             <p>Train on 3,823 real handwritten digits, then draw your own and see how sure it is of each answer. If it gets one wrong, tell it what you drew and it learns from that too. Turn on filters to make it a convolutional network, and see what each one finds in your drawing.</p>
+            <p>See why it gave its answer too: which neurons responded to your drawing, and what pushed each digit up or down. <a href="guide.html#why">How it works</a></p>
             <p>Close the app and it stays trained, ready to carry on next time.</p>
         </div>
         <a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page: a drawn 7, recognised as a 7, beside the loss chart and a table of mistakes" loading="lazy"></picture></a>
@@ -140,9 +141,10 @@
 </div>
 
 <div class="band tint">
-    <h2>Nineteen short lessons</h2>
-    <p class="soft">Each one sets up an experiment, tells you what to do, and explains what you saw once you've done it.</p>
+    <h2>Twenty-one short lessons</h2>
+    <p class="soft">Each one starts with the idea in plain words, sets up an experiment, tells you what to do, and explains what you saw once you've done it.</p>
     <ul class="questions">
+        <li><b>Where do the colours come from?</b><span class="soft">Reading the picture</span></li>
         <li><b>What can one neuron do?</b><span class="soft">A single neuron</span></li>
         <li><b>Why can't one neuron solve XOR?</b><span class="soft">Why hidden layers matter</span></li>
         <li><b>What happens without a bend?</b><span class="soft">What activations are for</span></li>
@@ -154,6 +156,7 @@
         <li><b>How does a weight find out it was wrong?</b><span class="soft">Backpropagation</span></li>
         <li><b>Why were deep networks once so hard?</b><span class="soft">Vanishing gradients</span></li>
         <li><b>Can the right input do a layer's job?</b><span class="soft">Better inputs</span></li>
+        <li><b>How does it know it's a 7?</b><span class="soft">Reading a digit</span></li>
         <li><b>Why do networks for pictures use filters?</b><span class="soft">Seeing shapes</span></li>
         <li><b>Can it be sure and wrong?</b><span class="soft">Fooling a network</span></li>
         <li><b>Can it learn without being told anything?</b><span class="soft">Squeeze and redraw</span></li>
@@ -185,12 +188,12 @@
 
 <div class="band tint" id="download">
     <h2>Download it</h2>
-    <p>Free, and nothing else to install on most computers. Version 0.9.0, about 40 MB.</p>
+    <p>Free, and nothing else to install on most computers. Version 0.10.0, about 40 MB.</p>
     <div class="downloads">
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.9.0/NeuralNetworkLab-0.9.0-win-x64.zip"><b>Windows</b> Windows 10 or 11</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.9.0/NeuralNetworkLab-0.9.0-osx-arm64.zip"><b>Mac, Apple chip</b> M1 or later, macOS 14 or later</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.9.0/NeuralNetworkLab-0.9.0-osx-x64.zip"><b>Mac, Intel chip</b> macOS 14 or later</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.9.0/NeuralNetworkLab-0.9.0-linux-x64.tar.gz"><b>Linux</b> Ubuntu 24.04, Debian 13 or as recent</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.10.0/NeuralNetworkLab-0.10.0-win-x64.zip"><b>Windows</b> Windows 10 or 11</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.10.0/NeuralNetworkLab-0.10.0-osx-arm64.zip"><b>Mac, Apple chip</b> M1 or later, macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.10.0/NeuralNetworkLab-0.10.0-osx-x64.zip"><b>Mac, Intel chip</b> macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.10.0/NeuralNetworkLab-0.10.0-linux-x64.tar.gz"><b>Linux</b> Ubuntu 24.04, Debian 13 or as recent</a>
     </div>
     <h3>Opening it the first time</h3>
     <p>Your computer will say it doesn't know who made the app. That's because it isn't signed: signing certificates cost money, and this is free.</p>

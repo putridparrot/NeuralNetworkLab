@@ -2,8 +2,10 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Fool the digit reader:** a new view on the Digits page. Pick a digit, or draw one, and the app works out a small change that makes the network read it as another. Turn the change up and the network becomes sure of its wrong answer. A random change of the same size hardly ever fools it.
-- **A new lesson:** Fooling a network, about how one can be sure and wrong. Concepts explains the idea.
+- **See why it said 7:** draw a digit, and the neurons that respond to it light up. A new panel shows what pushed that digit's score up or down, neuron by neuron. Press another digit to see why it lost.
+- **Lessons for newcomers:** every lesson now starts with the idea in plain words, and explains new terms before using them.
+- **Two new lessons:** Reading the picture, about where the orange and blue come from, and Reading a digit, about how it knows it's a 7.
+- **A caption under the coloured picture** says what the dots and the background are.
 
 | Your computer | Download |
 |---|---|
