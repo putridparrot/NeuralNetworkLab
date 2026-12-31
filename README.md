@@ -8,7 +8,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 
 ## What's in it
 
-- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values, with help from other columns such as the weather or a price, and with a memory that reads the values one at a time (a recurrent network) if you like. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values, with help from other columns such as the weather or a price, and with a memory that reads the values one at a time (a recurrent network) if you like. See every neuron's response, change weights by hand, let signals skip past layers (as in a residual network), compare runs, and get told in plain words when training goes wrong.
 - **Use it**: ask a trained network about new values, see the sum, and take it away as a C# class or JSON.
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
 - **Sweep**: try several values of one setting, a few times each, and find out which is really better and which was lucky.
@@ -20,7 +20,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 - **Remember shapes**: a Hopfield network remembers small pictures. Damage one and watch it repair itself, or give it too many and see them blur together.
 - **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
-- **Concepts**: every term explained. The same text is behind the **?** beside each option.
+- **Concepts**: every term explained, with graphs of the activation functions to try values on. The same text is behind the **?** beside each option.
 
 Every problem and page has an **About** button: where the data comes from, what the network is doing and what to expect.
 

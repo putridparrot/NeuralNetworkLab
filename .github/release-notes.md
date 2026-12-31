@@ -2,10 +2,10 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **See why it said 7:** draw a digit, and the neurons that respond to it light up. A new panel shows what pushed that digit's score up or down, neuron by neuron. Press another digit to see why it lost.
-- **Lessons for newcomers:** every lesson now starts with the idea in plain words, and explains new terms before using them.
-- **Two new lessons:** Reading the picture, about where the orange and blue come from, and Reading a digit, about how it knows it's a 7.
-- **A caption under the coloured picture** says what the dots and the background are.
+- **Skip connections:** tick a box in the Lab and signals can go round a layer as well as through it. It's how today's very deep networks can be trained. The Lab now goes up to 8 hidden layers, so you can see a network that's stuck start to learn.
+- **A new lesson:** Skipping past layers, about why adding layers can make a network worse, and what fixes it.
+- **Activation graphs:** on the Concepts page, type a value and see where it lands on all seven activation functions, and whether the neuron counts as activated.
+- **Back to defaults:** a button in the Lab that brings back the usual network and settings, which is handy after a lesson. Your problem and data stay.
 
 | Your computer | Download |
 |---|---|
