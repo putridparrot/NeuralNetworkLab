@@ -62,6 +62,7 @@
         <div>
             <h2>Teach it your handwriting</h2>
             <p>Train on 3,823 real handwritten digits, then draw your own and see how sure it is of each answer. If it gets one wrong, tell it what you drew and it learns from that too. Turn on filters to make it a convolutional network, and see what each one finds in your drawing.</p>
+            <p>Close the app and it stays trained, ready to carry on next time.</p>
         </div>
         <a class="window" href="img/screens/digits.webp" title="Open full size"><picture><source srcset="img/screens/digits-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits.webp" width="2880" height="1800" alt="The Digits page: a drawn 7, recognised as a 7, beside the loss chart and a table of mistakes" loading="lazy"></picture></a>
     </div>
@@ -75,13 +76,21 @@
     </div>
     <div class="split">
         <div>
+            <h2>See how a network remembers</h2>
+            <p>Damage a picture and watch it repair itself, one square at a time. This is a Hopfield network, from 1982, with no layers and nothing to train. Point at any square to see the sums behind it.</p>
+            <p>Give it too many shapes and they blur into things it was never shown. <a href="guide.html#remember">How it works</a></p>
+        </div>
+        <a class="window" href="img/screens/remember.webp" title="Open full size"><picture><source srcset="img/screens/remember-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/remember.webp" width="2880" height="1800" alt="The Remember shapes page: a damaged T being repaired, and the shapes the network can remember" loading="lazy"></picture></a>
+    </div>
+    <div class="split flip">
+        <div>
             <h2>Train a tiny GPT</h2>
             <p>The kind of model behind ChatGPT, millions of times smaller. Watch it go from noise to words to whole lines, chat to it, and see which letters it looks back at.</p>
             <p>It learns to imitate a page or so of text, so it can't hold a real conversation. That's part of what it shows.</p>
         </div>
         <a class="window" href="img/screens/gpt.webp" title="Open full size"><picture><source srcset="img/screens/gpt-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/gpt.webp" width="2880" height="1800" alt="The Tiny GPT page: asked what a cat says, it answers: A cat says meow." loading="lazy"></picture></a>
     </div>
-    <div class="split flip">
+    <div class="split">
         <div>
             <h2>Bring your own data</h2>
             <p>Open a CSV file or paste cells from a spreadsheet, pick the column you want to predict, and press Run. It tells you how much better it does than guessing, and shows the rows it gets wrong.</p>
@@ -115,7 +124,7 @@
 </div>
 
 <div class="band tint">
-    <h2>Sixteen short lessons</h2>
+    <h2>Seventeen short lessons</h2>
     <p class="soft">Each one sets up an experiment, tells you what to do, and explains what you saw once you've done it.</p>
     <ul class="questions">
         <li><b>What can one neuron do?</b><span class="soft">A single neuron</span></li>
@@ -133,6 +142,7 @@
         <li><b>Can it learn without being told anything?</b><span class="soft">Squeeze and redraw</span></li>
         <li><b>What if it sees one value at a time?</b><span class="soft">Reading in order</span></li>
         <li><b>Can it learn with no right answers?</b><span class="soft">Learning by trying</span></li>
+        <li><b>Can a network remember?</b><span class="soft">Filling in the gaps</span></li>
         <li><b>How does ChatGPT write?</b><span class="soft">Predicting the next character</span></li>
     </ul>
 </div>
@@ -157,12 +167,12 @@
 
 <div class="band tint" id="download">
     <h2>Download it</h2>
-    <p>Free, and nothing else to install on most computers. Version 0.6.0, about 40 MB.</p>
+    <p>Free, and nothing else to install on most computers. Version 0.7.0, about 40 MB.</p>
     <div class="downloads">
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.6.0/NeuralNetworkLab-0.6.0-win-x64.zip"><b>Windows</b> Windows 10 or 11</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.6.0/NeuralNetworkLab-0.6.0-osx-arm64.zip"><b>Mac, Apple chip</b> M1 or later, macOS 14 or later</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.6.0/NeuralNetworkLab-0.6.0-osx-x64.zip"><b>Mac, Intel chip</b> macOS 14 or later</a>
-        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.6.0/NeuralNetworkLab-0.6.0-linux-x64.tar.gz"><b>Linux</b> Ubuntu 24.04, Debian 13 or as recent</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.7.0/NeuralNetworkLab-0.7.0-win-x64.zip"><b>Windows</b> Windows 10 or 11</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.7.0/NeuralNetworkLab-0.7.0-osx-arm64.zip"><b>Mac, Apple chip</b> M1 or later, macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.7.0/NeuralNetworkLab-0.7.0-osx-x64.zip"><b>Mac, Intel chip</b> macOS 14 or later</a>
+        <a href="https://github.com/putridparrot/NeuralNetworkLab/releases/download/v0.7.0/NeuralNetworkLab-0.7.0-linux-x64.tar.gz"><b>Linux</b> Ubuntu 24.04, Debian 13 or as recent</a>
     </div>
     <h3>Opening it the first time</h3>
     <p>Your computer will say it doesn't know who made the app. That's because it isn't signed: signing certificates cost money, and this is free.</p>

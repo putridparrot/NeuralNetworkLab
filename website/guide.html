@@ -217,7 +217,7 @@
 <section id="compare">
     <h2>Compare and save</h2>
     <p><kbd>Keep run</kbd> leaves the current run's curve on the loss chart. Change something, run again, and both are drawn together with the differences listed underneath. You can keep 3 runs at once.</p>
-    <p><kbd>Save or open</kbd> stores an experiment under a name: its settings, and what the network has learnt. Open it later and it carries on from there. Version 0.6.0 saves only the settings. To use what it has learnt outside the app, see <a href="#use">Use it</a>.</p>
+    <p><kbd>Save or open</kbd> stores an experiment under a name: its settings, and what the network has learnt. Open it later and it carries on from there. To use what it has learnt outside the app, see <a href="#use">Use it</a>.</p>
 </section>
 
 <section id="sweep">
@@ -283,7 +283,6 @@
     <p>It will make more mistakes on your drawings than the score suggests, because they aren't quite like the digits it learnt from. Nearly all its 7s have a bar across, for example, so a plain 7 can fool it. That's a lesson in itself: a network only knows what it has been shown.</p>
     <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
     <h3 id="kept">It stays trained</h3>
-    <p class="soft">This is new, and isn't in version 0.6.0. It will be in the next one.</p>
     <p>Close the app and open it again, and the network is still trained: the page says how far it had got and when it was saved. The same goes for <b>Squeeze and redraw</b>, <a href="#play">Learn to play</a> and <a href="#gpt">Tiny GPT</a>. Press <kbd>Reset</kbd> to start afresh with an untrained one.</p>
     <h3 id="teach">Teach it your handwriting</h3>
     <ol>
@@ -324,7 +323,7 @@
     <h2>Learn to play</h2>
     <p>A ball falls, and the bat has to be under it when it lands. Nobody shows the network the right moves. It plays, is told only whether it caught the ball, and works out the rest. This is <b>reinforcement learning</b>.</p>
     <ol>
-        <li>Press <kbd>Play without learning</kbd> to see it before it has learnt anything. Moving at random would catch 28% of games. (In version 0.6.0 there's no button: the game is always moving.)</li>
+        <li>Press <kbd>Play without learning</kbd> to see it before it has learnt anything. Moving at random would catch 28% of games.</li>
         <li>Press <kbd>▶ Run</kbd>. The background shows what it hopes for if the ball were in each place: blue for a catch, orange for a miss. The colour starts at the bottom and spreads up, because the last moves are the first it understands.</li>
         <li>After about 1,000 games it catches nearly all of them. Press <kbd>⏸ Pause</kbd> and everything stops.</li>
     </ol>
@@ -337,7 +336,6 @@
 
 <section id="remember">
     <h2>Remember shapes</h2>
-    <p class="soft">This is new, and isn't in version 0.6.0. It will be in the next one.</p>
     <p>A <b>Hopfield network</b> remembers pictures. Every square is a neuron, joined to all the others. It has no layers and nothing to train: it learns a shape the moment you ask it to.</p>
     <ol>
         <li>Click a shape it remembers, then press <kbd>Damage it</kbd>. You can also click or drag on the squares to change them yourself.</li>
@@ -375,7 +373,7 @@
 
 <section id="lessons">
     <h2>Lessons and Concepts</h2>
-    <p><b>Lessons</b> are sixteen guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
+    <p><b>Lessons</b> are seventeen guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
 </section>
@@ -383,7 +381,7 @@
 <section id="settings">
     <h2>Settings and files</h2>
     <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
-    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. After version 0.6.0, so is what the <a href="#kept">Digits, Learn to play and Tiny GPT pages have learnt</a>, in a folder inside it called <code>trained</code>. If you gave Tiny GPT a text of your own, that's kept there with it. Pressing <kbd>Reset</kbd> on a page removes its file. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. So is what the <a href="#kept">Digits, Learn to play and Tiny GPT pages have learnt</a>, in a folder inside it called <code>trained</code>. If you gave Tiny GPT a text of your own, that's kept there with it. Pressing <kbd>Reset</kbd> on a page removes its file. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
 </section>
 </div>
 </div>

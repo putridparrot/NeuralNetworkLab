@@ -8,7 +8,7 @@
     <RootNamespace>NeuralNetworkLab.Desktop</RootNamespace>
     <AssemblyName>NeuralNetworkLab</AssemblyName>
     <ApplicationTitle>Neural Network Lab</ApplicationTitle>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <!-- made from the SVGs beside it by tools/preview (see its Icons.cs) -->
     <ApplicationIcon>appicon.ico</ApplicationIcon>
   </PropertyGroup>
