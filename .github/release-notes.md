@@ -2,11 +2,12 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Learn to play:** a new page where a network learns a small game, told only whether it won. It misses most of the time at first, and catches nearly every ball after about a thousand games.
-- **Squeeze and redraw:** on the Digits page, a network squeezes each digit into two numbers and draws it again from those. Explore the map it makes, with similar digits grouped together though nobody told it which was which.
-- **A memory for forecasts:** the network can read earlier values in order, one at a time, and shows how far back it learns from. It isn't always better: on the carbon dioxide example it does about as well as without, and it's slower to train.
-- **Four new lessons:** Backpropagation, Squeeze and redraw, Reading in order, and Learning by trying. Concepts explains the ideas behind them.
-- **Fixed:** Compare stopped with an error when the first experiment was a forecast and the second wasn't.
+- **Remember shapes:** a new page with a Hopfield network, which remembers small pictures. Damage one and watch it repair itself, or give it too many and see them blur together. The page explains how it works, with the sums for any square you point at. There's a lesson too: Filling in the gaps.
+- **Networks stay trained:** Digits, Squeeze and redraw, Learn to play and Tiny GPT open as you left them. Press Reset to start afresh.
+- **Saved experiments keep what was learnt:** open one in the Lab and it carries on from there. Experiments you saved before still open, with only their settings.
+- **Learn to play stops when you press Pause:** the game used to keep moving, as if it were still learning. **Play without learning** lets you watch it when you want to.
+- **Neurons that aren't in use:** Digits marks the ones that have stopped working, which look blank.
+- **Fixed:** the Lab no longer tells you to add a hidden layer for a noisy straight line, which doesn't need one.
 
 | Your computer | Download |
 |---|---|
