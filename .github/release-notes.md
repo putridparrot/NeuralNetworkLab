@@ -2,12 +2,8 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Remember shapes:** a new page with a Hopfield network, which remembers small pictures. Damage one and watch it repair itself, or give it too many and see them blur together. The page explains how it works, with the sums for any square you point at. There's a lesson too: Filling in the gaps.
-- **Networks stay trained:** Digits, Squeeze and redraw, Learn to play and Tiny GPT open as you left them. Press Reset to start afresh.
-- **Saved experiments keep what was learnt:** open one in the Lab and it carries on from there. Experiments you saved before still open, with only their settings.
-- **Learn to play stops when you press Pause:** the game used to keep moving, as if it were still learning. **Play without learning** lets you watch it when you want to.
-- **Neurons that aren't in use:** Digits marks the ones that have stopped working, which look blank.
-- **Fixed:** the Lab no longer tells you to add a hidden layer for a noisy straight line, which doesn't need one.
+- **Draw from noise:** a third view on the Digits page, with a small diffusion model, the idea behind most image generators. It learns to see handwritten digits through noise, then draws new ones out of nothing but noise. Ask for a digit and step through the drawing as it appears, beside the most similar real one it learnt from. Its drawings are clear after a few seconds of training, but they vary less than real handwriting does.
+- **A new lesson:** A picture out of noise, about why image generators work in steps. Concepts explains the idea.
 
 | Your computer | Download |
 |---|---|
