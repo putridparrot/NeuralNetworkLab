@@ -38,6 +38,7 @@
     <a href="#warnings">When it goes wrong</a>
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
+    <a href="#play">Learn to play</a>
     <a href="#gpt">Tiny GPT</a>
     <a href="#lessons">Lessons and Concepts</a>
     <a href="#settings">Settings and files</a>
@@ -149,6 +150,9 @@
     </ul>
     <h3>Learn from the changes</h3>
     <p>This is ticked to begin with. The network is given how much the value changed each time, rather than the value. Untick it on the carbon dioxide and the forecasts fall far short: the recent values are higher than any it learnt from, and networks are poor at going further than their examples.</p>
+    <h3 id="memory">Give it a memory</h3>
+    <p>To begin with, the network is given all the earlier values at once. Set <b>Memory</b> to 4, 8 or 16 and it reads them one at a time instead, keeping what matters in that many neurons. This is a <b>recurrent network</b>. However far it looks back, it uses the same weights for every value.</p>
+    <p><b>How far back it learns from</b> shows what limits it. To learn, blame has to come back through the values one by one, and over a long stretch most of it fades on the way. Set <b>Look back</b> to 24 and nearly all of it lands on the latest 12. On the carbon dioxide a memory does about as well as none, and it's slower to train. The <a href="#lessons">lesson</a> <b>Reading in order</b> takes you through it.</p>
     <h3 id="other-columns">Learn from other columns</h3>
     <p>Sales depend on more than earlier sales. If your file has other columns, such as the weather or the price, each is listed under <b>Other columns</b> with three choices:</p>
     <ul>
@@ -298,6 +302,31 @@
         </tbody>
     </table></div>
     <p>Four filters have about the same number of weights as none. They do only a little better on the digits as they are, but clearly better once they're moved, so it isn't just a matter of size. Filters don't cure the problem, though: the layers after them still care where things are. They also take several times longer to train. The <a href="#lessons">lesson</a> <b>Seeing shapes</b> takes you through it.</p>
+    <h3 id="redraw">Squeeze and redraw them</h3>
+    <p>Press <kbd>Squeeze and redraw them</kbd> at the top of the page for a different network. It's given a picture, has to turn it into just two numbers, and then has to draw the picture again from those. The picture is its own right answer, so nobody tells it which digit is which. This is an <b>autoencoder</b>.</p>
+    <ol>
+        <li>Press <kbd>▶ Run</kbd>. The two numbers are used as across and up, so every digit has a place on the map. Watch them spread out into groups.</li>
+        <li>Pause after about 20 epochs and move over the map. The picture beside it is what the network draws from there.</li>
+        <li>Tick <b>Show what it would draw everywhere</b> to see one digit turn into another.</li>
+        <li>Draw something of your own and see where it lands.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/digits-map.webp" title="Open full size"><picture><source srcset="img/screens/digits-map-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-map.webp" width="2880" height="1800" alt="A map of handwritten digits in groups, beside real digits and the network's redrawings of them" loading="lazy"></picture></a><figcaption>The colours are only for you: the network was never told which digit is which.</figcaption></figure>
+    <p>The redrawn digits are smudged, because two numbers can't hold much. After 20 epochs the loss is about 0.038, where always drawing the average digit would give 0.074. With <b>Numbers</b> at 8 it's about 0.016, but then there's no flat map to look at.</p>
+</section>
+
+<section id="play">
+    <h2>Learn to play</h2>
+    <p>A ball falls, and the bat has to be under it when it lands. Nobody shows the network the right moves. It plays, is told only whether it caught the ball, and works out the rest. This is <b>reinforcement learning</b>.</p>
+    <ol>
+        <li>Watch it play before it has learnt anything. Moving at random would catch 28% of games.</li>
+        <li>Press <kbd>▶ Run</kbd>. The background shows what it hopes for if the ball were in each place: blue for a catch, orange for a miss. The colour starts at the bottom and spreads up, because the last moves are the first it understands.</li>
+        <li>After about 1,000 games it catches nearly all of them.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/play.webp" title="Open full size"><picture><source srcset="img/screens/play-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/play.webp" width="2880" height="1800" alt="The Learn to play page: a ball above a bat, what the network expects from each move, and the share of games caught rising to nearly all" loading="lazy"></picture></a><figcaption>The table beside the game is what it expects from each move.</figcaption></figure>
+    <dl>
+        <dt>Value of later</dt><dd>How much a reward counts if it comes one move later. At 0 only the very next move matters, and it seldom catches much more than half.</dd>
+        <dt>Random moves</dt><dd>How often it tries something at random while it learns. This game is small enough to learn with none, or with nothing else.</dd>
+    </dl>
 </section>
 
 <section id="gpt">
@@ -318,7 +347,7 @@
 
 <section id="lessons">
     <h2>Lessons and Concepts</h2>
-    <p><b>Lessons</b> are twelve guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
+    <p><b>Lessons</b> are sixteen guided experiments. Pick one and it sets up the right page with instructions along the top. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
 </section>

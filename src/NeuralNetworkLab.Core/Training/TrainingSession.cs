@@ -37,7 +37,8 @@ public sealed class TrainingSession : BackgroundTrainer
     {
         _spec = dataset is null ? spec.Normalised() : spec;
         Data = dataset ?? DatasetBuilder.Build(_spec);
-        _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed, _spec.Filters);
+        _network = network ?? DenseNetwork.Create(Data.InputNames.Count, _spec.HiddenLayers, Data.OutputNames.Count, _spec.OutputActivation, _spec.Initialiser, _spec.Seed, _spec.Filters,
+            _spec.Memory, _spec.Memory > 0 ? _spec.SeriesOrExample.Back : 0);
         _random = new Random(_spec.Seed);
         _examples = Data.Train;
         _order = Enumerable.Range(0, Data.Train.Count).ToArray();
@@ -185,10 +186,16 @@ public sealed class TrainingSession : BackgroundTrainer
         {
             Average(filters.Weights, filters.Biases, count, spec);
         }
+
+        if (_network.Memory is { } memory)
+        {
+            Average(memory.Weights, memory.Biases, count, spec);
+            Average(memory.MemoryWeights, null, count, spec);
+        }
     }
 
     /// <summary>Gives back the average size of the weights' gradients, before L1 and L2.</summary>
-    private static double Average(Parameter weights, Parameter biases, int count, ExperimentSpec spec)
+    private static double Average(Parameter weights, Parameter? biases, int count, ExperimentSpec spec)
     {
         double size = 0;
         for (var i = 0; i < weights.Count; i++)
@@ -198,7 +205,7 @@ public sealed class TrainingSession : BackgroundTrainer
             weights.Gradients[i] += spec.L2 * weights.Values[i] + spec.L1 * MathF.Sign(Finite(weights.Values[i]));
         }
 
-        for (var i = 0; i < biases.Count; i++)
+        for (var i = 0; i < biases?.Count; i++)
         {
             biases.Gradients[i] /= count;
         }

@@ -81,6 +81,19 @@ public class ExportTests
     }
 
     [Fact]
+    public void TheCodeRemembersAsTheNetworkDoes()
+    {
+        var spec = new ExperimentSpec { Memory = 4 }.WithProblem(ProblemKind.Forecast);
+        Same(spec);
+        Same((spec with { HiddenLayers = [] }).Normalised());
+        var bikes = (spec with { Series = SeriesData.Bikes with { Others = [new("temp", false)] } }).Normalised(); // an input that isn't read in order
+        Assert.Equal((4, 1), (bikes.Memory, bikes.CreateNetwork().Memory!.Others));
+        Same(bikes);
+        using var json = JsonDocument.Parse(NetworkExport.Json(bikes, DatasetBuilder.Build(bikes), bikes.CreateNetwork(), 0));
+        Assert.Equal(7, json.RootElement.GetProperty("memory").GetProperty("steps").GetInt32());
+    }
+
+    [Fact]
     public void AStraightLineIsLearntAsItsRule()
     {
         var spec = new ExperimentSpec { HiddenLayers = [] }.WithProblem(ProblemKind.NoisyLine);

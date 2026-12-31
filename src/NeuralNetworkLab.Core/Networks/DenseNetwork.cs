@@ -8,38 +8,51 @@ namespace NeuralNetworkLab.Networks;
 public sealed record LayerSpec(int Neurons, ActivationKind Activation);
 
 /// <summary>
-/// Layers of neurons, each feeding every neuron in the next. For pictures, there can be filters in front of them.
+/// Layers of neurons, each feeding every neuron in the next. For pictures there can be filters in front of them, and for
+/// values in a row, neurons with a memory.
 /// <see cref="Forward"/> turns inputs into an answer; <see cref="Backward"/> works out how every weight contributed to
 /// the error. An optimiser then does the learning.
 /// </summary>
 public sealed class DenseNetwork
 {
-    private DenseNetwork(IReadOnlyList<Layer> layers, Convolution? filters)
+    private DenseNetwork(IReadOnlyList<Layer> layers, Convolution? filters, Recurrent? memory)
     {
         Layers = layers;
         Filters = filters;
-        Parameters = (filters is null ? [] : new[] { filters.Weights, filters.Biases }).Concat(layers.SelectMany(l => new[] { l.Weights, l.Biases })).ToArray();
+        Memory = memory;
+        Parameters =
+        [
+            .. filters is null ? [] : new[] { filters.Weights, filters.Biases },
+            .. memory is null ? [] : new[] { memory.Weights, memory.MemoryWeights, memory.Biases },
+            .. layers.SelectMany(l => new[] { l.Weights, l.Biases })
+        ];
     }
 
     /// <summary>What looks at the picture first, or null for a network that's given its inputs directly.</summary>
     public Convolution? Filters { get; }
+
+    /// <summary>What reads the values one at a time first, or null for a network that's given them all at once.</summary>
+    public Recurrent? Memory { get; }
 
     /// <summary>The hidden layers, then the output layer.</summary>
     public IReadOnlyList<Layer> Layers { get; }
 
     public IReadOnlyList<Parameter> Parameters { get; }
     public Layer Output => Layers[^1];
-    public int InputCount => Filters?.Inputs.Length ?? Layers[0].InputCount;
+    public int InputCount => Filters?.Inputs.Length ?? Memory?.Inputs.Length ?? Layers[0].InputCount;
     public int ParameterCount => Parameters.Sum(p => p.Count);
 
     /// <param name="filters">How many filters to put in front, for inputs that are a square picture.</param>
+    /// <param name="memory">How many neurons with a memory to put in front instead, for inputs that start with values in a row.</param>
+    /// <param name="steps">How many of the inputs are those values.</param>
     public static DenseNetwork Create(int inputs, IEnumerable<LayerSpec> hidden, int outputs, ActivationKind outputActivation,
-        InitialiserKind initialiser, int seed, int filters = 0)
+        InitialiserKind initialiser, int seed, int filters = 0, int memory = 0, int steps = 0)
     {
         var random = new Random(seed);
         var layers = new List<Layer>();
         var front = filters > 0 ? Convolution.Create((int)MathF.Sqrt(inputs), filters, initialiser, random) : null;
-        var previous = front?.Outputs.Length ?? inputs;
+        var recurrent = memory > 0 ? Recurrent.Create(steps, memory, inputs - steps, initialiser, random) : null;
+        var previous = front?.Outputs.Length ?? recurrent?.Outputs.Length ?? inputs;
         foreach (var spec in hidden.Append(new LayerSpec(outputs, outputActivation)))
         {
             var layer = new Layer(layers.Count, previous, spec.Neurons, spec.Activation);
@@ -48,7 +61,7 @@ public sealed class DenseNetwork
             previous = spec.Neurons;
         }
 
-        return new DenseNetwork(layers, front);
+        return new DenseNetwork(layers, front, recurrent);
     }
 
     /// <summary>Inputs to answer, layer by layer. The result is the output layer's own array: copy it to keep it.</summary>
@@ -58,11 +71,17 @@ public sealed class DenseNetwork
     public float[] Forward(ReadOnlySpan<float> inputs, float dropout = 0, Random? random = null)
     {
         Filters?.Forward(inputs);
-        var signal = Filters is null ? inputs : Filters.Outputs;
-        foreach (var layer in Layers)
+        Memory?.Forward(inputs);
+        return ForwardFrom(0, Filters?.Outputs ?? Memory?.Outputs ?? inputs, dropout, random);
+    }
+
+    /// <summary>Runs only the layers from one onwards, as if the layer before it had said <paramref name="signal"/>.</summary>
+    public float[] ForwardFrom(int first, ReadOnlySpan<float> signal, float dropout = 0, Random? random = null)
+    {
+        for (var l = first; l < Layers.Count; l++)
         {
-            layer.Forward(signal, layer == Output ? 0 : dropout, random); // never drop the answer itself
-            signal = layer.Outputs;
+            Layers[l].Forward(signal, Layers[l] == Output ? 0 : dropout, random); // never drop the answer itself
+            signal = Layers[l].Outputs;
         }
 
         return Output.Outputs;
@@ -83,6 +102,7 @@ public sealed class DenseNetwork
         }
 
         Filters?.Backward(Layers[0]);
+        Memory?.Backward(Layers[0]);
     }
 
     public void ClearGradients()
@@ -93,5 +113,9 @@ public sealed class DenseNetwork
         }
     }
 
-    public DenseNetwork Clone() => new(Layers.Select(l => l.Clone()).ToArray(), Filters?.Clone());
+    public DenseNetwork Clone() => new(Layers.Select(l => l.Clone()).ToArray(), Filters?.Clone(), Memory?.Clone());
+
+    /// <summary>What the first ordinary layer's inputs are called: the network's own, unless a memory reads those first.</summary>
+    public IReadOnlyList<string> FirstLayerInputs(IReadOnlyList<string> inputs) => Memory is null ? inputs
+        : [.. Enumerable.Range(1, Memory.NeuronCount).Select(n => $"memory {n}"), .. inputs.Skip(Memory.Steps)];
 }

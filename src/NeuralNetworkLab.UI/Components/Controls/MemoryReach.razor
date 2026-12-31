@@ -1,0 +1,14 @@
+@* How far back a network with a memory really learns from: the share of the blame that reaches each value it read. *@
+<div class="nl-row"><span class="nl-card-title">How far back it learns from</span><Explain Id="recurrent" /></div>
+<span class="nl-dim">The share of the blame that gets back to each value, the latest on the right. Where the bars are nearly gone, it can hardly learn from what it read.</span>
+<div class="mr" role="img" aria-label="@($"Share of the blame, earliest value first: {string.Join(", ", Shares.Select(s => s.ToString("P0")))}")">
+    @for (var i = 0; i < Shares.Count; i++)
+    {
+        <div class="mr-bar" title="@($"{Shares.Count - i} back: {Shares[i]:P1}")"><div style="height: @Svg.Percent(Shares[i] / Math.Max(1e-6, Shares.Max()))"></div></div>
+    }
+</div>
+<div class="mr-axis nl-dim"><span>@Shares.Count back</span><span>the latest: @Shares[^1].ToString("P0")</span></div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<float> Shares { get; set; } = [];
+}

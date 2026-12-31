@@ -14,7 +14,7 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
-/// <param name="Page">Where it's done: "/" (the Lab), "/digits" or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/play" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -33,6 +33,8 @@ public static class LessonLibrary
     {
         Problem = ProblemKind.Moons, SampleCount = 60, Noise = 0.28f, TestShare = 0.5f, HiddenLayers = Layers(ActivationKind.Tanh, 16, 16), LearningRate = 0.02f
     };
+
+    private static readonly ExperimentSpec Forecast = Base.WithProblem(ProblemKind.Forecast);
 
     public static readonly IReadOnlyList<Lesson> All =
     [
@@ -126,6 +128,19 @@ public static class LessonLibrary
                 "Adam sets a step size for each weight, so it copes with most problems without much tuning.",
                 Base with { Optimiser = OptimiserKind.Adam, LearningRate = 0.03f }, (s, e) => s.Epoch >= 100 && e.Optimiser == OptimiserKind.Adam)
         ]),
+        new("backpropagation", "Backpropagation", "How does a weight find out it was wrong?", "/steps", ["backpropagation", "gradient", "loss"],
+        [
+            new("This network is tiny: two inputs, two hidden neurons and one output, learning XOR. In stage 1, Forward, pick a neuron and check its z with a calculator.",
+                "It's only multiplying and adding, then one bend. The hidden neurons' a values are the output neuron's inputs."),
+            new("Go to stage 2, Loss.",
+                "All that matters now is how far off the answer was, as one number. The rest of the round works out who's to blame for it."),
+            new("Go to stage 3, Backward. Start with the output's δ, then find where that number appears in the hidden neurons' lines.",
+                "Each hidden neuron takes the output's δ, times the weight that joins them, times its own slope. That's all backpropagation is, however many layers there are. A big weight brings a big share of the blame, and a flat slope stops it."),
+            new("Go to stage 4, Update. Look at a weight from an input that was 0.",
+                "Its gradient is 0, so it doesn't move. That input played no part in the answer, so its weights get no blame. Every other weight moves against its gradient, and the loss at the bottom is lower."),
+            new("Press Keep these weights and go to the next example, and do it a few more times. Look at the loss in stage 2 for each one.",
+                "Fixing one example can make another a little worse. That's why training goes round all of them many times, in small steps, and why the Lab does it for you.")
+        ]),
         new("vanishing", "Vanishing gradients", "Why were deep networks once so hard?", "/", ["vanishing-gradients", "backpropagation"],
         [
             new("Five hidden layers of Sigmoid neurons. Run for 100 epochs, and look at the gradient sizes under the diagram.",
@@ -154,6 +169,39 @@ public static class LessonLibrary
                 "Some filters light up along upright strokes, others along level or sloping ones, or at edges. Nobody told them to look for those. Some are harder to put into words."),
             new("One run can be lucky. Go to the Sweep page, start from Digits, choose Filters as the setting to try and press Run.",
                 "Each number of filters is tried from several seeds. More filters score better, but take longer to train. Look at how much the dots for Off and 4 overlap: with one run of each, you could have been misled.")
+        ]),
+        new("redraw", "Squeeze and redraw", "Can it learn without being told anything?", "/digits/map", ["autoencoder", "guessing"],
+        [
+            new("Press Run and watch the map. Pause after about 20 epochs.",
+                "Digits that look alike drift together into groups. It was never told there were ten kinds: grouping them is just a good way to fit pictures into two numbers."),
+            new("Look for the digits that overlap on the map, and at how those are redrawn.",
+                "It's usually the 5s, 8s and 9s, though each run makes a different map. Two numbers aren't enough to keep them all apart, so it draws something in between."),
+            new("Move slowly across the map from one group to another. Then tick Show what it would draw everywhere.",
+                "One digit melts into another. Most of these pictures aren't of any digit it was given: it's making them up."),
+            new("Set Numbers to 8 and run it for 20 epochs again.",
+                "The loss is less than half of what it was, and the redrawn digits are much sharper. There's more room, so less has to be thrown away.")
+        ]),
+        new("memory", "Reading in order", "What if it sees one value at a time?", "/", ["recurrent", "forecasting", "vanishing-gradients"],
+        [
+            new("This network forecasts carbon dioxide from the last 24 months, all given to it at once. Run it for 50 epochs, look at its typical error, then press Keep run.",
+                "It has a separate weight for each month back, for each of its first neurons. It doesn't know that one month comes after another.",
+                Forecast with { Series = SeriesData.Example with { Back = 24 } }, (s, e) => s.Epoch >= 50 && e.Memory == 0),
+            new("Now with a memory of 8 neurons, which reads the same 24 months one at a time. Run it for 50 epochs.",
+                "It does about as well with slightly fewer weights, though each epoch takes longer. What it knows about the past has to fit in 8 numbers.",
+                Forecast with { Series = SeriesData.Example with { Back = 24 }, Memory = 8 }, (s, e) => s.Epoch >= 50 && e.Memory > 0),
+            new("Look at How far back it learns from, under the chart.",
+                "Blame has to come back through every month in turn, and most of it usually fades on the way. It's the vanishing gradient again, with months in place of layers. That's why plain memories like this one struggle with long stretches of text."),
+        ]),
+        new("play", "Learning by trying", "Can it learn with no right answers?", "/play", ["reinforcement", "discount", "exploration"],
+        [
+            new("Before training, watch it play a few games.",
+                "It often heads for one side or stands still. It has no idea what the game is about: all it will ever be told is 1 for a catch and −1 for a miss."),
+            new("Press Run and watch the background. Pause after about 1,000 games.",
+                "Colour starts at the bottom and spreads up. It first learns which last moves catch the ball, then which moves lead to those, and so on back to the start. It ends up catching nearly every game."),
+            new("Set Value of later to 0, press Reset and run it for another 1,000 games.",
+                "Now only the very next move counts. It can learn the last move, but nothing before that seems to matter, so it seldom catches much more than half."),
+            new("Set Value of later back to 0.9 and Random moves to All. Reset and run it again.",
+                "It learns to play well from games played entirely at random. The score is from playing its own best moves. It learnt what each move is worth, not to copy what it did.")
         ]),
         new("next-character", "Predicting the next character", "How does ChatGPT write?", "/gpt", ["token", "attention", "temperature", "chatgpt"],
         [

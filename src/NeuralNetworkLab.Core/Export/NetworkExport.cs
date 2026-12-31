@@ -32,7 +32,7 @@ public static class NetworkExport
         var arguments = Arguments(asks);
         var inputs = spec.Group == ProblemGroup.Table ? arguments : spec.CsvProblem is { } csv ? CsvInputs(csv, asks, arguments) : spec.SeriesProblem is { } series ? SeriesInputs(series, arguments) : spec.Features.Select(f => Expression(f, spec)).ToArray();
         var single = network.Output.NeuronCount == 1;
-        var simple = network.Layers.Count == 1 && single;
+        var simple = network.Layers.Count == 1 && single && network.Memory is null;
 
         var code = new StringBuilder();
         code.AppendLine("using System;").AppendLine();
@@ -55,6 +55,11 @@ public static class NetworkExport
         else
         {
             code.AppendLine($"        var values = new float[] {{ {string.Join(", ", inputs)} }};");
+            if (network.Memory is not null)
+            {
+                code.AppendLine("        values = Remember(values);");
+            }
+
             for (var l = 0; l < network.Layers.Count; l++)
             {
                 var activation = network.Layers[l].Activation;
@@ -106,14 +111,76 @@ public static class NetworkExport
             }))).ToArray(),
             output = new { multiplyBy = series.Spread, thenAdd = series.Average, thenAddLatestValue = series.Data.Changes }
         } : null,
+        // reads the first inputs one at a time: state = tanh(inputWeights * input + memoryWeights * state + biases), starting
+        // from zeros. The first layer's inputs are then the last state, followed by any inputs after those
+        memory = network.Memory is { } m ? new
+        {
+            steps = m.Steps,
+            inputWeights = m.Weights.Values,
+            memoryWeights = Rows(m.MemoryWeights),
+            biases = m.Biases.Values
+        } : null,
         layers = network.Layers.Select(l => new
         {
             activation = Activation.Name(l.Activation),
             formula = Activation.Formula(l.Activation),
-            weights = Enumerable.Range(0, l.NeuronCount).Select(n => Enumerable.Range(0, l.InputCount).Select(i => l.Weights[n, i]).ToArray()).ToArray(),
+            weights = Rows(l.Weights),
             biases = l.Biases.Values
         })
     }, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    private static float[][] Rows(Parameter weights) =>
+        Enumerable.Range(0, weights.Rows).Select(r => Enumerable.Range(0, weights.Columns).Select(c => weights[r, c]).ToArray()).ToArray();
+
+    /// <summary>The same sums as <see cref="Recurrent.Forward"/>, written out.</summary>
+    private static void AppendMemory(StringBuilder code, Recurrent memory)
+    {
+        code.AppendLine().AppendLine($"    // Reads the first {memory.Steps} inputs one at a time. Each time, every neuron sees the new input and what they all said last time.");
+        code.AppendLine($$"""
+                private static float[] Remember(float[] inputs)
+                {
+                    var memory = new float[MemoryBiases.Length];
+                    for (var step = 0; step < {{memory.Steps}}; step++)
+                    {
+                        var next = new float[memory.Length];
+                        for (var n = 0; n < next.Length; n++)
+                        {
+                            var sum = MemoryBiases[n] + MemoryInputWeights[n] * inputs[step];
+                            for (var m = 0; m < memory.Length; m++)
+                            {
+                                sum += MemoryWeights[n][m] * memory[m];
+                            }
+
+                            next[n] = MathF.Tanh(sum);
+                        }
+
+                        memory = next;
+                    }
+
+                    var outputs = new float[memory.Length + inputs.Length - {{memory.Steps}}];
+                    for (var i = 0; i < outputs.Length; i++)
+                    {
+                        outputs[i] = i < memory.Length ? memory[i] : inputs[i - memory.Length + {{memory.Steps}}];
+                    }
+
+                    return outputs;
+                }
+            """);
+        code.AppendLine().AppendLine($"    private static readonly float[] MemoryInputWeights = {{ {string.Join(", ", memory.Weights.Values.Select(Literal))} }};");
+        code.AppendLine().AppendLine($"    private static readonly float[] MemoryBiases = {{ {string.Join(", ", memory.Biases.Values.Select(Literal))} }};").AppendLine();
+        AppendRows(code, "MemoryWeights", memory.MemoryWeights);
+    }
+
+    private static void AppendRows(StringBuilder code, string name, Parameter weights)
+    {
+        code.AppendLine($"    private static readonly float[][] {name} =").AppendLine("    {");
+        foreach (var row in Rows(weights))
+        {
+            code.AppendLine($"        new float[] {{ {string.Join(", ", row.Select(Literal))} }},");
+        }
+
+        code.AppendLine("    };");
+    }
 
     private static void AppendLayers(StringBuilder code, DenseNetwork network)
     {
@@ -165,16 +232,17 @@ public static class NetworkExport
                 """);
         }
 
+        if (network.Memory is { } memory)
+        {
+            AppendMemory(code, memory);
+        }
+
         for (var l = 0; l < network.Layers.Count; l++)
         {
             var layer = network.Layers[l];
-            code.AppendLine().AppendLine($"    private static readonly float[][] Weights{l + 1} =").AppendLine("    {");
-            for (var n = 0; n < layer.NeuronCount; n++)
-            {
-                code.AppendLine($"        new float[] {{ {string.Join(", ", Enumerable.Range(0, layer.InputCount).Select(i => Literal(layer.Weights[n, i])))} }},");
-            }
-
-            code.AppendLine("    };").AppendLine();
+            code.AppendLine();
+            AppendRows(code, $"Weights{l + 1}", layer.Weights);
+            code.AppendLine();
             code.AppendLine($"    private static readonly float[] Biases{l + 1} = {{ {string.Join(", ", layer.Biases.Values.Select(Literal))} }};");
         }
     }

@@ -51,6 +51,9 @@
 <Field Label="Look back" Concept="look-back" Value="@($"{Data.Back} value{(Data.Back == 1 ? "" : "s")}")">
     <Slider Min="1" Max="@_furthestBack" Step="1" Value="Data.Back" Title="How many earlier values to look at" ValueChanged="@(v => Change(Data with { Back = (int)v }))" />
 </Field>
+<Field Label="Memory" Concept="recurrent">
+    <Pick Options="@([0, 4, 8, 16])" Value="Spec.Memory" Text="@(v => v == 0 ? "Off" : $"{v} neurons")" Title="Memory" ValueChanged="@((int v) => OnChange.InvokeAsync(Spec with { Memory = v }))" />
+</Field>
 @if (_others.Count > 0)
 {
     <Field Label="Other columns" Concept="other-columns" Value="@($"{Data.InputCount} of {SeriesData.MaxBack} inputs")">

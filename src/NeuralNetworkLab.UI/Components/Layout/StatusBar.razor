@@ -1,6 +1,8 @@
 @inherits LiveComponent
 @inject LabState Lab
 @inject DigitsState Digits
+@inject DigitMapState DigitMap
+@inject GameState Game
 @inject GptState Gpt
 @inject SweepState Sweeps
 
@@ -10,6 +12,14 @@
     @if (Digits.IsRunning)
     {
         <span class="nl-status-item"><span class="nl-dot ok"></span>Digits: training</span>
+    }
+    @if (DigitMap.IsRunning)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Redrawing digits: training</span>
+    }
+    @if (Game.IsRunning)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Learn to play: training</span>
     }
     @if (Gpt.IsRunning)
     {
@@ -25,5 +35,5 @@
 
 @code {
     protected override TimeSpan Every => TimeSpan.FromMilliseconds(400);
-    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, Digits.IsRunning, Gpt.IsRunning, Sweeps.Current?.IsRunning, Sweeps.Current?.Runs);
+    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, (Digits.IsRunning, DigitMap.IsRunning, Game.IsRunning, Gpt.IsRunning), Sweeps.Current?.IsRunning, Sweeps.Current?.Runs);
 }

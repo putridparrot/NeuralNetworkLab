@@ -1,0 +1,17 @@
+.pl-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1200px) { .pl-columns { grid-template-columns: 1fr; } }
+.pl-game { display: flex; gap: 18px; flex-wrap: wrap; }
+.pl-game svg { border: 1px solid var(--nl-axis); border-radius: 4px; }
+.pl-game image { image-rendering: pixelated; }
+.pl-ball, .pl-bat { fill: var(--neutral-foreground-rest); stroke: var(--nl-card); stroke-width: 2; }
+.pl-side { flex: 1; min-width: 190px; }
+.pl-result { font-size: 20px; font-weight: 600; }
+.pl-moves { width: 100%; margin: 4px 0 6px; }
+.pl-moves th { border: 0; font-weight: 400; width: 44px; }
+.pl-moves td { border: 0; }
+.pl-moves td:last-child { width: 40px; text-align: right; }
+.pl-moves .best th, .pl-moves .best td:last-child { font-weight: 700; }
+.pl-bar { position: relative; height: 12px; background: linear-gradient(var(--nl-axis), var(--nl-axis)) center / 1px 100% no-repeat; }
+.pl-bar > div { position: absolute; top: 0; height: 100%; min-width: 1px; }
+.pl-bar .pos { background: var(--nl-positive); border-radius: 0 4px 4px 0; }
+.pl-bar .neg { background: var(--nl-negative); border-radius: 4px 0 0 4px; }

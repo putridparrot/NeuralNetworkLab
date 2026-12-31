@@ -21,7 +21,8 @@ public enum SweepKind
     Dropout,
     Points,
     Noise,
-    Filters
+    Filters,
+    Memory
 }
 
 /// <summary>One value to try, and the whole experiment with it in place.</summary>
@@ -54,6 +55,7 @@ public static class SweepSettings
         SweepKind.Dropout => "dropout",
         SweepKind.Points => "samples",
         SweepKind.Filters => "filters",
+        SweepKind.Memory => "recurrent",
         _ => "noise"
     };
 
@@ -65,6 +67,7 @@ public static class SweepSettings
         SweepKind.Neurons or SweepKind.Activation or SweepKind.Dropout => spec.HiddenLayers.Count > 0,
         SweepKind.Points or SweepKind.Noise => !ownData && Problem.IsGenerated(spec.Problem),
         SweepKind.Filters => ownData,
+        SweepKind.Memory => !ownData && spec.Group == ProblemGroup.Forecast,
         _ => true
     }).ToArray();
 
@@ -81,6 +84,7 @@ public static class SweepSettings
             SweepKind.Points => Numbers([40, 80, 160, 320, 600], spec.SampleCount, v => spec with { SampleCount = (int)v }),
             SweepKind.Noise => Numbers([0, 0.04f, 0.1f, 0.2f, 0.3f], spec.Noise, v => spec with { Noise = v }, "None"),
             SweepKind.Filters => Numbers([0, 4, 8, 16], spec.Filters, v => spec with { Filters = (int)v }, "Off"),
+            SweepKind.Memory => Numbers([0, 4, 8, 16], spec.Memory, v => spec with { Memory = (int)v }, "Off"),
             SweepKind.HiddenLayers => Enumerable.Range(0, 5).Select(n => new SweepValue(
                 n == 0 ? "None" : $"{n} of {first.Neurons}", spec with { HiddenLayers = Enumerable.Repeat(first, n).ToArray() })).ToArray(),
             SweepKind.Neurons => Numbers(ownData ? [4, 8, 16, 24, 32, 64] : [1, 2, 4, 6, 8, 16], first.Neurons,

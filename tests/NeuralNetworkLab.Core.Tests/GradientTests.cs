@@ -56,6 +56,22 @@ public class GradientTests
     }
 
     [Theory]
+    [InlineData(1, 0)]
+    [InlineData(6, 0)]
+    [InlineData(5, 2)]
+    public void MemoryGradientsAreRight(int steps, int others)
+    {
+        var random = new Random(4);
+        var inputs = Enumerable.Range(0, steps + others).Select(_ => 2 * random.NextSingle() - 1).ToArray();
+        var network = DenseNetwork.Create(steps + others, [new LayerSpec(4, ActivationKind.Tanh)], 2, ActivationKind.Linear, InitialiserKind.Xavier, 7, memory: 3, steps: steps);
+        network.ClearGradients();
+        network.Forward(inputs);
+        network.Backward([0.7f, -0.4f], LossKind.MeanSquaredError);
+        Assert.Equal(7, network.Parameters.Count);
+        CheckAll(network.Parameters, network.Parameters.Select(p => p.Gradients).ToArray(), () => Loss.Value(LossKind.MeanSquaredError, network.Forward(inputs), [0.7f, -0.4f]));
+    }
+
+    [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]
     public void TinyGptGradientsAreRight(int heads, int blocks)

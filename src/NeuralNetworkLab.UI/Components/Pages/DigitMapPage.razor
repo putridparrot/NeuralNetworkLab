@@ -1,0 +1,323 @@
+@page "/digits/map"
+@inherits LiveComponent
+@inject DigitMapState Map
+@inject DigitsState Digits
+@inject LabState Lab
+@inject ThemeState Theme
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/digits/map")
+    {
+        <LessonPanel />
+    }
+
+    <DigitsViews />
+
+    <div>
+        <div class="nl-row"><h1>Squeeze and redraw</h1><About Guide="GuideLibrary.DigitMap" /></div>
+        <p class="nl-dim">The network has to turn each picture into @(Map.Numbers == 2 ? "just two" : $"only {Map.Numbers}") numbers, then draw it again from those. The picture is its own right answer: nobody tells it which digit is which. <Explain Id="autoencoder" /></p>
+    </div>
+
+    @if (_session is null)
+    {
+        <span class="nl-dim">Loading the digits…</span>
+    }
+    else
+    {
+        <div class="nl-toolbar">
+            <RunButtons Running="_session.IsRunning" OnToggle="Toggle" OnReset="@(() => Replace(Map.Reset))">
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(_session.StepEpoch))" Title="Go through the training digits once, then stop">Epoch</FluentButton>
+            </RunButtons>
+            <Field Label="Numbers" Concept="autoencoder">
+                <Pick Options="@([2, 3, 4, 8, 16])" Value="Map.Numbers" Title="How many numbers each picture is squeezed into" ValueChanged="@((int v) => Replace(() => Map.Squeeze(v)))" />
+            </Field>
+            <Field Label="Learning rate" Concept="learning-rate">
+                <Pick Options="@([0.0003f, 0.001f, 0.003f, 0.01f, 0.03f])" Value="Map.Spec.LearningRate" Text="@(v => v.ToString("0.####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Map.SetLearningRate(v))" />
+            </Field>
+        </div>
+
+        <div class="dm-columns">
+            <div class="nl-card nl-stack">
+                @if (Map.Numbers == 2)
+                {
+                    <div class="nl-row">
+                        <span class="nl-card-title">The map it made</span>
+                        <span class="nl-spacer"></span>
+                        <label class="nl-check"><input type="checkbox" @bind="_everywhere" @bind:after="Look" />Show what it would draw everywhere</label>
+                    </div>
+                    <span class="nl-dim">Its two numbers are used as across and up, so each picture has a place. @(_everywhere ? "Each small picture is what it draws from the numbers there." : $"These are {Shown} of the test digits, which it never trained on.") Move over it to draw from any place, even where no real digit is.</span>
+                    <div class="dm-map">
+                        <svg width="@Size" height="@Size" viewBox="0 0 @Size @Size" role="img" aria-label="@($"{Shown} digits placed by the two numbers the network gives them")" @onpointermove="Move" @onpointerdown="Move">
+                            @if (_everywhere)
+                            {
+                                <image href="@_drawings" width="@Size" height="@Size" preserveAspectRatio="none" />
+                            }
+                            else
+                            {
+                                @((MarkupString)_places)
+                            }
+                            @if (_own is { } own)
+                            {
+                                <circle cx="@Svg.N(own.X * Size)" cy="@Svg.N(own.Y * Size)" r="9" class="dm-own"><title>Your drawing</title></circle>
+                            }
+                            <circle cx="@Svg.N(Map.At.X * Size)" cy="@Svg.N(Map.At.Y * Size)" r="6" class="dm-at" />
+                        </svg>
+                        <div class="nl-stack">
+                            <div>
+                                <div class="nl-dim">Drawn from here</div>
+                                <img class="dm-large" src="@_here" alt="What the network draws from the place on the map" />
+                                <code>@F(_numbers.X), @F(_numbers.Y)</code>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!_everywhere)
+                    {
+                        <div class="nl-row" role="group" aria-label="Digits to pick out in colour">
+                            <span class="nl-dim">Pick out up to three:</span>
+                            @for (var i = 0; i < 10; i++)
+                            {
+                                var digit = i;
+                                var place = Array.IndexOf(Map.Shown, digit);
+                                <button type="button" class="nl-chip dm-pick @(place >= 0 ? $"c{place}" : "")" aria-pressed="@(place >= 0 ? "true" : "false")" aria-label="@($"Pick out the {digit}s")" @onclick="@(() => { Map.Pick(digit); DrawPlaces(); })">@digit</button>
+                            }
+                        </div>
+                        <span class="nl-dim">The colours are only for you. The network never sees which digit is which.</span>
+                    }
+                }
+                else
+                {
+                    <span class="nl-card-title">No map with @Map.Numbers numbers</span>
+                    <span class="nl-dim">A flat map has only across and up, so it needs exactly two. With @Map.Numbers there's more room to describe each picture: compare what it redraws, and the loss, with what two could do.</span>
+                }
+            </div>
+
+            <div class="nl-stack">
+                <div class="nl-card nl-stack">
+                    <span class="nl-card-title">Given, and redrawn</span>
+                    <span class="nl-dim">Test digits on top, and what comes out underneath.</span>
+                    <div class="dm-pairs">
+                        @foreach (var (given, drawn, digit) in _pairs)
+                        {
+                            <figure><img src="@given" alt="@($"A real {digit}")" /><img src="@drawn" alt="@($"The {digit}, redrawn")" /></figure>
+                        }
+                    </div>
+                </div>
+                <div class="nl-card nl-stack">
+                    <div class="nl-stats">
+                        <div class="nl-stat"><b>@Now.Epoch</b><span>Epoch <Explain Id="epoch" /></span></div>
+                        <div class="nl-stat"><b>@Svg.Short(Math.Round(Now.TestLoss ?? 0, 4))</b><span>loss (test) <Explain Id="test-set" /></span></div>
+                        <div class="nl-stat"><b>@Svg.Short(Math.Round(Autoencoder.AverageLoss, 4))</b><span>always drawing the average <Explain Id="guessing" /></span></div>
+                    </div>
+                    <LossChart Lines="@([new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray()), new("Test", "s2", Now.History.Select(p => ((double)p.Epoch, p.Test ?? 0)).ToArray())])" Height="130" />
+                    @if (Now.Diverged)
+                    {
+                        <AdviceList Advice="TrainingAdvisor.Review(Now, Map.Spec)" />
+                    }
+                </div>
+                <div class="nl-card nl-stack">
+                    <div class="nl-row"><span class="nl-card-title">Draw your own</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="Clear">Clear</button></div>
+                    <div class="dm-draw">
+                        <DrawingPad Strokes="Digits.Strokes" OnDrawn="Drawn" />
+                        @if (_seen is not null)
+                        {
+                            <div>
+                                <div class="nl-dim">What it's given</div><img class="dm-large" src="@_seen" alt="Your drawing as 8 by 8 pixels" />
+                            </div>
+                            <div>
+                                <div class="nl-dim">What it redraws</div><img class="dm-large" src="@_redrawn" alt="Your drawing, redrawn by the network" />
+                            </div>
+                        }
+                    </div>
+                    <span class="nl-dim">@(Map.Numbers == 2 ? "The ring on the map is where your drawing goes. " : "")Draw something that isn't a digit too: it can only redraw it as something like the ones it has seen.</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const int Size = 440;
+    private const int Tiles = 12;
+    private const int Shown = 600; // more are only a blur
+
+    private TrainingSession? _session;
+    private bool _everywhere;
+    private (float[] Code, int Digit)[] _codes = [];
+    private (float Left, float Right, float Bottom, float Top) _edges = (-1, 1, -1, 1);
+    private (string Given, string Drawn, int Digit)[] _pairs = [];
+    private (float X, float Y) _numbers;
+    private (float X, float Y)? _own;
+    private string _places = string.Empty;
+    private string? _drawings;
+    private string? _here;
+    private string? _seen;
+    private string? _redrawn;
+
+    private TrainingSnapshot Now => _session!.Current;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(200);
+    protected override object Watched => (_session?.Current, _session?.IsRunning, Map.Spec, Theme.IsDark);
+
+    protected override async Task PrepareAsync()
+    {
+        var dark = Theme.IsDark;
+        var session = await Task.Run(() => Map.Session); // reads the digits the first time
+        var snapshot = session.Current;
+        var (codes, pairs) = await Task.Run(() =>
+        {
+            var network = snapshot.Network.Clone();
+            var test = DigitsDataset.Load().Test;
+            return (test.Take(Shown).Select(s => (Autoencoder.Squeeze(network, s.Inputs), s.Class)).ToArray(),
+                Enumerable.Range(0, 10).Select(d => test.First(s => s.Class == d).Inputs).Select((p, d) => (Picture(p, dark), Picture([.. network.Forward(p)], dark), d)).ToArray());
+        });
+        if (session != Map.Session)
+        {
+            return; // replaced meanwhile
+        }
+
+        (_session, _codes, _pairs) = (session, codes, pairs);
+        _edges = Edges(codes);
+        DrawPlaces();
+        Look();
+    }
+
+    private static string Picture(float[] pixels, bool dark)
+    {
+        var (from, to) = dark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        return Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, pixels.Select(v => Palette.Blend(from, to, v)).ToArray());
+    }
+
+    /// <summary>What the map has to cover. A few far-off digits would squash the rest together, so they go at the edge.</summary>
+    private static (float, float, float, float) Edges((float[] Code, int)[] codes)
+    {
+        (float, float) Range(int number)
+        {
+            var values = codes.Select(c => c.Code.ElementAtOrDefault(number)).Where(float.IsFinite).Order().ToArray();
+            if (values.Length == 0)
+            {
+                return (-1, 1);
+            }
+
+            var (low, high) = (values[values.Length / 100], values[values.Length - 1 - values.Length / 100]);
+            var room = MathF.Max(1e-3f, 0.08f * (high - low));
+            return (low - room, high + room);
+        }
+
+        var (left, right) = Range(0);
+        var (bottom, top) = Range(1);
+        return (left, right, bottom, top);
+    }
+
+    private (float X, float Y) Place(float[] code) =>
+        (Math.Clamp((code[0] - _edges.Left) / (_edges.Right - _edges.Left), 0.015f, 0.985f), Math.Clamp((_edges.Top - code[1]) / (_edges.Top - _edges.Bottom), 0.02f, 0.98f));
+
+    private float[] CodeAt(float x, float y) => [_edges.Left + x * (_edges.Right - _edges.Left), _edges.Top - y * (_edges.Top - _edges.Bottom)];
+
+    /// <summary>Written as one piece of text: hundreds of separate elements would be slow to compare each time.</summary>
+    private void DrawPlaces()
+    {
+        if (Map.Numbers != 2)
+        {
+            return;
+        }
+
+        var text = new System.Text.StringBuilder();
+        // the ones picked out go on top
+        foreach (var (code, digit) in _codes.Where(c => c.Code.All(float.IsFinite)).OrderBy(c => Array.IndexOf(Map.Shown, c.Digit) >= 0))
+        {
+            var (x, y) = Place(code);
+            var place = Array.IndexOf(Map.Shown, digit);
+            text.Append($"<text x=\"{Svg.N(x * Size)}\" y=\"{Svg.N(y * Size)}\" class=\"dm-digit{(place >= 0 ? $" c{place}" : "")}\">{digit}</text>");
+        }
+
+        _places = text.ToString();
+    }
+
+    /// <summary>Everything that depends on the place on the map or the drawing.</summary>
+    private void Look()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        var network = Now.Network.Clone();
+        var dark = Theme.IsDark;
+        _own = null;
+        if (Map.Numbers == 2)
+        {
+            var numbers = CodeAt(Map.At.X, Map.At.Y);
+            _numbers = (numbers[0], numbers[1]);
+            _here = Picture(Autoencoder.Redraw(network, numbers), dark);
+            _drawings = _everywhere ? Everywhere(network, dark) : null;
+        }
+
+        (_seen, _redrawn) = (null, null);
+        if (Digits.Strokes.Count > 0)
+        {
+            var image = DigitDrawing.ToImage(Digits.Strokes);
+            (_seen, _redrawn) = (Picture(image, dark), Picture([.. network.Forward(image)], dark));
+            _own = Map.Numbers == 2 && Autoencoder.Squeeze(network, image) is var code && code.All(float.IsFinite) ? Place(code) : null;
+        }
+    }
+
+    private string Everywhere(DenseNetwork network, bool dark)
+    {
+        const int step = DigitsDataset.Side + 1; // with a gap between them
+        const int side = Tiles * step;
+        var (from, to) = dark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        var pixels = new int[side * side];
+        Array.Fill(pixels, from);
+        for (var tile = 0; tile < Tiles * Tiles; tile++)
+        {
+            var (across, down) = (tile % Tiles, tile / Tiles);
+            var drawn = Autoencoder.Redraw(network, CodeAt((across + 0.5f) / Tiles, (down + 0.5f) / Tiles));
+            for (var i = 0; i < drawn.Length; i++)
+            {
+                pixels[(down * step + i / DigitsDataset.Side) * side + across * step + i % DigitsDataset.Side] = Palette.Blend(from, to, drawn[i]);
+            }
+        }
+
+        return Bitmap.FromPixels(side, side, pixels);
+    }
+
+    private static string F(float value) => Svg.Short(Math.Round(value, 2));
+
+    private void Move(PointerEventArgs e)
+    {
+        Map.At = (Math.Clamp((float)e.OffsetX / Size, 0, 1), Math.Clamp((float)e.OffsetY / Size, 0, 1));
+        _here = Picture(Autoencoder.Redraw(Now.Network.Clone(), CodeAt(Map.At.X, Map.At.Y)), Theme.IsDark);
+        _numbers = CodeAt(Map.At.X, Map.At.Y) is var at ? (at[0], at[1]) : default;
+    }
+
+    private void Drawn()
+    {
+        Digits.Taught = null; // it's no longer the drawing that was added on the other page
+        Look();
+    }
+
+    private void Clear()
+    {
+        Digits.Strokes.Clear();
+        Drawn();
+    }
+
+    private void Toggle()
+    {
+        if (_session!.IsRunning)
+        {
+            _session.Pause();
+        }
+        else
+        {
+            _session.Start();
+        }
+    }
+
+    /// <summary>For changes that need a new network. The page shows it once it has been made.</summary>
+    private void Replace(Action change)
+    {
+        change();
+        _session = null;
+    }
+}

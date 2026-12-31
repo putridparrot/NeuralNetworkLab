@@ -7,8 +7,16 @@
     <div class="nd" style="max-width: @(TotalWidth)px; min-width: @(Columns * 92)px">
         <div class="nd-heads" style="@Sides">
             <div class="nd-head">
-                <div class="nd-name">Inputs <Explain Id="inputs" /></div>
-                <div class="nd-count nl-dim">@Session.Data.InputNames.Count</div>
+                @if (Snapshot.Network.Memory is { } memory)
+                {
+                    <div class="nd-name">Memory <Explain Id="recurrent" /></div>
+                    <div class="nd-count nl-dim">@(memory.NeuronCount), after reading @memory.Steps value@(memory.Steps == 1 ? "" : "s")</div>
+                }
+                else
+                {
+                    <div class="nd-name">Inputs <Explain Id="inputs" /></div>
+                    <div class="nd-count nl-dim">@Session.Data.InputNames.Count</div>
+                }
             </div>
             @for (var i = 0; i < Spec.HiddenLayers.Count; i++)
             {
@@ -122,8 +130,9 @@
     private int TotalWidth => Left + Column * Columns + Right;
 
     // the names are beside the first and last neurons: long ones, from a file, need more than their half of a column
-    private int Left => Side(Session.Data.InputNames);
+    private int Left => Side(FirstNames);
     private int Right => Side(Session.Data.OutputNames);
+    private IReadOnlyList<string> FirstNames => Snapshot.Network.FirstLayerInputs(Session.Data.InputNames);
     private int Side(IReadOnlyList<string> names) => (int)Math.Max(0, 6.6 * names.Max(n => Cut(n).Length) - (Column / 2.0 - Size / 2 - 6));
     private string Sides => $"padding: 0 {Svg.Percent((double)Right / TotalWidth)} 0 {Svg.Percent((double)Left / TotalWidth)}";
     private static string Cut(string name) => name.Length > 22 ? name[..21] + "…" : name;
@@ -132,11 +141,11 @@
     private double Size => Math.Min(38, Row - 6);
     private int TotalHeight => (int)Math.Ceiling(Row * Math.Max(Tallest, 3));
 
-    private int CountIn(int column) => column == 0 ? Snapshot.Network.InputCount : Snapshot.Network.Layers[column - 1].NeuronCount;
+    private int CountIn(int column) => column == 0 ? Snapshot.Network.Layers[0].InputCount : Snapshot.Network.Layers[column - 1].NeuronCount;
     private double X(int column) => Left + Column * (column + 0.5);
     private double Y(int column, int n) => TotalHeight / 2.0 + (n - (CountIn(column) - 1) / 2.0) * Row;
 
-    private string NameOf(int column, int n) => column == 0 ? Session.Data.InputNames[n]
+    private string NameOf(int column, int n) => column == 0 ? FirstNames[n]
         : column == Columns - 1 ? Session.Data.OutputNames[n] : $"Hidden layer {column}, neuron {n + 1}";
 
     // the pictures come a moment after the network, so they may still be of one with a different shape

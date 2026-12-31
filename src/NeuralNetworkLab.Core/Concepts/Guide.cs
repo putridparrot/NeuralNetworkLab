@@ -77,7 +77,7 @@ public static class GuideLibrary
             "Your file, with something measured over and over: sales by month, visitors by day. It stays on this computer. Until you choose one there is the carbon dioxide in the air at Mauna Loa in Hawaii, in parts per million, measured every month since 1974 by NOAA, a US government agency. There's a second example too: bikes hired each day in Washington, D.C., with the weather and the day of the week.",
             "It's given the last few values and has to work out the next one. It learns from the earlier part of the file and is tested on the latest part, as a real forecast would be. It doesn't see the date, or any other column unless you choose it under Other columns.",
             "Compare its error with the ones for not learning, just below it. Carbon dioxide rises and falls once a year, because plants take it in as they grow, and climbs a little every year. The network is usually about 0.33 out after 50 epochs. Saying the same as last month is 1.21 out, but adding last year's change is only 0.40 out, so that's the bar to beat.",
-            "Untick Learn from the changes. The latest values are higher than any it learnt from, and its forecasts fall far short. Then set Look back to 2, so it can't see last year. Or try Bike hire: it's about 720 bikes out after 50 epochs, and about 820 with the other columns set to Not used. In real use it would only have a weather forecast to go on, so it would do a little worse."),
+            "Untick Learn from the changes. The latest values are higher than any it learnt from, and its forecasts fall far short. Then set Look back to 2, so it can't see last year. Turn on Memory to have it read the values one at a time: here it does about as well, not better. Or try Bike hire: it's about 720 bikes out after 50 epochs, and about 820 with the other columns set to Not used. In real use it would only have a weather forecast to go on, so it would do a little worse."),
         _ => Gate(problem)
     };
 
@@ -104,6 +104,18 @@ public static class GuideLibrary
         "It's given 64 numbers, how dark each square is, and answers with ten, how likely each digit is. It doesn't know what a line or a loop is, or even which squares are next to each other, unless you turn on Filters.",
         "The test score passes 90% within a few epochs, then creeps up to about 96%, or nearer 98% with 16 filters. The weight pictures start as random specks and pick up faint patterns. Your own drawings go wrong more often than the score suggests. When one does, say what it is and train a little further.",
         "Set Hidden layers to 0. It still does well, and each weight picture becomes a rough stencil of its digit. Then set Filters to 16 and see what changes.");
+
+    public static readonly Guide DigitMap = new("Squeeze and redraw",
+        "The same 3,823 handwritten digits as the other view, with 1,797 more to test on. Here the network is never told which digit is which.",
+        "It's given a picture as 64 numbers, squeezes it into two, and has to draw the same 64 again from those. The right answer is the picture itself.",
+        "The digits start in one clump and spread into groups, though nothing told it there were any groups to find. Some never quite come apart, usually the 5s, 8s and 9s. The redrawn digits are smudged, because two numbers can't hold much. The test loss is about 0.038 after 20 epochs, about half that of always drawing the average digit.",
+        "Move from one group to another and watch one digit turn into the next. Then set Numbers to 8: the loss falls to less than half, but there's no longer a flat map to look at.");
+
+    public static readonly Guide Play = new("Learn to play",
+        "There isn't any. The network makes its own examples by playing: a ball falls, drifting and bouncing off the walls, and the bat has to be under it when it lands.",
+        "It's given four numbers: where the ball is, across and down, which way it's drifting, and where the bat is. It answers with what it expects each move to lead to, from −1 for a miss to 1 for a catch. The only reward comes when the ball lands.",
+        "Moving at random catches 28% of games. After 500 games it usually catches 80% or more, and after 1,000 nearly all of them. The background shows its hopes spreading up from the bottom of the board, because the last moves are the first it understands.",
+        "Set Value of later to 0 and reset. It cares only about its very next move, so it seldom catches much more than half.");
 
     /// <param name="text">The training text's id, or anything else for the user's own.</param>
     public static Guide Gpt(string text) => new("Tiny GPT",

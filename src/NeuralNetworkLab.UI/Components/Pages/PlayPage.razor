@@ -1,0 +1,169 @@
+@page "/play"
+@inherits LiveComponent
+@inject GameState Game
+@inject LabState Lab
+@inject ThemeState Theme
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/play")
+    {
+        <LessonPanel />
+    }
+
+    <div>
+        <div class="nl-row"><h1>Learn to play</h1><About Guide="GuideLibrary.Play" /></div>
+        <p class="nl-dim">Nobody shows this network the right moves. It plays, finds out at the end whether it caught the ball, and works out for itself which moves lead there. <Explain Id="reinforcement" /></p>
+    </div>
+
+    <div class="nl-toolbar">
+        <RunButtons Running="Session.IsRunning" OnToggle="Toggle" OnReset="Reset">
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Session.StepGame())" Title="Learn from one game, then stop">One game</FluentButton>
+        </RunButtons>
+        <Field Label="Speed">
+            <Pick Options="@([5.0, 30, 200, 0])" Value="Game.Speed" Text="@(v => v == 0 ? "Fastest" : $"{v:0} games/s")" Title="Speed" ValueChanged="@((double v) => Game.SetSpeed(v))" />
+        </Field>
+        <Field Label="Random moves" Concept="exploration">
+            <Pick Options="@([0, 0.05f, 0.2f, 0.5f, 1])" Value="Spec.Exploration" Text="@(v => v == 0 ? "None" : v == 1 ? "All" : $"{v * 100:0}%")" Title="Share of moves made at random while learning" ValueChanged="@((float v) => Game.Change(Spec with { Exploration = v }))" />
+        </Field>
+        <Field Label="Value of later" Concept="discount">
+            <Pick Options="@([0, 0.5f, 0.9f, 1])" Value="Spec.Future" Text="@(v => v.ToString("0.##", CultureInfo.InvariantCulture))" Title="How much a reward one move later is worth" ValueChanged="@((float v) => Game.Change(Spec with { Future = v }))" />
+        </Field>
+        <Field Label="Learning rate" Concept="learning-rate">
+            <Pick Options="@([0.0003f, 0.001f, 0.003f, 0.01f, 0.03f])" Value="Spec.LearningRate" Text="@(v => v.ToString("0.####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Game.Change(Spec with { LearningRate = v }))" />
+        </Field>
+        <Field Label="Neurons in each" Concept="neurons">
+            <Pick Options="@([4, 8, 16, 24, 32])" Value="Spec.Neurons" Title="Neurons in each of its two hidden layers" ValueChanged="@((int v) => Game.Change(Spec with { Neurons = v }))" />
+        </Field>
+    </div>
+
+    <div class="pl-columns">
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <span class="nl-card-title">Watch it play</span>
+                <span class="nl-spacer"></span>
+                <button type="button" class="nl-chip" aria-pressed="@(_watching ? "false" : "true")" @onclick="@(() => _watching = !_watching)">@(_watching ? "Freeze this game" : "Carry on")</button>
+            </div>
+            <div class="pl-game">
+                <svg width="@(CatchGame.Width * Cell)" height="@(CatchGame.Height * Cell)" viewBox="0 0 @(CatchGame.Width * Cell) @(CatchGame.Height * Cell)" role="img" aria-label="@($"The ball is in column {_state.BallX + 1}, row {_state.BallY + 1}. The middle of the bat is in column {_state.Bat + 1}.")">
+                    <image href="@_hopes" width="@(CatchGame.Width * Cell)" height="@(CatchGame.Height * Cell)" preserveAspectRatio="none" />
+                    <rect x="@((_state.Bat - CatchGame.Reach) * Cell + 2)" y="@((CatchGame.Height - 1) * Cell + Cell - 10)" width="@((2 * CatchGame.Reach + 1) * Cell - 4)" height="8" rx="4" class="pl-bat" />
+                    <circle cx="@(_state.BallX * Cell + Cell / 2)" cy="@(_state.BallY * Cell + Cell / 2 - (CatchGame.IsOver(_state) ? 5 : 0))" r="10" class="pl-ball" />
+                </svg>
+                <div class="nl-stack pl-side">
+                    <div class="pl-result">@(!CatchGame.IsOver(_state) ? "Playing…" : CatchGame.IsCaught(_state) ? "✓ Caught" : "✗ Missed")</div>
+                    <div>
+                        <div class="nl-dim">What it expects from each move</div>
+                        <table class="nl-table pl-moves">
+                            <tbody>
+                                @for (var m = 0; m < CatchGame.MoveNames.Count; m++)
+                                {
+                                    var worth = _worth[m];
+                                    <tr class="@(m == _best && !CatchGame.IsOver(_state) ? "best" : "")">
+                                        <th>@CatchGame.MoveNames[m]</th>
+                                        <td><div class="pl-bar"><div class="@(worth < 0 ? "neg" : "pos")" style="@(worth < 0 ? "right" : "left"): 50%; width: @Svg.Percent(Math.Min(1, Math.Abs(worth)) / 2)"></div></div></td>
+                                        <td>@worth.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="nl-dim">1 is a sure catch, −1 a sure miss. It makes the move it expects most from.</div>
+                    </div>
+                </div>
+            </div>
+            <span class="nl-dim">The background is what it hopes for if the ball were in each place, with the bat where it is and the ball drifting as it is: blue for a catch, orange for a miss. It never makes random moves here.</span>
+        </div>
+
+        <div class="nl-card nl-stack">
+            <div class="nl-stats">
+                <div class="nl-stat"><b>@Now.Games.ToString("N0")</b><span>games played</span></div>
+                <div class="nl-stat"><b class="pl-caught">@Now.Caught.ToString("P0")</b><span>of all @CatchGame.Starts.Count possible games caught</span></div>
+                <div class="nl-stat"><b>@CatchGame.ByChance.ToString("P0")</b><span>by moving at random <Explain Id="guessing" /></span></div>
+            </div>
+            <LossChart Title="Share of games caught" Concept="reinforcement" XName="Game" Top="1" Lines="@([new("Caught", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray())])" />
+            @if (Now.Diverged)
+            {
+                <div class="nl-advice problem"><span class="mark">✗</span><div><b>Training blew up</b><div>Lower the learning rate and reset.</div></div></div>
+            }
+            <span class="nl-dim">It's a bumpy climb. What it learns from changes as its own play does, and it can get worse for a while.</span>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int Cell = 36;
+    private const int Pause = 4; // turns to look at how a game ended
+
+    private readonly Random _random = new();
+    private CatchState _state;
+    private float[] _worth = new float[CatchGame.MoveNames.Count];
+    private int _best;
+    private int _waited;
+    private bool _watching = true;
+    private string? _hopes;
+
+    private GameSpec Spec => Game.Spec;
+    private GameTrainingSession Session => Game.Session;
+    private GameSnapshot Now => Session.Current;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(170);
+
+    // while it's being watched there's a new turn each time
+    protected override object Watched => (Now, Session.IsRunning, Theme.IsDark, _watching ? Environment.TickCount64 / 100 : 0);
+
+    protected override void OnInitialized() => Deal();
+
+    protected override Task PrepareAsync()
+    {
+        if (_watching)
+        {
+            if (!CatchGame.IsOver(_state))
+            {
+                _state = CatchGame.Next(_state, GameTrainingSession.Best(Now.Network.Clone(), _state));
+            }
+            else if (++_waited > Pause)
+            {
+                Deal();
+            }
+        }
+
+        Look();
+        return Task.CompletedTask;
+    }
+
+    private void Deal() => (_state, _waited) = (CatchGame.Starts[_random.Next(CatchGame.Starts.Count)], 0);
+
+    private void Look()
+    {
+        var network = Now.Network.Clone();
+        _best = (int)GameTrainingSession.Best(network, _state);
+        _worth = [.. network.Output.Outputs];
+        var pixels = new int[CatchGame.Width * CatchGame.Height];
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var ball = _state with { BallX = i % CatchGame.Width, BallY = i / CatchGame.Width };
+            // the last row is the end of the game: nothing to hope for, it's known
+            var hope = CatchGame.IsOver(ball) ? CatchGame.Reward(ball) : network.Forward(CatchGame.Inputs(ball)).Max();
+            pixels[i] = Palette.Diverging(0.6f * Math.Clamp(hope, -1, 1), Theme.IsDark);
+        }
+
+        _hopes = Bitmap.FromPixels(CatchGame.Width, CatchGame.Height, pixels);
+    }
+
+    private void Toggle()
+    {
+        if (Session.IsRunning)
+        {
+            Session.Pause();
+        }
+        else
+        {
+            Session.Start();
+        }
+    }
+
+    private void Reset()
+    {
+        Game.Reset();
+        Look();
+    }
+}

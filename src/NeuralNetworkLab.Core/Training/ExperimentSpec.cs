@@ -43,6 +43,10 @@ public sealed record ExperimentSpec
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Filters { get; init; }
 
+    /// <summary>How many neurons with a memory read the earlier values one at a time, or 0 to give the network all of them at once. Only for forecasting.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Memory { get; init; }
+
     public IReadOnlyList<LayerSpec> HiddenLayers { get; init; } =
         [new LayerSpec(6, ActivationKind.Tanh), new LayerSpec(4, ActivationKind.Tanh)];
 
@@ -151,6 +155,7 @@ public sealed record ExperimentSpec
             L2 = Math.Clamp(L2, 0, 1),
             Dropout = Math.Clamp(Dropout, 0, 0.9f),
             Filters = 0,
+            Memory = Group == ProblemGroup.Forecast ? Math.Clamp(Memory, 0, MaxNeurons) : 0,
             Table = Table is { IsValid: true } ? Table : TableData.Default,
             Csv = Csv?.Mended(),
             Series = Series?.Mended(),
@@ -257,6 +262,7 @@ public sealed record ExperimentSpec
         ("Test share", Datasets.Problem.IsGenerated(Problem) || Group is ProblemGroup.Csv or ProblemGroup.Forecast ? $"{TestShare:P0}" : "none"),
         ("Data seed", $"{DataSeed}"),
         ("Inputs", Group == ProblemGroup.Forecast ? string.Join("; ", (SeriesOrExample.Others ?? []).Select(o => o.Known ? $"{o.Column} known ahead" : $"the last {SeriesOrExample.OthersBack} of {o.Column}").Prepend($"the last {SeriesOrExample.Back}")) : Group == ProblemGroup.Table ? string.Join(", ", Table.InputNames) : Group == ProblemGroup.Csv ? string.Join(", ", CsvOrExample.Inputs) : string.Join(", ", Features.Select(f => InputFeatures.Name(f, Group == ProblemGroup.Curve)))),
+        ("Memory", Memory == 0 ? "off" : $"{Memory}"),
         ("Hidden layers", HiddenLayers.Count == 0 ? "none" : string.Join(", ", HiddenLayers.Select(l => $"{l.Neurons} {Activations.Activation.Name(l.Activation)}"))),
         ("Output", Activations.Activation.Name(OutputActivation)),
         ("Loss", Losses.Loss.Name(Loss)),
@@ -270,5 +276,5 @@ public sealed record ExperimentSpec
         ("Dropout", $"{Dropout:P0}")
     ];
 
-    public DenseNetwork CreateNetwork() => DenseNetwork.Create(InputCount, HiddenLayers, OutputCount, OutputActivation, Initialiser, Seed);
+    public DenseNetwork CreateNetwork() => DenseNetwork.Create(InputCount, HiddenLayers, OutputCount, OutputActivation, Initialiser, Seed, memory: Memory, steps: Memory > 0 ? SeriesOrExample.Back : 0);
 }

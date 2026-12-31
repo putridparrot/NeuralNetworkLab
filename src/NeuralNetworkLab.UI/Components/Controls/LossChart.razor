@@ -8,8 +8,11 @@
             {
                 <Explain Id="@Concept" />
             }</span>
-        <label class="nl-check nl-dim" title="Equal steps up the chart mean ten times more, so small losses can still be told apart">
-            <input type="checkbox" @bind="_log" />Log scale</label>
+        @if (Top is null)
+        {
+            <label class="nl-check nl-dim" title="Equal steps up the chart mean ten times more, so small losses can still be told apart">
+                <input type="checkbox" @bind="_log" />Log scale</label>
+        }
     </figcaption>
 
     <div class="lc-legend">
@@ -97,6 +100,9 @@
     [Parameter] public string Title { get; set; } = "Loss";
     [Parameter] public string? Concept { get; set; } = "loss";
     [Parameter] public string XName { get; set; } = "Epoch";
+    /// <summary>The highest a value can be, for something that has a limit and isn't a loss.</summary>
+    [Parameter] public double? Top { get; set; }
+
     [Parameter] public int Height { get; set; } = 170;
 
     private string Summary => string.Join(". ", Lines.Where(l => l.Points.Count > 0).Select(l => $"{l.Name}: from {Svg.Short(l.Points[0].Value)} to {Svg.Short(l.Points[^1].Value)}"));
@@ -108,7 +114,7 @@
         // a run that leaps about can peak hundreds of times higher than the rest: leave the peaks off the top
         var starts = Lines.Where(l => l.Points.Count > 0).Select(l => l.Points[0].Value).DefaultIfEmpty(1).Max();
         var highest = points.Select(p => p.Value).Where(double.IsFinite).DefaultIfEmpty(1).Max();
-        _top = Math.Max(1e-6, Math.Min(highest, 3 * starts) * 1.05);
+        _top = Top ?? Math.Max(1e-6, Math.Min(highest, 3 * starts) * 1.05);
         _bottom = Math.Max(1e-7, points.Select(p => p.Value).Where(v => v > 0).DefaultIfEmpty(0.1).Min() * 0.8);
     }
 
