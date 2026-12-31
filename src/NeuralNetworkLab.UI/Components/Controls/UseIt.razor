@@ -169,7 +169,9 @@
         string F(float v) => v < 0 ? $"({Svg.Short(Math.Round(v, 3))})" : Svg.Short(Math.Round(v, 3));
         var terms = Enumerable.Range(0, layer.InputCount).Select(i => $"{F(layer.Weights[n, i])} × {F(layer.Inputs[i])}").Append(F(layer.Biases[n, 0]));
         var sum = $"{string.Join(" + ", terms)} = {Svg.Short(Math.Round(layer.Sums[n], 3))}";
-        return layer.Activation == ActivationKind.Linear ? sum : $"{sum}  →  {Activation.Name(layer.Activation)} gives {Svg.Short(Math.Round(layer.Outputs[n], 3))}";
+        var bent = layer.Skips ? Activation.Apply(layer.Activation, layer.Sums[n]) : layer.Outputs[n];
+        var said = layer.Activation == ActivationKind.Linear ? sum : $"{sum}  →  {Activation.Name(layer.Activation)} gives {Svg.Short(Math.Round(bent, 3))}";
+        return layer.Skips ? $"{said}  →  + {F(layer.Inputs[n])} that skipped = {Svg.Short(Math.Round(layer.Outputs[n], 3))}" : said;
     }
 
     private async Task Copy() =>

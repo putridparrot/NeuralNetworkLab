@@ -65,6 +65,8 @@ public static class NetworkExport
                 var activation = network.Layers[l].Activation;
                 code.AppendLine(activation == ActivationKind.Softmax
                     ? $"        values = Softmax(Layer(values, Weights{l + 1}, Biases{l + 1}, z => z));"
+                    : network.Layers[l].Skips
+                    ? $"        values = Add(values, Layer(values, Weights{l + 1}, Biases{l + 1}, z => {Formula(activation)}));"
                     : $"        values = Layer(values, Weights{l + 1}, Biases{l + 1}, z => {Formula(activation)});");
             }
 
@@ -124,6 +126,7 @@ public static class NetworkExport
         {
             activation = Activation.Name(l.Activation),
             formula = Activation.Formula(l.Activation),
+            thenAddInputs = l.Skips ? true : (bool?)null, // a skip connection: each neuron adds the input with the same number
             weights = Rows(l.Weights),
             biases = l.Biases.Values
         })
@@ -228,6 +231,22 @@ public static class NetworkExport
                         }
 
                         return scores;
+                    }
+                """);
+        }
+
+        if (network.Layers.Any(l => l.Skips))
+        {
+            code.AppendLine().AppendLine("    // A skip connection: what went into a layer is added to what came out.");
+            code.AppendLine("""
+                    private static float[] Add(float[] inputs, float[] outputs)
+                    {
+                        for (var n = 0; n < outputs.Length; n++)
+                        {
+                            outputs[n] += inputs[n];
+                        }
+
+                        return outputs;
                     }
                 """);
         }

@@ -81,6 +81,19 @@
         <li>The list under each layer sets its activation function: the bend that lets a network learn more than straight lines.</li>
         <li>Click a neuron or a line, then drag the sliders to change its weights and bias by hand.</li>
     </ul>
+    <h3 id="skips">Skip past layers</h3>
+    <p class="soft">This is new, and isn't in version 0.10.0. It will be in the next one.</p>
+    <p>You'd expect more layers to do better, but a network with many of them can be impossible to train. Signals fade a little at every layer, and so does the blame on its way back. Tick <b>Skip connections</b> under the diagram, and what goes into a hidden layer is also added to what comes out. Signals can then go round a layer as well as through it.</p>
+    <p>It works between hidden layers with the same number of neurons, one after the other. The arches in the diagram show where. The limit goes up from 6 hidden layers to 8, so there's more to skip.</p>
+    <div class="try">
+        <h3>Try it</h3>
+        <ol>
+            <li>Open <b>Lessons</b> and choose <b>Skipping past layers</b>. Two layers of Sigmoid neurons soon learn the pattern.</li>
+            <li>In the next step there are eight layers, and it gets nowhere. Look at the gradient sizes under the diagram: the first ones are almost 0. Scroll it sideways to compare them with the last.</li>
+            <li>Tick <b>Skip connections</b> and press <kbd>▶ Run</kbd>. The same eight layers learn it, usually in fewer than 100 epochs.</li>
+        </ol>
+    </div>
+    <p>It isn't a cure for everything. A network with two or three layers seldom needs it, and with ReLU and big steps it can make training less steady.</p>
     <h3>The settings on the left</h3>
     <ul>
         <li><b>Inputs</b> are what the network is given. Try x₁² and x₂² on the circle: it can then be solved with no hidden layer at all.</li>

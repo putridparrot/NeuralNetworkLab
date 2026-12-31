@@ -52,10 +52,10 @@
                 @for (var l = 0; l < Before.Count; l++)
                 {
                     var layer = Before[l];
-                    <h2>@LayerName(l) <span class="nl-dim">a = @Activation.Formula(layer.Activation)</span></h2>
+                    <h2>@LayerName(l) <span class="nl-dim">a = @Activation.Formula(layer.Activation)@(layer.Skips ? " + the input beside it" : "")</span> @if (layer.Skips) { <Explain Id="skip-connections" /> }</h2>
                     @for (var n = 0; n < Math.Min(MaxNeurons, layer.NeuronCount); n++)
                     {
-                        <div class="st-line"><span class="st-name">@NeuronName(l, n)</span><code>z = @SumOf(layer, n) = <b>@F(layer.Sums[n])</b> → a = <b>@F(layer.Outputs[n])</b></code></div>
+                        <div class="st-line"><span class="st-name">@NeuronName(l, n)</span><code>z = @SumOf(layer, n) = <b>@F(layer.Sums[n])</b> → a = @(layer.Skips ? $"{F(Activation.Apply(layer.Activation, layer.Sums[n]))} + {Signed(layer.Inputs[n])} = " : "")<b>@F(layer.Outputs[n])</b></code></div>
                     }
                     @More(layer.NeuronCount)
                 }
@@ -77,7 +77,7 @@
                 break;
 
             case 2:
-                <p>Now blame flows backwards. <b>δ</b> says how the loss changes as a neuron's z goes up. The output's comes from the loss; every other neuron adds up the δ of the neurons it feeds, through the weights it feeds them with, times its own slope f'(z). <Explain Id="backpropagation" /></p>
+                <p>Now blame flows backwards. <b>δ</b> says how the loss changes as a neuron's z goes up. The output's comes from the loss; every other neuron adds up the δ of the neurons it feeds, through the weights it feeds them with, times its own slope f'(z).@(Before.Any(l => l.Skips) ? " With skip connections, the last number in the brackets is blame that came straight past the next layer, without being multiplied by any weight or slope there." : "") <Explain Id="backpropagation" /></p>
                 @for (var l = Before.Count - 1; l >= 0; l--)
                 {
                     var layer = Before[l];
@@ -226,7 +226,7 @@
     private string HiddenDelta(int l, int n)
     {
         var (layer, next) = (Before[l], Before[l + 1]);
-        return $"δ = {F(Activation.Derivative(layer.Activation, layer.Sums[n]))} × ({Sum(Enumerable.Range(0, next.NeuronCount).Select(k => $"{Signed(next.Weights[k, n])}×{Signed(next.Deltas[k])}"), next.NeuronCount)})";
+        return $"δ = {F(Activation.Derivative(layer.Activation, layer.Sums[n]))} × ({Sum(Enumerable.Range(0, next.NeuronCount).Select(k => $"{Signed(next.Weights[k, n])}×{Signed(next.Deltas[k])}"), next.NeuronCount)}{(next.Skips ? $" + {Signed(next.SkippedBlame[n])}" : "")})";
     }
 
     private string OutputDelta(int n)

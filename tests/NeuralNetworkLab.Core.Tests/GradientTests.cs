@@ -41,6 +41,36 @@ public class GradientTests
     }
 
     [Theory]
+    [MemberData(nameof(HiddenActivations))]
+    public void GradientsAreRightPastSkips(ActivationKind activation)
+    {
+        // the second and third hidden layers can skip; the fourth is another size, so it can't
+        // (this seed keeps every sum well away from 0, where ReLU has a corner and no slope to compare with)
+        var network = DenseNetwork.Create(4, [.. new[] { 4, 4, 4, 3 }.Select(n => new LayerSpec(n, activation))], 3, ActivationKind.Softmax, InitialiserKind.Xavier, 5, skips: true);
+        Assert.Equal([false, true, true, false, false], network.Layers.Select(l => l.Skips));
+        float[] inputs = [0.5f, -1.1f, 0.8f, 0.2f], target = [0, 1, 0];
+        network.ClearGradients();
+        network.Forward(inputs);
+        network.Backward(target, LossKind.CategoricalCrossEntropy);
+        double Wrongness() => Loss.Value(LossKind.CategoricalCrossEntropy, network.Forward(inputs), target);
+        CheckAll(network.Parameters, network.Parameters.Select(p => p.Gradients).ToArray(), Wrongness);
+
+        // and all the way to what went in
+        network.Forward(inputs);
+        var slopes = network.InputGradients([.. network.Output.Outputs.Zip(target, (said, right) => said - right)]);
+        for (var i = 0; i < inputs.Length; i++)
+        {
+            var original = inputs[i];
+            inputs[i] = original + Nudge;
+            var up = Wrongness();
+            inputs[i] = original - Nudge;
+            var expected = (up - Wrongness()) / (2 * Nudge);
+            inputs[i] = original;
+            Assert.Equal(expected, slopes[i], 2e-3);
+        }
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void FilterGradientsAreRight(bool hidden)

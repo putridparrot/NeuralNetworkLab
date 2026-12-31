@@ -30,6 +30,11 @@ public static class LessonLibrary
         Problem = ProblemKind.Circles, HiddenLayers = Layers(ActivationKind.Sigmoid, 6, 6, 6, 6, 6), Optimiser = OptimiserKind.Sgd, LearningRate = 0.1f
     };
 
+    private static readonly ExperimentSpec Shallow = Base with
+    {
+        Problem = ProblemKind.Xor, HiddenLayers = Layers(ActivationKind.Sigmoid, 6, 6), LearningRate = 0.02f
+    };
+
     private static readonly ExperimentSpec Overfit = Base with
     {
         Problem = ProblemKind.Moons, SampleCount = 60, Noise = 0.28f, TestShare = 0.5f, HiddenLayers = Layers(ActivationKind.Tanh, 16, 16), LearningRate = 0.02f
@@ -186,6 +191,20 @@ public static class LessonLibrary
             new("The same network with ReLU, and starting weights that suit it (called He). Run it until it's over 95% right.",
                 "ReLU's slope is 1 when it's on, so blame gets back to the first layer undiminished.",
                 Deep with { HiddenLayers = Layers(ActivationKind.ReLU, 6, 6, 6, 6, 6), Initialiser = InitialiserKind.He }, (s, e) => e.HiddenLayers.Any(l => l.Activation == ActivationKind.ReLU) && s.TrainAccuracy >= 0.95)
+        ]),
+        new("skips", "Skipping past layers", "How can today's networks be so deep?",
+            "Some of today's networks have a hundred layers or more. Changing the activation helps, but it isn't enough for that. The other trick is a skip connection: whatever goes into a layer is also carried round it and added to what comes out. The layer doesn't have to pass everything on. It only has to learn what to add.",
+            "/", ["skip-connections", "vanishing-gradients"],
+        [
+            new("Two hidden layers of Sigmoid neurons, with a pattern where opposite corners match. Run it until it's over 95% right.",
+                "Two layers are plenty for this one. You'd think more layers could only help.",
+                Shallow, (s, e) => e.HiddenLayers.Count == 2 && s.TrainAccuracy >= 0.95),
+            new("The same neurons, but eight layers of them. Run for 100 epochs.",
+                "Adding layers made it worse. By the time a signal has been through eight Sigmoid layers there's hardly anything left of it, and the blame fades in the same way coming back. Look at the gradient sizes under the diagram (scroll it sideways to reach the last one): the first is many thousands of times smaller than the last, so the first layers never find out how to change.",
+                Shallow with { HiddenLayers = Layers(ActivationKind.Sigmoid, 6, 6, 6, 6, 6, 6, 6, 6) }, (s, e) => s.Epoch >= 100 && e is { HiddenLayers.Count: >= 6, Skips: false }),
+            new("Under the diagram, tick Skip connections. It starts again with new weights, so press Run if it isn't running, and wait until it's over 95% right.",
+                "Same layers, same neurons, same number of weights, and now it learns. The arches in the diagram are the skips. Adding doesn't shrink anything, so signals go forward past every layer and blame comes straight back. This is how the networks behind photo apps and chatbots can be so deep.",
+                null, (s, e) => e is { HiddenLayers.Count: >= 6, Skips: true } && s.TrainAccuracy >= 0.95)
         ]),
         new("features", "Better inputs", "Can the right input do a layer's job?",
             "Up to now the network has been given x₁ and x₂ just as they are. You can also give it numbers worked out from them, such as x₁ squared. Choose well and the problem gets so much easier that a far smaller network will do.",

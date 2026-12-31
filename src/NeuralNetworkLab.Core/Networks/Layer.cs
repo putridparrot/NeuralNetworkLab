@@ -8,13 +8,19 @@ namespace NeuralNetworkLab.Networks;
 /// </summary>
 public sealed class Layer
 {
-    public Layer(int index, int inputs, int neurons, ActivationKind activation)
-        : this(new Parameter($"Layer {index + 1} weights", neurons, inputs), new Parameter($"Layer {index + 1} biases", neurons, 1), activation)
+    public Layer(int index, int inputs, int neurons, ActivationKind activation, bool skips = false)
+        : this(new Parameter($"Layer {index + 1} weights", neurons, inputs), new Parameter($"Layer {index + 1} biases", neurons, 1), activation, skips)
     {
     }
 
-    private Layer(Parameter weights, Parameter biases, ActivationKind activation)
+    private Layer(Parameter weights, Parameter biases, ActivationKind activation, bool skips)
     {
+        if (skips && weights.Rows != weights.Columns)
+        {
+            throw new ArgumentException("Only a layer with as many neurons as inputs can add its inputs to its outputs.", nameof(skips));
+        }
+
+        Skips = skips;
         Weights = weights;
         Biases = biases;
         Activation = activation;
@@ -23,6 +29,7 @@ public sealed class Layer
         Outputs = new float[weights.Rows];
         Deltas = new float[weights.Rows];
         Kept = new float[weights.Rows];
+        SkippedBlame = new float[weights.Rows];
     }
 
     /// <summary>One row per neuron, one column per input.</summary>
@@ -30,6 +37,9 @@ public sealed class Layer
 
     public Parameter Biases { get; }
     public ActivationKind Activation { get; }
+
+    /// <summary>Whether each neuron adds the input beside it to what it says: a skip connection, letting signals past the layer.</summary>
+    public bool Skips { get; }
     public int InputCount => Weights.Columns;
     public int NeuronCount => Weights.Rows;
 
@@ -39,7 +49,7 @@ public sealed class Layer
     /// <summary>Each neuron's weighted sum of its inputs plus its bias, usually written z.</summary>
     public float[] Sums { get; }
 
-    /// <summary>Each neuron's output, usually written a: the activation of its sum.</summary>
+    /// <summary>Each neuron's output, usually written a: the activation of its sum, plus the input beside it if the layer <see cref="Skips"/>.</summary>
     public float[] Outputs { get; }
 
     /// <summary>How the loss changes with each neuron's sum, found on the last backward pass.</summary>
@@ -47,6 +57,9 @@ public sealed class Layer
 
     /// <summary>Dropout's scale per neuron: 0 when it was switched off for this pass, otherwise 1 / (1 - rate), or 1 without dropout.</summary>
     internal float[] Kept { get; }
+
+    /// <summary>With a skip, the blame that goes straight past the layer to each input: how the loss changes with the output it was added to.</summary>
+    public float[] SkippedBlame { get; }
 
     public void Forward(ReadOnlySpan<float> inputs, float dropout = 0, Random? random = null)
     {
@@ -79,6 +92,10 @@ public sealed class Layer
         {
             Kept[n] = dropout > 0 && random is not null ? (random.NextSingle() < dropout ? 0 : 1 / (1 - dropout)) : 1;
             Outputs[n] *= Kept[n];
+            if (Skips)
+            {
+                Outputs[n] += Inputs[n]; // even for a neuron that dropout switched off
+            }
         }
     }
 
@@ -96,14 +113,16 @@ public sealed class Layer
     {
         for (var n = 0; n < NeuronCount; n++)
         {
-            Deltas[n] = next.BlameFor(n) * Kept[n] * Activations.Activation.Derivative(Activation, Sums[n]);
+            var blame = next.BlameFor(n);
+            SkippedBlame[n] = Skips ? blame : 0;
+            Deltas[n] = blame * Kept[n] * Activations.Activation.Derivative(Activation, Sums[n]);
         }
     }
 
-    /// <summary>How the loss changes with one of this layer's inputs: every neuron's delta, through the weight it gave that input.</summary>
+    /// <summary>How the loss changes with one of this layer's inputs: every neuron's delta, through the weight it gave that input, and whatever skipped the layer.</summary>
     internal float BlameFor(int input)
     {
-        var blame = 0f;
+        var blame = Skips ? SkippedBlame[input] : 0;
         for (var n = 0; n < NeuronCount; n++)
         {
             blame += Weights.Values[n * InputCount + input] * Deltas[n];
@@ -129,12 +148,13 @@ public sealed class Layer
 
     public Layer Clone()
     {
-        var copy = new Layer(Weights.Clone(), Biases.Clone(), Activation);
+        var copy = new Layer(Weights.Clone(), Biases.Clone(), Activation, Skips);
         Inputs.CopyTo(copy.Inputs, 0);
         Sums.CopyTo(copy.Sums, 0);
         Outputs.CopyTo(copy.Outputs, 0);
         Deltas.CopyTo(copy.Deltas, 0);
         Kept.CopyTo(copy.Kept, 0);
+        SkippedBlame.CopyTo(copy.SkippedBlame, 0);
         return copy;
     }
 }

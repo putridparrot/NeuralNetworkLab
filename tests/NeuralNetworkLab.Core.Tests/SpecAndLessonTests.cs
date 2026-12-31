@@ -94,6 +94,22 @@ public class SpecAndLessonTests
     }
 
     [Fact]
+    public void SkipsNeedTwoLayersTheSameSize()
+    {
+        var spec = new ExperimentSpec { Skips = true, HiddenLayers = [new LayerSpec(5, ActivationKind.Tanh), new LayerSpec(5, ActivationKind.ReLU)] };
+        Assert.True(spec.CanSkip);
+        Assert.True(spec.NeedsRestart(spec with { Skips = false }));
+        Assert.Equal(["Skip connections: off → on"], spec.DifferencesFrom(spec with { Skips = false }));
+        Assert.True(ExperimentSpec.FromJson(spec.ToJson()).Skips);
+        Assert.DoesNotContain("Skips", (spec with { Skips = false }).ToJson());
+
+        var uneven = spec with { HiddenLayers = [new LayerSpec(5, ActivationKind.Tanh), new LayerSpec(4, ActivationKind.Tanh)] };
+        Assert.False(uneven.CanSkip);
+        Assert.DoesNotContain(uneven.CreateNetwork().Layers, l => l.Skips);
+        Assert.DoesNotContain(new ExperimentSpec { Skips = true, HiddenLayers = [new LayerSpec(2, ActivationKind.Tanh)] }.CreateNetwork().Layers, l => l.Skips); // not past the only layer
+    }
+
+    [Fact]
     public void DescribesDifferences() =>
         Assert.Equal(["Learning rate: 0.01 → 0.1"], (new ExperimentSpec { LearningRate = 0.1f }).DifferencesFrom(new ExperimentSpec()));
 
@@ -152,6 +168,19 @@ public class SpecAndLessonTests
         Assert.True(Run("activation", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("initialisation", 0, 50).TrainAccuracy < 0.75);
         Assert.True(Run("vanishing", 0, 100).TrainAccuracy < 0.75);
+
+        // too many layers, then the same ones with the box ticked: whatever the seed, as it says to press Run again
+        var (few, many) = (LessonLibrary.Find("skips")!.Steps[0].Setup!, LessonLibrary.Find("skips")!.Steps[1].Setup!);
+        Assert.True(TrainingTests.Train(few, 100).TrainAccuracy >= 0.95);
+        foreach (var seed in new[] { 1, 2, 3 })
+        {
+            var stuck = TrainingTests.Train(many with { Seed = seed }, 100);
+            Assert.True(stuck.TrainAccuracy < 0.8);
+            Assert.True(stuck.Layers[0].GradientSize * (seed == many.Seed ? 10_000 : 100) < stuck.Layers[^1].GradientSize); // how much it fades varies a lot
+            var skipping = many with { Seed = seed, Skips = true };
+            Assert.True(LessonLibrary.Find("skips")!.Steps[2].Done!(TrainingTests.Train(skipping, 100), skipping));
+        }
+
         Assert.True(Run("learning-rate", 1, 50).TrainLoss < 0.7 * Run("learning-rate", 0, 50).TrainLoss);
         Assert.True(Run("learning-rate", 2, 30).TrainLoss > Run("learning-rate", 1, 50).TrainLoss);
         Assert.True(Run("optimisers", 1, 100).TrainLoss < Run("optimisers", 0, 100).TrainLoss);

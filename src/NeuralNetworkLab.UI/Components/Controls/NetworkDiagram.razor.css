@@ -13,6 +13,7 @@ svg ::deep text { font-size: 12px; fill: var(--neutral-foreground-rest); }
 .nd-edge { fill: none; }
 .nd-edge.pos { stroke: var(--nl-positive); }
 .nd-edge.neg { stroke: var(--nl-negative); }
+.nd-skip { fill: none; stroke: var(--accent-fill-rest); stroke-width: 2; }
 .nd-edge-hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
 .nd-edge-hit:hover { stroke: var(--neutral-foreground-rest); stroke-opacity: 0.18; }
 .nd-box { fill: transparent; stroke: var(--nl-dim-text); stroke-width: 1; }

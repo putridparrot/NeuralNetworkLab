@@ -167,6 +167,14 @@ internal static class Shots
             await p.Select("Problem", "Forecast"); await p.Select("Memory", "2"); await p.Select("Speed", "3"); await p.Click("▶ Run");
             await p.Wait("+document.querySelector('.nl-stat b').innerText >= 50", 30, "50 epochs"); await p.Click("⏸ Pause"); await p.Wait("document.querySelectorAll('.mr-bar').length == 12", 5, "a bar for each value");
         }),
+        new("lesson-skips", "/lessons", async p =>
+        {
+            await p.Eval("document.querySelectorAll('.ls-card')[11].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "4"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 40);
+            await p.Click("Next"); await p.WaitForText("Step 2 of 3", 10); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 40); await p.Click("⏸ Pause");
+            await p.Click("Next"); await p.WaitForText("Step 3 of 3", 10);
+            await p.Eval("[...document.querySelectorAll('.nl-check')].find(l => l.innerText.includes('Skip connections')).querySelector('input').click()"); await Task.Delay(500);
+            await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 60); await p.Click("⏸ Pause");
+        }),
         new("lesson-backpropagation", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[9].click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("gpt", "/gpt", async p =>
         {
@@ -182,7 +190,7 @@ internal static class Shots
         }),
         new("lesson-seven", "/lessons", async p =>
         {
-            await p.Eval("document.querySelectorAll('.ls-card')[12].click()"); await p.WaitForText("Step 1 of 5", 20); await p.WaitForText("Draw a digit", 20); await p.Click("↺ Reset"); await p.Click("▶ Run");
+            await p.Eval("document.querySelectorAll('.ls-card')[13].click()"); await p.WaitForText("Step 1 of 5", 20); await p.WaitForText("Draw a digit", 20); await p.Click("↺ Reset"); await p.Click("▶ Run");
             await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause"); await p.Click("Clear");
             await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]); await p.Click("Next"); await p.Click("Next");
             await p.WaitForText("What pushed the 7", 5); await p.Eval("document.querySelector('.lp-see').open = true");
