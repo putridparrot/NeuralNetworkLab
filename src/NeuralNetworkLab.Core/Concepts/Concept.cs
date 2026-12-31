@@ -14,6 +14,7 @@ public static class ConceptLibrary
     private const string Trouble = "When it goes wrong";
     private const string Data = "Data";
     private const string Playing = "Learning by trying";
+    private const string Pictures = "Making pictures";
     private const string Remembering = "Remembering";
     private const string Language = "Language models";
 
@@ -109,6 +110,9 @@ public static class ConceptLibrary
             "At 0 only the very next move counts. The reward here comes at the end, so earlier moves never hear about it and most of the play stays aimless. At 1 a catch is worth the same however far off it is. It's usually called the discount factor."),
         new("exploration", Playing, "Random moves", "The share of moves made at random while it learns, to find out what they lead to.",
             "A player that only does what it already thinks best may never find anything better. In this game it matters little: every game starts somewhere different, and an untrained network's mistakes are varied enough. In a bigger game it can make all the difference. Random moves are for learning only, so they aren't used when it's scored."),
+
+        new("diffusion", Pictures, "Drawing from noise", "Making a picture by starting with noise and clearing it away a little at a time. A network that does this is called a diffusion model, and most image generators are one.",
+            "It learns one thing: given a picture with noise on it, say what's underneath. To draw, it's given only noise and asked the same question. Its first guess is a blur, an average of everything it might be. The drawing moves a little way towards the guess, and it looks again. Each go settles something, so the guess gets sharper. Drawing in one go stops at that first blur. Large ones do the same with millions of pictures and a description in words, where this one has 3,823 digits and is told which to draw.", "drawing = some of the guess + some of the drawing before + a little new noise"),
 
         new("hopfield", Remembering, "Hopfield network", "A network that remembers patterns. Every neuron is joined to every other one, and each keeps changing to suit the rest until they all agree. Give it part of a pattern, or a damaged one, and it fills in the rest.",
             "There are no layers, and no separate output: the neurons are the picture. For patterns with nothing in common, it can hold about one for every seven neurons. Patterns that are alike get in each other's way much sooner. John Hopfield described it in 1982 and shared the 2024 Nobel Prize in Physics. The attention in language models has since been shown to work much like a modern version of it."),

@@ -89,6 +89,9 @@ public sealed class KeptTrainingTests : IDisposable
             map.Session.StepEpoch();
             game.Change(game.Spec with { Neurons = 8, Exploration = 0.5f });
             game.Session.StepGame();
+            var drawing = app.Services.GetRequiredService<DiffusionState>();
+            drawing.Change(drawing.Spec with { Neurons = 32 });
+            drawing.Session.Step(2);
             gpt.Paste(string.Concat(Enumerable.Repeat("the owl and the pussycat went to sea ", 60)));
             gpt.Session!.Step();
             app.Services.GetRequiredService<TrainingKeeper>().KeepAll();
@@ -100,6 +103,8 @@ public sealed class KeptTrainingTests : IDisposable
             var mapPage = app.Render<DigitMapPage>();
             mapPage.WaitForAssertion(() => Assert.Contains("1 epoch, saved today", mapPage.Markup));
             Assert.Equal((8, 1), (map.Numbers, map.Session.Current.Epoch));
+            Assert.Contains("2 batches, saved today", app.Render<DiffusionPage>().Markup);
+            Assert.Equal(32, app.Services.GetRequiredService<DiffusionState>().Spec.Neurons);
             Assert.Contains("1 game, saved today", app.Render<PlayPage>().Markup);
             Assert.Equal((8, 0.5f, 1), (game.Spec.Neurons, game.Spec.Exploration, game.Session.Current.Games));
             Assert.Contains("1 step, saved today", app.Render<GptPage>().Markup);
@@ -118,10 +123,12 @@ public sealed class KeptTrainingTests : IDisposable
         File.WriteAllText(FileOf("digits"), "{\"Spec\":{\"HiddenLayers\":null,\"Features\":null},\"Run\":{\"Steps\":3}}");
         File.WriteAllText(FileOf("digits-map"), "not even JSON");
         File.WriteAllText(FileOf("play"), "{\"Spec\":{\"Neurons\":-4},\"Run\":{\"Steps\":3}}");
+        File.WriteAllText(FileOf("digits-noise"), "{\"Spec\":{\"Neurons\":0},\"Run\":{\"Steps\":3}}");
         File.WriteAllText(FileOf("gpt"), "{\"Spec\":{\"Shape\":{\"Heads\":0}},\"TextId\":\"chat\",\"Learnt\":{\"Run\":{}}}");
         await using var app = Open();
         Assert.Equal(24, app.Services.GetRequiredService<DigitsState>().Session.Current.Network.Layers[0].NeuronCount);
         Assert.Equal(0, app.Services.GetRequiredService<DigitMapState>().Session.Current.Epoch);
+        Assert.Equal((128, 0), (app.Services.GetRequiredService<DiffusionState>().Spec.Neurons, app.Services.GetRequiredService<DiffusionState>().Session.Current.Steps));
         Assert.Equal(24, app.Services.GetRequiredService<GameState>().Spec.Neurons);
         Assert.Equal(0, app.Services.GetRequiredService<GptState>().Session!.Current.Steps);
         Assert.DoesNotContain("Still trained", app.Render<GptPage>().Markup);

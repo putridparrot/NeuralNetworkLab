@@ -1,0 +1,10 @@
+.df-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .df-columns { grid-template-columns: 1fr; } }
+.df-watch, .df-learn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.df-watch { max-width: 620px; }
+.df-learn { max-width: 380px; }
+figure { margin: 0; }
+figcaption { display: flex; flex-direction: column; margin-top: 4px; font-size: 13px; }
+img, .df-none { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--nl-axis); border-radius: 4px; display: block; box-sizing: border-box; }
+.df-none { display: grid; place-items: center; font-size: 28px; color: var(--nl-dim-text); }
+.df-ten { display: grid; grid-template-columns: repeat(10, minmax(0, 60px)); gap: 6px; }

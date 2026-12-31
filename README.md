@@ -15,6 +15,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 - **Compare**: put two saved experiments side by side. See which settings differ, what each network learnt and whether one really is better.
 - **Digits**: train on real handwriting, then draw your own. If it gets one wrong, tell it what you drew and it learns from that too. Turn on filters to make it a convolutional network, and see what each filter finds in your drawing. Or have it squeeze each digit into two numbers and redraw it (an autoencoder), and explore the map it makes.
 - **Learn to play**: a network learns a small game from nothing but whether it won (reinforcement learning). See what it expects from each move.
+- **Draw from noise**: a small diffusion model, the idea behind image generators. It learns to see handwritten digits through noise, then draws new ones out of nothing but noise.
 - **Remember shapes**: a Hopfield network remembers small pictures. Damage one and watch it repair itself, or give it too many and see them blur together.
 - **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.

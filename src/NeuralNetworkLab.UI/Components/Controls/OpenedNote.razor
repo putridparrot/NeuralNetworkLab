@@ -22,7 +22,7 @@
     /// <summary>The page's address, to know whether the lesson is about it.</summary>
     [Parameter, EditorRequired] public string Address { get; set; } = string.Empty;
 
-    public static string Count(long count, string what) => $"{count:N0} {what}{(count == 1 ? "" : "s")}";
+    public static string Count(long count, string what, string? several = null) => $"{count:N0} {(count == 1 ? what : several ?? what + "s")}";
 
     private static string When(DateTimeOffset saved) => (DateTime.Today - saved.Date).Days switch
     {

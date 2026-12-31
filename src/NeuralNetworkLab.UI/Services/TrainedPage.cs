@@ -78,7 +78,7 @@ public abstract class TrainedPage(TrainingStore store, string name) : IDisposabl
 }
 
 /// <summary>Saves every page's network now and then, and when the app closes.</summary>
-public sealed class TrainingKeeper(TrainingStore store, DigitsState digits, DigitMapState map, GameState game, GptState gpt) : IDisposable
+public sealed class TrainingKeeper(TrainingStore store, DigitsState digits, DigitMapState map, DiffusionState drawing, GameState game, GptState gpt) : IDisposable
 {
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(20);
     private Timer? _timer;
@@ -90,7 +90,7 @@ public sealed class TrainingKeeper(TrainingStore store, DigitsState digits, Digi
 
     public void KeepAll()
     {
-        foreach (TrainedPage page in (TrainedPage[])[digits, map, game, gpt])
+        foreach (TrainedPage page in (TrainedPage[])[digits, map, drawing, game, gpt])
         {
             page.Keep();
         }
