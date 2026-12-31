@@ -476,6 +476,7 @@ Epoch 200: 97% right in training, 97% in the test
 .....##########.....
 ....................
 ....................</code></pre>
+    <p>The picture at the end isn't something the network gave back. It only ever takes two numbers, a place, and gives one: how likely that place is to be inside the circle. The last two loops ask it about 200 places in a grid, one at a time, and print <code>#</code> wherever it says more than 0.5. The coloured picture in the app is made the same way, from 3,600 places.</p>
     <p>The two scores stay close together, so it has learnt the shape rather than the points. If the training score kept climbing while the test score fell, it would be <b>overfitting</b>: learning its examples by heart.</p>
     <p>Look at <code>Backward</code>. It's the XOR program's backward and update steps, with one addition: it gives back the blame for its own inputs. Those are the outputs of the layer before, which does the same in turn. <code>Learn</code> hands back what's left at the end. Nothing needs it yet, but chapter 7 will.</p>
     <div class="try"><h3>Try it</h3><p>Change <code>new Network(1, 2, 8, 1)</code> to <code>new Network(1, 2, 2, 1)</code>. Two lines can't enclose a circle. How many neurons does it take?</p></div>
@@ -533,6 +534,7 @@ Epoch  8: 94.9% of the test digits right
 Epoch  9: 95.5% of the test digits right
 Epoch 10: 95.9% of the test digits right</code></pre>
     <p>The network has 2,410 weights and biases, and nobody told it what a 7 looks like.</p>
+    <p>How does it read a digit it has never seen? Look at <code>Guess</code>. It calls <code>Predict</code>, which multiplies the pixels by the weights and adds them up, a layer at a time, until there are ten numbers. The place of the highest is the answer. It doesn't compare the picture with the ones it learnt from, and it doesn't need them any more: what it learnt is all in the weights. Only <code>Learn</code> changes those, so asking teaches it nothing. Using a trained network like this is called <b>inference</b>.</p>
 </section>
 
 <section id="filters">

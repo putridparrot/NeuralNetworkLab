@@ -111,6 +111,7 @@ public class SpecAndLessonTests
     {
         foreach (var lesson in LessonLibrary.All)
         {
+            Assert.InRange(lesson.Idea.Length, 100, 400); // enough for someone new to it, but not a wall of text
             Assert.All(lesson.Concepts, id => Assert.NotNull(ConceptLibrary.Get(id)));
             foreach (var step in lesson.Steps.Where(s => s.Setup is not null))
             {
@@ -133,6 +134,11 @@ public class SpecAndLessonTests
     {
         static TrainingSnapshot Run(string lesson, int step, int epochs) => TrainingTests.Train(LessonLibrary.Find(lesson)!.Steps[step].Setup!, epochs);
 
+        // along x₂ = 0, as the lesson says: blue, not sure, then orange
+        var blobs = Run("picture", 0, 20).Network.Clone();
+        var along = new[] { -0.6f, -0.2f, 0, 0.2f, 0.6f }.Select(x => blobs.Forward([x, 0])[0]).ToArray();
+        Assert.Equal(along.OrderDescending(), along);
+        Assert.True(along[0] > 0.9 && along[2] is > 0.3f and < 0.7f && along[4] < 0.1, string.Join(", ", along));
         Assert.True(Run("xor", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("activation", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("initialisation", 0, 50).TrainAccuracy < 0.75);

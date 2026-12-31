@@ -90,6 +90,7 @@
     <li><a href="#sweep">Sweep</a></li>
     <li><a href="#temperature">Temperature</a></li>
     <li><a href="#test-set">Test set</a></li>
+    <li><a href="#picture">The coloured picture</a></li>
     <li><a href="#token">Token</a></li>
     <li><a href="#top-k">Top-k</a></li>
     <li><a href="#training">Training</a></li>
@@ -126,6 +127,11 @@
         <h3>Outputs</h3>
         <p>The last layer: the network's answer. Two classes need one output (how likely is it blue?); more classes get one output each.</p>
         <p class="soft">Choose Softmax to give two classes an output each, and watch the outputs always add up to 1.</p>
+    </article>
+    <article class="concept" id="picture">
+        <h3>The coloured picture</h3>
+        <p>The dots are the examples, in their true colours. The background is the network's answer: the app asks it about 3,600 places in a grid, one at a time, and colours each by what it says.</p>
+        <p class="soft">With one output, 1 is blue, 0 is orange and near 0.5 is grey, so the grey border is where it can't decide. With an output for each colour, the largest wins, and it's paler where the network is less sure. A dot on another colour is one it gets wrong. It only learns from the dots, never from being asked.</p>
     </article>
     <article class="concept" id="hidden-layer">
         <h3>Hidden layers</h3>

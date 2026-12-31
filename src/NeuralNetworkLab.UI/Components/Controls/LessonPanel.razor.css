@@ -1,3 +1,5 @@
 .lp { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--accent-fill-rest); background: var(--nl-card); font-size: 14px; }
 .lp-concept { gap: 4px; font-size: 12px; color: var(--nl-dim-text); }
 .lp-finding { padding-left: 10px; border-left: 3px solid var(--nl-ok); }
+.lp details { line-height: 1.45; }
+.lp summary { cursor: pointer; font-weight: 600; }

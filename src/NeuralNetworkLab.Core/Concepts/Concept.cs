@@ -30,6 +30,8 @@ public static class ConceptLibrary
             "The right input can replace a whole hidden layer. Try the circle with only x₁² and x₂² and no hidden layers. Choosing them by hand is called feature engineering."),
         new("outputs", Network, "Outputs", "The last layer: the network's answer. Two classes need one output (how likely is it blue?); more classes get one output each.",
             "Choose Softmax to give two classes an output each, and watch the outputs always add up to 1."),
+        new("picture", Network, "The coloured picture", "The dots are the examples, in their true colours. The background is the network's answer: the app asks it about 3,600 places in a grid, one at a time, and colours each by what it says.",
+            "With one output, 1 is blue, 0 is orange and near 0.5 is grey, so the grey border is where it can't decide. With an output for each colour, the largest wins, and it's paler where the network is less sure. A dot on another colour is one it gets wrong. It only learns from the dots, never from being asked."),
         new("hidden-layer", Network, "Hidden layers", "Layers between the inputs and the output. Each combines what the layer before found into something more complex.",
             "In the diagram, first-layer neurons show simple edges, and later ones show shapes built from them. More layers can express more, but are harder to train."),
         new("neurons", Network, "Neurons per layer", "How many different things a layer can look for at once.",
