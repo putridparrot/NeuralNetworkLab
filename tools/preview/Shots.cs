@@ -180,6 +180,13 @@ internal static class Shots
             await p.Click("Next"); await p.Click("Use it"); await p.Click("Next"); await p.Type("Value for x₁", "0"); await p.Type("Value for x₂", "0"); await p.WaitForText("so blue", 5);
             await p.Type("Value for x₁", "0.8"); await p.WaitForText("so orange", 5); await p.Eval("document.querySelector('.lp-see').open = true");
         }),
+        new("lesson-seven", "/lessons", async p =>
+        {
+            await p.Eval("document.querySelectorAll('.ls-card')[12].click()"); await p.WaitForText("Step 1 of 5", 20); await p.WaitForText("Draw a digit", 20); await p.Click("↺ Reset"); await p.Click("▶ Run");
+            await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause"); await p.Click("Clear");
+            await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]); await p.Click("Next"); await p.Click("Next");
+            await p.WaitForText("What pushed the 7", 5); await p.Eval("document.querySelector('.lp-see').open = true");
+        }),
         new("lesson", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[2].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 20); await p.Click("⏸ Pause"); }),
         new("lab-overfit", "/lessons", async p =>
         {

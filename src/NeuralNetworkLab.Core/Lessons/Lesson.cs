@@ -198,6 +198,21 @@ public static class LessonLibrary
                 "x₁x₂ is positive in two opposite corners and negative in the others: exactly the pattern.",
                 null, (s, e) => e is { Problem: ProblemKind.Xor, HiddenLayers.Count: 0 } && s.TrainAccuracy >= 0.95)
         ]),
+        new("seven", "Reading a digit", "How does it know it's a 7?",
+            "It doesn't know what a 7 is. Nobody told it about lines or loops, and it doesn't compare your drawing with the ones it learnt from. All it has is weights. Your drawing becomes 64 numbers, those go through the same kind of sums as in the earlier lessons, and ten scores come out, one for each digit. The highest is its answer.",
+            "/digits", ["weight", "hidden-layer", "softmax"],
+        [
+            new("Set Filters to Off and Hidden layers to 1, then press Run. Pause after about 20 epochs and draw a 7 with a bar across it.",
+                "The small picture beside your drawing is all the network is given: 8×8 squares, each a number for how much ink is in it. Now that it's paused it isn't learning. It works out its answer from the weights it already has."),
+            new("Further down, find What each first-layer neuron looks for. Look at the squares that are lit up.",
+                "Each square is one neuron's 64 weights, laid out like the picture. Ink where it's blue raises the neuron's sum, and ink where it's orange lowers it. The ones that fit your drawing best light up, and the number below is what that neuron says. They look messy because nobody designed them: they're whatever helped it get the training digits right."),
+            new("Under the drawing, look at What pushed the 7 up or down, and check a row or two with a calculator. If it read your drawing as something else, first press the 7 at the left of its bar (not the one beside What is it?, which teaches it).",
+                "Each row is what a neuron says, times its weight to the 7. Blue rows are evidence for a 7 and orange ones are evidence against. Add them all up with the bias and you have the score for the 7."),
+            new("Find the digit with the second longest bar and press its number, at the left of the bar. Compare its rows and its score with the 7's.",
+                "The neurons say exactly what they said before, but they have different weights to this digit, so its score is lower. Every digit gets a score this way and the highest wins. Softmax only turns the scores into percentages."),
+            new("Press Clear, then draw something that isn't a digit, such as a star or a face.",
+                "It still names a digit, and may even be quite sure. The ten percentages always add up to 100%, and there's no way for it to say none of these. All it has learnt is which patterns of ink went with which digit.")
+        ]),
         new("filters", "Seeing shapes", "Why do networks for pictures use filters?",
             "To a network a picture is only numbers: here there are 64, one for how dark each pixel is. It isn't told which pixels are next to each other. A filter is a small pattern-finder that slides over the whole picture, so it can find a stroke wherever it is. The test digits are ones the network never learns from.",
             "/digits", ["filters", "pooling", "test-set"],
