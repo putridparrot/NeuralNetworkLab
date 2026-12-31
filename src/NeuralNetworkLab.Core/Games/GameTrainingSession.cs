@@ -31,7 +31,7 @@ public sealed class GameTrainingSession : BackgroundTrainer
     private readonly record struct Memory(CatchState Before, CatchMove Move, CatchState After);
 
     private readonly DenseNetwork _network;
-    private readonly Optimiser _optimiser = new Adam();
+    private readonly Optimiser _optimiser;
     private readonly Random _random;
     private readonly List<Memory> _memories = [];
     private readonly List<LossPoint> _history = [];
@@ -44,14 +44,30 @@ public sealed class GameTrainingSession : BackgroundTrainer
     private volatile GameSpec _spec;
     private volatile GameSnapshot _current;
 
-    public GameTrainingSession(GameSpec spec)
+    /// <param name="from">What to carry on from, saved from a session with as many neurons.</param>
+    /// <exception cref="InvalidDataException"><paramref name="from"/> is from another network, or damaged.</exception>
+    public GameTrainingSession(GameSpec spec, SavedRun? from = null)
     {
         _spec = spec;
         _random = new Random(spec.Seed);
         _network = DenseNetwork.Create(CatchGame.InputNames.Count, [new LayerSpec(spec.Neurons, ActivationKind.ReLU), new LayerSpec(spec.Neurons, ActivationKind.ReLU)],
             CatchGame.MoveNames.Count, ActivationKind.Linear, InitialiserKind.He, spec.Seed);
+        _optimiser = new Adam();
+        if (from is not null)
+        {
+            from.CopyTo(_network.Parameters);
+            _optimiser = from.RestoreOptimiser(_network.Parameters);
+            (_games, _historyEvery) = (from.Epoch, from.HistoryEvery);
+            _history.AddRange(from.History);
+            _random = new Random(unchecked(spec.Seed + _games));
+            while (_memories.Count < MaxMemories)
+            {
+                Play(spec, learn: false); // with only a game or two to learn from, it would soon forget the rest
+            }
+        }
+
         _judge = _network.Clone();
-        Score();
+        Score(record: from is null);
         _current = Snapshot();
     }
 
@@ -59,6 +75,15 @@ public sealed class GameTrainingSession : BackgroundTrainer
 
     /// <summary>Applies settings that can change while it learns. Another number of neurons needs a new session.</summary>
     public void Update(GameSpec spec) => _spec = spec;
+
+    /// <summary>What it has learnt, to carry on from another time, or null if there's nothing worth keeping.</summary>
+    public SavedRun? Save()
+    {
+        SavedRun? saved = null;
+        WithState(() => saved = _games == 0 || _network.Parameters.Any(p => p.Values.Any(v => !float.IsFinite(v))) ? null
+            : SavedRun.Of(_network.Parameters, OptimiserKind.Adam, _optimiser, _games, _games, _history, _historyEvery));
+        return saved;
+    }
 
     /// <summary>One game, then stop.</summary>
     public void StepGame()
@@ -77,17 +102,7 @@ public sealed class GameTrainingSession : BackgroundTrainer
             return false;
         }
 
-        var spec = _spec;
-        var state = CatchGame.Starts[_random.Next(CatchGame.Starts.Count)];
-        while (!CatchGame.IsOver(state))
-        {
-            var move = _random.NextSingle() < spec.Exploration ? (CatchMove)_random.Next(3) : Best(_network, state);
-            var next = CatchGame.Next(state, move);
-            Remember(new Memory(state, move, next));
-            Learn(spec);
-            state = next;
-        }
-
+        Play(_spec, learn: true);
         _games++;
         if (_games % CopyEvery == 0)
         {
@@ -100,6 +115,23 @@ public sealed class GameTrainingSession : BackgroundTrainer
         }
 
         return !_diverged;
+    }
+
+    private void Play(GameSpec spec, bool learn)
+    {
+        var state = CatchGame.Starts[_random.Next(CatchGame.Starts.Count)];
+        while (!CatchGame.IsOver(state))
+        {
+            var move = _random.NextSingle() < spec.Exploration ? (CatchMove)_random.Next(3) : Best(_network, state);
+            var next = CatchGame.Next(state, move);
+            Remember(new Memory(state, move, next));
+            if (learn)
+            {
+                Learn(spec);
+            }
+
+            state = next;
+        }
     }
 
     /// <summary>
@@ -149,7 +181,7 @@ public sealed class GameTrainingSession : BackgroundTrainer
     }
 
     /// <summary>Plays every possible game, without learning from them.</summary>
-    private void Score()
+    private void Score(bool record = true)
     {
         _caught = CatchGame.Starts.Count(start =>
         {
@@ -162,7 +194,7 @@ public sealed class GameTrainingSession : BackgroundTrainer
             return CatchGame.IsCaught(state);
         }) / (double)CatchGame.Starts.Count;
         _diverged = _network.Parameters.Any(p => p.Values.Any(v => !float.IsFinite(v)));
-        if (_games % _historyEvery != 0)
+        if (!record || _games % _historyEvery != 0)
         {
             return;
         }

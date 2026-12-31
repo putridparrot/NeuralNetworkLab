@@ -22,6 +22,12 @@ internal static class Program
         }
 
         var app = builder.Build();
+        var keeper = app.Services.GetRequiredService<TrainingKeeper>();
+        if (!checking)
+        {
+            keeper.Start();
+        }
+
         var settings = checking ? new WindowSettings() : WindowSettings.Load();
         var window = app.MainWindow
             .SetLogVerbosity(0) // it would write every message to the console, several a second
@@ -52,6 +58,7 @@ internal static class Program
             if (!checking)
             {
                 WindowSettings.Save(window);
+                keeper.KeepAll();
             }
 
             return false; // allow the window to close

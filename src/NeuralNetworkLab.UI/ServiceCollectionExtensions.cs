@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>Registers everything the UI needs, whatever hosts it.</summary>
     /// <param name="services">The host's services.</param>
-    /// <param name="dataFolder">Where settings, saved experiments and drawn digits go.</param>
+    /// <param name="dataFolder">Where settings, saved experiments, drawn digits and trained networks go.</param>
     public static IServiceCollection AddNeuralNetworkLabUI(this IServiceCollection services, string dataFolder)
     {
         services.AddFluentUIComponents();
@@ -16,6 +16,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(new ExperimentLibrary(Path.Combine(dataFolder, "experiments")));
         services.AddSingleton(new NetworkFiles(Path.Combine(dataFolder, "exports")));
         services.AddSingleton(new OwnDigits(Path.Combine(dataFolder, "digits.json")));
+        services.AddSingleton(new TrainingStore(Path.Combine(dataFolder, "trained")));
+        services.AddSingleton<TrainingKeeper>();
         services.AddSingleton<WebLinks>();
         services.AddSingleton<ThemeState>();
         // one of each for the whole app, so a run carries on while another page is open

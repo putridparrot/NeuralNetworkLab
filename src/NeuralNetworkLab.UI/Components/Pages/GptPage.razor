@@ -35,6 +35,8 @@
         </Field>
     </div>
 
+    <OpenedNote Page="Gpt" Steps="@(Now?.Steps ?? 0)" Learnt="@OpenedNote.Count(Now?.Steps ?? 0, "step")" Address="/gpt" />
+
     <div class="gp-columns">
         <div class="nl-stack">
             <div class="nl-card nl-stack">

@@ -51,6 +51,31 @@ public sealed class LabState : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Opens a saved experiment, trained as far as it was. Gives back whether what it had learnt could be used.</summary>
+    public bool Open(ExperimentSpec spec, SavedRun? run)
+    {
+        TrainingSession? session = null;
+        try
+        {
+            session = run is null ? null : new TrainingSession(spec, from: run) { UnitsPerSecond = Speed };
+        }
+        catch (Exception e) when (e is InvalidDataException or ArgumentException)
+        {
+            // from another version, or changed by hand: the settings can still be used
+        }
+
+        if (session is null)
+        {
+            Change(spec);
+            return false;
+        }
+
+        Session.Dispose();
+        (Spec, Session) = (spec.Normalised(), session);
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Back to untrained weights, with the same settings.</summary>
     public void Reset()
     {

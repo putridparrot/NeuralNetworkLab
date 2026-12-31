@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using NeuralNetworkLab.Training;
 
 namespace NeuralNetworkLab.Services;
@@ -6,6 +8,10 @@ namespace NeuralNetworkLab.Services;
 /// <summary>Saved experiments: a JSON file each in ~/.neuralnetworklab/experiments, so they can be shared by copying.</summary>
 public sealed class ExperimentLibrary(string folder)
 {
+    // next to the settings in the file, where versions that don't know about it take no notice
+    private const string Trained = "Trained";
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+
     public string Folder { get; } = folder;
 
     public IReadOnlyList<string> Names()
@@ -23,7 +29,8 @@ public sealed class ExperimentLibrary(string folder)
     }
 
     /// <summary>Saves under a name, replacing one with the same name. Gives back what went wrong, or null.</summary>
-    public string? Save(string name, ExperimentSpec spec)
+    /// <param name="run">What it has learnt, or null if it hasn't.</param>
+    public string? Save(string name, ExperimentSpec spec, SavedRun? run = null)
     {
         name = name.Trim();
         if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.StartsWith('.') || name.IndexOfAny(['/', '\\', ':']) >= 0)
@@ -34,7 +41,15 @@ public sealed class ExperimentLibrary(string folder)
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileFor(name), spec.ToJson());
+            var text = spec.ToJson();
+            if (run is not null)
+            {
+                var file = JsonNode.Parse(text)!.AsObject();
+                file[Trained] = JsonSerializer.SerializeToNode(run, Json);
+                text = file.ToJsonString(Json);
+            }
+
+            File.WriteAllText(FileFor(name), text);
             return null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -52,6 +67,19 @@ public sealed class ExperimentLibrary(string folder)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             return (null, $"Couldn't open {name}: {e.Message}");
+        }
+    }
+
+    /// <summary>What a saved experiment had learnt, or null if there's nothing that can be read.</summary>
+    public SavedRun? LoadTrained(string name)
+    {
+        try
+        {
+            return JsonNode.Parse(File.ReadAllText(FileFor(name)))?[Trained].Deserialize<SavedRun>(Json);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or NotSupportedException)
+        {
+            return null;
         }
     }
 

@@ -126,13 +126,18 @@ internal static class Shots
             await p.Select("Speed", "2"); await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1000", 60, "1,000 games"); await p.Click("⏸ Pause");
             await p.Eval("(async () => { for (let i = 0; i < 100 && parseInt(document.querySelector('.pl-caught').innerText) < 98; i++) { [...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == 'One game').click(); await new Promise(r => setTimeout(r, 200)); } })()"); // it has its ups and downs
             await p.Wait("parseInt(document.querySelector('.pl-caught').innerText) >= 98", 25, "98% caught");
-            await p.Wait("/row [4-6]/.test(document.querySelector('.pl-game svg').getAttribute('aria-label'))", 10, "the ball half way down"); await p.Click("Freeze this game");
+            await p.Eval("[...document.querySelectorAll('.nl-chip')].find(b => b.textContent.trim() == 'Play without learning').click()"); await p.Wait("/row [4-6]/.test(document.querySelector('.pl-game svg').getAttribute('aria-label'))", 10, "the ball half way down"); await p.Eval("[...document.querySelectorAll('.nl-chip')].find(b => b.textContent.trim() == 'Stop playing').click()");
         }),
         new("remember", "/remember", async p =>
         {
             await p.Eval("document.querySelector('[aria-label=\"Put T on the grid\"]').click()"); await p.Click("Damage it"); await p.Wait("!document.querySelector('.rc-status').innerText.includes('✓')", 5, "some damage");
             await p.Eval("(async () => { for (let i = 0; i < 25; i++) { [...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == 'One neuron').click(); await new Promise(r => setTimeout(r, 60)); } })()");
             await p.WaitForText("after 25 turns", 10);
+        }),
+        new("remember-how", "/remember", async p =>
+        {
+            await p.Eval("document.querySelector('[aria-label=\"Put T on the grid\"]').click()"); await p.Click("Damage it"); await Task.Delay(500);
+            await p.Eval("document.querySelector('.rc-how').scrollIntoView({ block: 'end' })");
         }),
         new("remember-lost", "/remember", async p =>
         {

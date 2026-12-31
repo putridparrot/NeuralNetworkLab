@@ -24,3 +24,7 @@
 .rc-picture:hover { border-color: var(--nl-axis); opacity: 1; }
 .rc-mark { display: block; min-height: 16px; color: var(--nl-ok); }
 .rc-mark.lost { color: var(--nl-bad); font-weight: 600; }
+.rc-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 28px; }
+.rc-steps h3 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+.rc-steps p { margin: 0; line-height: 1.5; }
+.rc-steps .rc-sum { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--nl-s1); min-height: 42px; }

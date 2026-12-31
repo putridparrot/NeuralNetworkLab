@@ -83,7 +83,7 @@ public static class TrainingAdvisor
             }
             else if (!Solved(now) && history.Count >= 60 && recent[0] - recent[^1] < 0.002 * recent[0])
             {
-                advice.Add(Stuck(spec));
+                advice.Add(Stuck(now, spec));
             }
         }
 
@@ -108,8 +108,26 @@ public static class TrainingAdvisor
     public static bool Solved(TrainingSnapshot now) =>
         (now.TestAccuracy ?? now.TrainAccuracy) is { } accuracy ? accuracy >= 0.97 && now.TrainAccuracy >= 0.97 : (now.TestLoss ?? now.TrainLoss) < 0.005;
 
-    private static Advice Stuck(ExperimentSpec spec)
+    private static Advice Stuck(TrainingSnapshot now, ExperimentSpec spec)
     {
+        // whether it has been given what a straight line needs
+        var straight = Problem.IsStraight(spec.Problem) && spec.Features.Contains(InputFeature.X1)
+            && (spec.Group == ProblemGroup.Curve || spec.Problem == ProblemKind.GateNot || spec.Features.Contains(InputFeature.X2));
+
+        // even the true curve would be out by the noise. With few points the loss can be some way either side of that
+        if (spec.Group == ProblemGroup.Curve && (straight || spec.HiddenLayers.Count > 0) && (now.TestLoss ?? now.TrainLoss) < 1.5 * spec.Noise * spec.Noise)
+        {
+            return new Advice(AdviceLevel.Good, "As good as it gets",
+                "The loss has levelled off, and what's left is about the size of the noise. That's random, so no network could predict it.", "noise");
+        }
+
+        if (straight && spec.HiddenLayers.Count == 0)
+        {
+            return new Advice(AdviceLevel.Info, "Levelled off",
+                "The loss has stopped falling. A straight line suits this problem, so a hidden layer is unlikely to help. " + (spec.Problem == ProblemKind.Blobs
+                    ? "Where the groups overlap, no line can sort every point." : "Try a different learning rate."), "loss");
+        }
+
         var noBend = spec.HiddenLayers.Count == 0 && spec.Group is not (ProblemGroup.Table or ProblemGroup.Csv or ProblemGroup.Forecast);
         return noBend
             ? new Advice(AdviceLevel.Info, "Stuck: no hidden layer",

@@ -74,7 +74,26 @@ public sealed class NewPagesTests : IAsyncLifetime
     {
         var game = Get<GameState>();
         var page = _context.Render<PlayPage>();
-        page.WaitForAssertion(() => Assert.True(page.Find(".pl-result").TextContent != "Playing…")); // it gets to the end of a game
+        string Board() => page.Find(".pl-game svg").GetAttribute("aria-label")!;
+        var still = Board();
+        await Task.Delay(600); // three turns, if it were playing
+        Assert.Equal((still, "Paused"), (Board(), page.Find(".pl-result").TextContent));
+
+        await page.InvokeAsync(() => page.FindAll(".nl-chip").Single(b => b.TextContent == "Play without learning").Click());
+        page.WaitForAssertion(() => Assert.Contains(page.Find(".pl-result").TextContent, new[] { "✓ Caught", "✗ Missed" })); // it gets to the end of a game
+        Assert.Equal(0, game.Session.Current.Games);
+        await page.InvokeAsync(() => page.FindAll(".nl-chip").Single(b => b.TextContent == "Stop playing").Click());
+
+        await page.InvokeAsync(() => page.Find(".nl-run").Click());
+        still = Board();
+        page.WaitForAssertion(() => Assert.NotEqual(still, Board()));
+        await page.InvokeAsync(() => page.Find(".nl-run").Click());
+        await Task.Delay(300);
+        still = Board();
+        await Task.Delay(600);
+        Assert.Equal(still, Board()); // Pause stops the game too
+
+        await page.InvokeAsync(game.Reset);
         game.Session.StepGame();
         page.WaitForAssertion(() => Assert.Equal("1", page.Find(".nl-stat b").TextContent));
 
@@ -103,9 +122,9 @@ public sealed class NewPagesTests : IAsyncLifetime
 
         var steps = _context.Render<StepsPage>();
         Assert.Equal(12, steps.FindAll(".st-line").Count(l => l.TextContent.Contains("reads")));
-        steps.FindAll(".st-stage")[2].Click();
+        await steps.InvokeAsync(() => steps.FindAll(".st-stage")[2].Click()); // waits its turn: the Lab page is refreshing too
         Assert.Contains("backpropagation through time", steps.Markup);
-        steps.FindAll(".st-stage")[3].Click();
+        await steps.InvokeAsync(() => steps.FindAll(".st-stage")[3].Click());
         Assert.Contains("memory 1", steps.Markup);
     }
 

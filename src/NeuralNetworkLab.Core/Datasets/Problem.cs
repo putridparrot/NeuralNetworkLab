@@ -76,6 +76,10 @@ public static class Problem
     /// <summary>Problems that can have more than two classes.</summary>
     public static bool HasClasses(ProblemKind kind) => kind is ProblemKind.Blobs or ProblemKind.Spirals;
 
+    /// <summary>Problems that one straight line solves, or as nearly as anything could, so a hidden layer isn't needed.</summary>
+    public static bool IsStraight(ProblemKind kind) => kind is ProblemKind.NoisyLine or ProblemKind.Blobs
+        or ProblemKind.GateNot or ProblemKind.GateAnd or ProblemKind.GateOr or ProblemKind.GateNand or ProblemKind.GateNor;
+
     /// <summary>Problems made from random points (so noise, sample count and a test set mean something).</summary>
     public static bool IsGenerated(ProblemKind kind) => Group(kind) is ProblemGroup.Classification or ProblemGroup.Curve;
 }

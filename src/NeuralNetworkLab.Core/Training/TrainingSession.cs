@@ -26,6 +26,7 @@ public sealed class TrainingSession : BackgroundTrainer
     private int _epoch;
     private long _steps;
     private bool _diverged;
+    private bool _changedByHand;
     private Optimiser _optimiser;
     private OptimiserKind _optimiserKind;
     private (double Loss, double? Accuracy) _train;
@@ -33,7 +34,9 @@ public sealed class TrainingSession : BackgroundTrainer
     private volatile ExperimentSpec _spec;
     private volatile TrainingSnapshot _current;
 
-    public TrainingSession(ExperimentSpec spec, Dataset? dataset = null, DenseNetwork? network = null)
+    /// <param name="from">What to carry on from, saved from a session with the same settings.</param>
+    /// <exception cref="InvalidDataException"><paramref name="from"/> is from another network, or damaged.</exception>
+    public TrainingSession(ExperimentSpec spec, Dataset? dataset = null, DenseNetwork? network = null, SavedRun? from = null)
     {
         _spec = dataset is null ? spec.Normalised() : spec;
         Data = dataset ?? DatasetBuilder.Build(_spec);
@@ -47,8 +50,22 @@ public sealed class TrainingSession : BackgroundTrainer
         _optimiser = Optimiser.Create(_optimiserKind);
         _gradientSizes = new double[_network.Layers.Count];
         _dead = [.. _network.Layers.Select(_ => Array.Empty<int>())];
+        if (from is not null)
+        {
+            from.CopyTo(_network.Parameters);
+            (_optimiserKind, _optimiser) = (from.Optimiser, from.RestoreOptimiser(_network.Parameters));
+            (_epoch, _steps, _historyEvery) = (from.Epoch, from.Steps, from.HistoryEvery);
+            _history.AddRange(from.History);
+            _random = new Random(unchecked(_spec.Seed + (int)_steps)); // not the same order all over again
+            _changedByHand = true;
+        }
+
         Evaluate();
-        Record();
+        if (from is null)
+        {
+            Record();
+        }
+
         _current = Snapshot();
     }
 
@@ -64,6 +81,15 @@ public sealed class TrainingSession : BackgroundTrainer
     /// new session: see <see cref="ExperimentSpec.NeedsRestart"/>.
     /// </summary>
     public void Update(ExperimentSpec spec) => _spec = spec;
+
+    /// <summary>What it has learnt, to carry on from another time, or null if there's nothing worth keeping.</summary>
+    public SavedRun? Save()
+    {
+        SavedRun? saved = null;
+        WithState(() => saved = _diverged || (_steps == 0 && !_changedByHand) ? null
+            : SavedRun.Of(_network.Parameters, _optimiserKind, _optimiser, _steps, _epoch, _history, _historyEvery));
+        return saved;
+    }
 
     /// <summary>One batch, then stop.</summary>
     public void StepBatch()
@@ -120,6 +146,8 @@ public sealed class TrainingSession : BackgroundTrainer
         {
             target.Biases[neuron, 0] = value;
         }
+
+        _changedByHand = true;
 
         Evaluate();
     });

@@ -8,20 +8,31 @@ using NeuralNetworkLab.Training;
 namespace NeuralNetworkLab.Services;
 
 /// <summary>What the Digits page is working on.</summary>
-public sealed class DigitsState : IDisposable
+public sealed class DigitsState : TrainedPage
 {
+    private sealed record Saved(ExperimentSpec Spec, SavedRun Run);
+
     private TrainingSession? _session;
+    private SavedRun? _saved;
 
     /// <param name="own">The user's drawings to learn from too.</param>
-    public DigitsState(OwnDigits? own = null)
+    /// <param name="store">Where to keep what it learns.</param>
+    public DigitsState(OwnDigits? own = null, TrainingStore? store = null) : base(store ?? new TrainingStore(), "digits")
     {
+        if (Store.Open<Saved>(Name) is { Spec: not null, Run: not null } saved)
+        {
+            (Spec, _saved) = (saved.Spec, saved.Run);
+        }
+
         Own = own ?? new OwnDigits();
         Own.Changed += () => _session?.AlsoLearn(Own.Examples, OwnDigits.Times);
     }
 
     public OwnDigits Own { get; }
 
-    public ExperimentSpec Spec { get; private set; } = new()
+    public ExperimentSpec Spec { get; private set; } = Usual;
+
+    private static ExperimentSpec Usual => new()
     {
         HiddenLayers = [new LayerSpec(24, ActivationKind.ReLU)],
         OutputActivation = ActivationKind.Softmax,
@@ -33,7 +44,7 @@ public sealed class DigitsState : IDisposable
     };
 
     /// <summary>Made on first use: loading the digits takes a moment.</summary>
-    public TrainingSession Session => _session ??= Create();
+    public TrainingSession Session => _session ?? Make();
 
     /// <summary>The digits with the user's own among them, for a sweep.</summary>
     public Dataset Data => Own.All.Count == 0 ? DigitsDataset.Load()
@@ -61,22 +72,43 @@ public sealed class DigitsState : IDisposable
         }
     }
 
-    public void Reset()
+    public void Reset() => StartAgain(() =>
     {
         _session?.Dispose();
-        _session = null;
-    }
+        (_session, _saved) = (null, null);
+    });
 
-    public void Dispose() => _session?.Dispose();
+    protected override object? Progress => _session is { } session ? (session.Current.Steps, Spec) : null;
 
-    private TrainingSession Create()
+    protected override bool Save() => _session?.Save() is { } run && Store.Save(Name, new Saved(Spec, run));
+
+    public override void Dispose() => _session?.Dispose();
+
+    private TrainingSession Make()
     {
-        var session = new TrainingSession(Spec, DigitsDataset.Load());
-        if (Own.All.Count > 0)
+        lock (Gate)
         {
-            session.AlsoLearn(Own.Examples, OwnDigits.Times);
-        }
+            if (_session is not null)
+            {
+                return _session;
+            }
 
-        return session;
+            var data = DigitsDataset.Load();
+            var saved = _saved;
+            _saved = null;
+            var session = Carry(saved, run => new TrainingSession(Spec, data, from: run), () =>
+            {
+                Spec = saved is null ? Spec : Usual; // what was saved is no use, and that may be why
+                return new TrainingSession(Spec, data);
+            });
+            if (Own.All.Count > 0)
+            {
+                session.AlsoLearn(Own.Examples, OwnDigits.Times);
+            }
+
+            _session = session;
+            IsKept();
+            return session;
+        }
     }
 }
