@@ -38,6 +38,7 @@
     <a href="#warnings">When it goes wrong</a>
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
+    <a href="#fool">Fool the digit reader</a>
     <a href="#noise">Draw from noise</a>
     <a href="#play">Learn to play</a>
     <a href="#remember">Remember shapes</a>
@@ -320,9 +321,24 @@
     <p>The redrawn digits are smudged, because two numbers can't hold much. After 20 epochs the loss is about 0.038, where always drawing the average digit would give 0.074. With <b>Numbers</b> at 8 it's about 0.016, but then there's no flat map to look at.</p>
 </section>
 
+<section id="fool">
+    <h2>Fool the digit reader</h2>
+    <p class="soft">This is new, and isn't in version 0.8.0. It will be in the next one.</p>
+    <p>A network can be sure and wrong. <b>Fool it</b>, on the Digits page, finds a small change to a picture that makes the network read it as another digit. It's learning turned round: the weights stay as they are, and the picture changes.</p>
+    <ol>
+        <li>Train the network for about 20 epochs, here or under <b>Recognise them</b>. It's the same one.</li>
+        <li>Look at the three pictures: the digit, the change, and the two together. Press <kbd>Another digit</kbd> for a different one, or <kbd>My drawing</kbd> to use your own.</li>
+        <li>Under <b>Make it say</b>, pick the answer you want. <b>Easiest</b> picks whichever takes the smallest change.</li>
+        <li>Drag <b>How much of the change</b> past 100%, and it becomes surer of its wrong answer.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/digits-fool.webp" title="Open full size"><picture><source srcset="img/screens/digits-fool-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-fool.webp" width="2880" height="1800" alt="The Fool the digit reader page: a 7, the change made to it, and the changed picture, which the network is 98% sure is a 4" loading="lazy"></picture></a><figcaption>The same 7, with one and a half times the change it takes. The network is now 98% sure it's a 4.</figcaption></figure>
+    <p>We tried it on the first 100 test digits, with networks trained for 20 epochs. It fooled them on every digit they'd read correctly, by altering each pixel by about 4% on average. Random changes of the same size didn't fool them once. Turning on filters didn't help.</p>
+    <p>These pictures have only 64 pixels, so you can see the change if you look. In a large photo it can be too small to notice, which is why it matters for things like reading road signs.</p>
+</section>
+
 <section id="noise">
     <h2>Draw from noise</h2>
-    <p>The third view on the Digits page is a small <b>diffusion model</b>, the idea behind most image generators. It learns to see a digit through noise. Then it's given nothing but noise, and draws a digit by clearing it away a little at a time.</p>
+    <p>The last view on the Digits page is a small <b>diffusion model</b>, the idea behind most image generators. It learns to see a digit through noise. Then it's given nothing but noise, and draws a digit by clearing it away a little at a time.</p>
     <ol>
         <li>Press <kbd>▶ Run</kbd> and watch the ten drawings. After about 1,000 batches, a few seconds, they're clearly digits. Give it 5,000 or so for more variety, then pause.</li>
         <li>Under <b>Watch it draw</b>, ask for a digit. The first picture is the drawing so far, and the second is what the network thinks it will turn out to be. Drag <b>Go</b> to move through it slowly.</li>

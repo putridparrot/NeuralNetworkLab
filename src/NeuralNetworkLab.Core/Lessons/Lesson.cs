@@ -14,7 +14,7 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
-/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/digits/noise", "/play", "/remember" or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/fool", "/digits/map", "/digits/noise", "/play", "/remember" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -169,6 +169,19 @@ public static class LessonLibrary
                 "Some filters light up along upright strokes, others along level or sloping ones, or at edges. Nobody told them to look for those. Some are harder to put into words."),
             new("One run can be lucky. Go to the Sweep page, start from Digits, choose Filters as the setting to try and press Run.",
                 "Each number of filters is tried from several seeds. More filters score better, but take longer to train. Look at how much the dots for Off and 4 overlap: with one run of each, you could have been misled.")
+        ]),
+        new("fool", "Fooling a network", "Can it be sure and wrong?", "/digits/fool", ["adversarial", "backpropagation", "softmax"],
+        [
+            new("If the network isn't trained yet, press Run and pause after about 20 epochs. Then look at the three pictures.",
+                "A small change to the picture, and it reads it as another digit. The weights didn't change at all."),
+            new("Drag How much of the change to 150%, then to 0 and slowly back up. Watch the bars.",
+                "At 100% it's torn between two answers. A little further and it's sure of the wrong one. How sure it is only says how it compares the ten digits, not whether it's right."),
+            new("Look at Would any change do?, and press Another random change a few times.",
+                "A random change of the same size hardly ever fools it. Networks cope well with ordinary smudges. It takes a change worked out from its own weights."),
+            new("Pick other digits for it to say, and see how much each one alters the pixels.",
+                "Some are much easier than others. The easiest is often a digit that looks a bit like the one in the picture."),
+            new("Go to Recognise them, set Filters to 16 and train it for about 20 epochs. Then come back and look at Is it only this one?",
+                "It reads more digits right, but it's about as easy to fool. A better score doesn't make a network harder to trick, which matters when one is used for something like reading road signs.")
         ]),
         new("redraw", "Squeeze and redraw", "Can it learn without being told anything?", "/digits/map", ["autoencoder", "guessing"],
         [

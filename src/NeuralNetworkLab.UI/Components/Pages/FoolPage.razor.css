@@ -1,0 +1,13 @@
+.fl-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .fl-columns { grid-template-columns: 1fr; } }
+.fl-network { flex: 1; min-width: 240px; align-self: center; }
+.fl-digit { min-width: 30px; }
+.nl-chip:disabled { opacity: 0.4; cursor: default; }
+.fl-pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 620px; }
+figure { margin: 0; }
+figcaption { display: flex; flex-direction: column; margin-top: 4px; font-size: 13px; }
+figcaption b { font-size: 15px; }
+img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 2px solid var(--nl-axis); border-radius: 4px; display: block; box-sizing: border-box; }
+.fooled img { border-color: var(--nl-negative); }
+.fl-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.fl-chance { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }

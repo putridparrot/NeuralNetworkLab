@@ -177,6 +177,42 @@ public sealed class NewPagesTests : IAsyncLifetime
         page.WaitForAssertion(() => Assert.NotEqual(noisy, page.FindAll(".df-learn img")[1].GetAttribute("src")));
     }
 
+    [Fact]
+    public async Task ItCanBeFooled()
+    {
+        var digits = Get<DigitsState>();
+        Get<LabState>().StartLesson(LessonLibrary.Find("fool"));
+        var page = _context.Render<FoolPage>();
+        page.WaitForAssertion(() => Assert.Contains("nothing to fool yet", page.Markup));
+        Assert.Contains("Step 1 of 5", page.Markup);
+        Assert.Empty(page.FindAll(".fl-fooled"));
+
+        await Task.Run(() =>
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                digits.Session.StepEpoch();
+            }
+        });
+        page.WaitForAssertion(() => Assert.Contains("It has had 5 epochs", page.Markup));
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".fl-fooled")));
+        page.WaitForAssertion(() => Assert.Contains("It says 7", page.Find(".fl-pictures").TextContent));
+        Assert.DoesNotContain("nothing to fool yet", page.Markup);
+
+        await page.InvokeAsync(() => page.Find("[aria-label='Make it say 3']").Click());
+        page.WaitForAssertion(() => Assert.Equal("Now it says 3", page.Find(".fl-says").TextContent));
+        await page.InvokeAsync(() => page.Find("input[title='How much of the change']").Input("0"));
+        page.WaitForAssertion(() => Assert.Equal("Now it says 7", page.Find(".fl-says").TextContent));
+        Assert.Equal("0", page.Find(".fl-chances").TextContent); // no change at all, so none of them could
+
+        await page.InvokeAsync(() => page.FindAll(".nl-chip").Single(b => b.TextContent == "My drawing").Click());
+        page.WaitForAssertion(() => Assert.Contains("Draw a digit to change", page.Markup));
+        await page.InvokeAsync(() => page.Find(".dp").PointerDown(new PointerEventArgs { OffsetX = 100, OffsetY = 40 }));
+        await page.InvokeAsync(() => page.Find(".dp").PointerMove(new PointerEventArgs { OffsetX = 110, OffsetY = 180 }));
+        page.WaitForAssertion(() => Assert.Equal(3, page.FindAll(".fl-pictures img").Count));
+        Assert.DoesNotContain("really a", page.Markup); // nobody has said what it is
+    }
+
     [Theory]
     [InlineData("redraw", typeof(DigitMapPage))]
     [InlineData("play", typeof(PlayPage))]

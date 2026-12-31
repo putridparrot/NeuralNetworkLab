@@ -12,23 +12,29 @@ internal static class Program
     {
         // serves _content/* from the static web assets manifest when running from a build output
         var builder = PhotinoBlazorAppBuilder.CreateDefault(StaticWebAssetsFileProvider.Create(WebRoot()), args);
-        var checking = args.Contains("--check");
-        builder.Services.AddNeuralNetworkLabUI(checking ? Path.Combine(Path.GetTempPath(), "neuralnetworklab-check") : AppIdentity.DataFolder);
+        var checking = args.Contains("--check") || args.Contains("--check-again");
+        if (args.Contains("--check"))
+        {
+            StartupCheck.Forget();
+        }
+
+        builder.Services.AddNeuralNetworkLabUI(checking ? StartupCheck.Folder : AppIdentity.DataFolder);
         builder.RootComponents.Add<Routes>("#app");
         if (checking)
         {
             builder.RootComponents.Add<StartupCheck>("body::after");
-            StartupCheck.StartWatching();
+            StartupCheck.StartWatching(again: args.Contains("--check-again"));
         }
 
         var app = builder.Build();
         var keeper = app.Services.GetRequiredService<TrainingKeeper>();
-        if (!checking)
+        if (!checking) // when checking, only closing the window saves, so it can tell whether that works
         {
             keeper.Start();
         }
 
         var settings = checking ? new WindowSettings() : WindowSettings.Load();
+        StartupCheck.Close = () => app.MainWindow.Close();
         var window = app.MainWindow
             .SetLogVerbosity(0) // it would write every message to the console, several a second
             .SetTitle(AppIdentity.DisplayName)
@@ -58,8 +64,9 @@ internal static class Program
             if (!checking)
             {
                 WindowSettings.Save(window);
-                keeper.KeepAll();
             }
+
+            keeper.KeepAll();
 
             return false; // allow the window to close
         });

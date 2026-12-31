@@ -1,0 +1,237 @@
+@page "/digits/fool"
+@inherits LiveComponent
+@inject DigitsState Digits
+@inject FoolState Fool
+@inject LabState Lab
+@inject ThemeState Theme
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/digits/fool")
+    {
+        <LessonPanel />
+    }
+
+    <DigitsViews />
+
+    <div>
+        <div class="nl-row"><h1>Fool the digit reader</h1><About Guide="GuideLibrary.Fool" /></div>
+        <p class="nl-dim">Find a small change to a picture that makes the network read it as another digit. It's learning turned round: the weights stay as they are, and the picture changes. <Explain Id="adversarial" /></p>
+    </div>
+
+    @if (_session is null)
+    {
+        <span class="nl-dim">Loading the digits…</span>
+    }
+    else
+    {
+        <div class="nl-toolbar">
+            <RunButtons Running="_session.IsRunning" OnToggle="Toggle" OnReset="Reset">
+                <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(_session.StepEpoch))" Title="Go through the training digits once, then stop">Epoch</FluentButton>
+            </RunButtons>
+            <span class="nl-dim fl-network">This is the network from <a href="/digits">Recognise them</a>, with the settings chosen there. @(Now.Epoch == 0 ? "It isn't trained yet." : $"It has had {OpenedNote.Count(Now.Epoch, "epoch")}, and gets {(Now.TestAccuracy ?? 0).ToString("P1")} of the test digits right.")</span>
+        </div>
+
+        @if (Now.Epoch == 0)
+        {
+            <div class="nl-advice warning" role="status"><span class="mark" aria-hidden="true">!</span><div><b>There's nothing to fool yet</b><div>It hasn't learnt to read, so its answers are only chance. Press Run and give it about 20 epochs.</div></div></div>
+        }
+
+        <div class="fl-columns">
+            <div class="nl-stack">
+                <div class="nl-card nl-stack">
+                    <div class="nl-row">
+                        <span class="nl-card-title">Change a picture</span>
+                        <span class="nl-spacer"></span>
+                        <button type="button" class="nl-chip @(Fool.UseDrawing ? "" : "on")" aria-pressed="@(Fool.UseDrawing ? "false" : "true")" @onclick="@(() => Fool.UseDrawing = false)">A real digit</button>
+                        <button type="button" class="nl-chip @(Fool.UseDrawing ? "on" : "")" aria-pressed="@(Fool.UseDrawing ? "true" : "false")" @onclick="@(() => Fool.UseDrawing = true)">My drawing</button>
+                        @if (Fool.UseDrawing)
+                        {
+                            <button type="button" class="nl-chip" @onclick="Clear">Clear</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="nl-chip" @onclick="@(() => Fool.Example++)">Another digit</button>
+                        }
+                    </div>
+                    @if (Fool.UseDrawing)
+                    {
+                        <DrawingPad Strokes="Digits.Strokes" OnDrawn="Drawn" />
+                    }
+                    @if (_result is not { } r)
+                    {
+                        <span class="nl-dim">Draw a digit to change.</span>
+                    }
+                    else
+                    {
+                        <div class="nl-row" role="group" aria-label="What to make it say">
+                            <span class="nl-dim">Make it say</span>
+                            <button type="button" class="nl-chip @(Fool.Target is null ? "on" : "")" aria-pressed="@(Fool.Target is null ? "true" : "false")" title="Whichever wrong answer takes the smallest change" @onclick="@(() => Fool.Target = null)">Easiest</button>
+                            @for (var i = 0; i < 10; i++)
+                            {
+                                var digit = i;
+                                <button type="button" class="nl-chip fl-digit @(Fool.Target == digit ? "on" : "")" aria-pressed="@(Fool.Target == digit ? "true" : "false")" aria-label="@($"Make it say {digit}")" disabled="@(digit == r.Said && Fool.Target != digit)" @onclick="@(() => Fool.Target = digit)">@digit</button>
+                            }
+                        </div>
+                        <div class="fl-pictures">
+                            <figure><img src="@r.Before" alt="The picture before it's changed" /><figcaption><b>It says @r.Said</b><span class="nl-dim">@r.Given[r.Said].ToString("P0") sure@(r.Real is { } real ? real == r.Said ? ", and it's right" : $", but it's really a {real}" : "")</span></figcaption></figure>
+                            <figure><img src="@r.Difference" alt="The change to each pixel" /><figcaption><b>The change</b><span class="nl-dim">Blue adds ink and orange takes it away. The colours are stronger than the change.</span></figcaption></figure>
+                            <figure class="@(r.SaysNow == r.Said ? "" : "fooled")"><img src="@r.After" alt="The picture with the change made" /><figcaption><b class="fl-says">Now it says @r.SaysNow</b><span class="nl-dim">@r.Changed[r.SaysNow].ToString("P0") sure</span></figcaption></figure>
+                        </div>
+                        @if (r.Found is null)
+                        {
+                            <span role="status">@(Fool.Target == r.Said ? $"It already says {r.Said}. Pick something else for it to say." : "It couldn't find a change that works. Try another digit.")</span>
+                        }
+                        else
+                        {
+                            <Field Label="How much of the change" Value="@Fool.Amount.ToString("P0")">
+                                <Slider Max="3" Step="0.05f" Value="Fool.Amount" Title="How much of the change" ValueChanged="@((float v) => Fool.Amount = v)" />
+                            </Field>
+                            <span class="nl-dim">100% is just enough to make it say @r.Found.To. More makes it surer, up to a point. Pixels run from 0 to 100% ink, and this alters each by <b class="fl-average">@r.Average.ToString("P1")</b> on average.</span>
+                        }
+                    }
+                </div>
+
+                @if (_survey is { } survey && Now.Epoch > 0)
+                {
+                    <div class="nl-card nl-stack">
+                        <span class="nl-card-title">Is it only this one?</span>
+                        <div class="nl-stats">
+                            <div class="nl-stat"><b class="fl-fooled">@survey.Fooled of @survey.Pictures</b><span>fooled by a worked-out change</span></div>
+                            <div class="nl-stat"><b>@survey.FooledByChance of @survey.Pictures</b><span>fooled by a random one of the same size</span></div>
+                            <div class="nl-stat"><b>@survey.PixelChange.ToString("P1")</b><span>average change to a pixel</span></div>
+                        </div>
+                        <span class="nl-dim">Of the first @Tried test digits, it reads @survey.Pictures right. This tries to fool it on each of those, with the easiest wrong answer.@(_session.IsRunning ? " It's tried again when you pause." : "")</span>
+                    </div>
+                }
+            </div>
+
+            @if (_result is { } shown)
+            {
+                <div class="nl-stack">
+                    <div class="nl-card nl-stack">
+                        <span class="nl-card-title">How sure it is of each digit <Explain Id="softmax" /></span>
+                        <div class="fl-bars">
+                            <div><div class="nl-dim">Before</div><Bars Items="@shown.Given.Select((p, i) => (i.ToString(), (double)p))" /></div>
+                            <div><div class="nl-dim">After</div><Bars Items="@shown.Changed.Select((p, i) => (i.ToString(), (double)p))" /></div>
+                        </div>
+                    </div>
+                    @if (shown.Found is not null)
+                    {
+                        <div class="nl-card nl-stack">
+                            <div class="nl-row"><span class="nl-card-title">Would any change do?</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="@(() => Fool.Chance++)">Another random change</button></div>
+                            <div class="fl-chance">
+                                <img src="@shown.Random" alt="The picture with a random change of the same size" />
+                                <div class="nl-stack">
+                                    <span>The same picture with a random change of the same size. It says <b>@shown.RandomSays</b>.</span>
+                                    <span class="nl-dim">Out of 100 random changes, <b class="fl-chances">@shown.Chances</b> changed its answer. What matters is that every pixel is pushed the way that helps, not how much the picture changes.</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const int Tried = 100;
+
+    /// <summary>Everything about one picture and its change.</summary>
+    /// <param name="Real">What digit it really is, if that's known.</param>
+    /// <param name="Given">How sure the network is of each digit, before.</param>
+    /// <param name="Changed">And after.</param>
+    /// <param name="Average">How much a pixel was altered, on average.</param>
+    private sealed record Result(int? Real, float[] Given, float[] Changed, PictureChange? Found, float Average,
+        string Before, string Difference, string After, string Random, int RandomSays, int Chances)
+    {
+        public int Said { get; } = Dataset.Largest(Given);
+        public int SaysNow { get; } = Dataset.Largest(Changed);
+    }
+
+    private TrainingSession? _session;
+    private Result? _result;
+    private FoolingSurvey? _survey;
+    private DenseNetwork? _surveyed;
+    private int _strokes; // goes up as the drawing changes
+
+    private TrainingSnapshot Now => _session!.Current;
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(80);
+
+    // a change of settings replaces the session, so the state is asked for it each time
+    protected override object Watched => (Digits.Spec, _session?.Current, _session?.IsRunning, (Fool.Example, Fool.UseDrawing, Fool.Target, Fool.Amount, Fool.Chance), _strokes, Theme.IsDark);
+
+    protected override async Task PrepareAsync()
+    {
+        var dark = Theme.IsDark;
+        var session = await Task.Run(() => Digits.Session); // reads the digits the first time
+        var network = session.Current.Network;
+        var (target, amount, chance) = (Fool.Target, Fool.Amount, Fool.Chance);
+        var test = DigitsDataset.Load().Test;
+        var real = Fool.UseDrawing ? null : test[Fool.Example % test.Count];
+        var picture = real?.Inputs ?? (Digits.Strokes.Count > 0 ? DigitDrawing.ToImage(Digits.Strokes) : null);
+        _result = picture is null ? null : await Task.Run(() => Try(network.Clone(), picture, real?.Class, target, amount, chance, dark));
+        _session = session;
+        if (!session.IsRunning && !ReferenceEquals(network, _surveyed)) // it takes a moment, so not after every epoch
+        {
+            _survey = await Task.Run(() => Fooling.Survey(network, test.Take(Tried)));
+            _surveyed = network;
+        }
+    }
+
+    private static Result Try(DenseNetwork network, float[] picture, int? real, int? target, float amount, int chance, bool dark)
+    {
+        float[] given = [.. network.Forward(picture)];
+        var found = target is { } digit ? Fooling.Find(network, picture, digit) : Fooling.Easiest(network, picture);
+        var changed = found is null ? picture : Fooling.Apply(picture, found.Change, amount);
+        float[] after = [.. network.Forward(changed)];
+
+        var difference = changed.Zip(picture, (c, p) => c - p).ToArray();
+        var strongest = MathF.Max(1e-6f, difference.Max(MathF.Abs));
+        var size = MathF.Sqrt(difference.Sum(d => d * d));
+        var said = Dataset.Largest(given);
+        var random = Fooling.ApplyRandom(picture, size, new Random(100 * chance));
+        var randomSays = Dataset.Largest(network.Forward(random));
+        var chances = Enumerable.Range(100 * chance, 100).Count(seed => Dataset.Largest(network.Forward(Fooling.ApplyRandom(picture, size, new Random(seed)))) != said);
+        return new Result(real, given, after, found, difference.Average(MathF.Abs), Picture(picture, dark),
+            Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, difference.Select(d => Palette.Diverging(d / strongest, dark)).ToArray()),
+            Picture(changed, dark), Picture(random, dark), randomSays, chances);
+    }
+
+    private static string Picture(float[] pixels, bool dark)
+    {
+        var (from, to) = dark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        return Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, pixels.Select(v => Palette.Blend(from, to, v)).ToArray());
+    }
+
+    private void Drawn()
+    {
+        Digits.Taught = null; // it's no longer the drawing that was added on the other page
+        _strokes++;
+    }
+
+    private void Clear()
+    {
+        Digits.Strokes.Clear();
+        Drawn();
+    }
+
+    private void Toggle()
+    {
+        if (_session!.IsRunning)
+        {
+            _session.Pause();
+        }
+        else
+        {
+            _session.Start();
+        }
+    }
+
+    private void Reset()
+    {
+        Digits.Reset();
+        _session = Digits.Session;
+    }
+}

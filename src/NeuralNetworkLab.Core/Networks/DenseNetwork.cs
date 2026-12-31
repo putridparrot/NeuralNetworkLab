@@ -105,6 +105,27 @@ public sealed class DenseNetwork
         Memory?.Backward(Layers[0]);
     }
 
+    /// <summary>
+    /// The same blame carried one step further, to the inputs: how much each one changes the answer. The weights'
+    /// gradients are left alone. Call after <see cref="Forward"/>.
+    /// </summary>
+    /// <param name="wanted">How much each output's sum counts, such as 1 for one to raise and -1 for one to lower.</param>
+    public float[] InputGradients(ReadOnlySpan<float> wanted)
+    {
+        if (Memory is not null)
+        {
+            throw new NotSupportedException("A network with a memory has no simple list of inputs to blame.");
+        }
+
+        wanted.CopyTo(Output.Deltas);
+        for (var l = Layers.Count - 2; l >= 0; l--)
+        {
+            Layers[l].CollectDeltas(Layers[l + 1]);
+        }
+
+        return Filters?.BlameForInputs(Layers[0]) ?? Enumerable.Range(0, InputCount).Select(Layers[0].BlameFor).ToArray();
+    }
+
     public void ClearGradients()
     {
         foreach (var p in Parameters)

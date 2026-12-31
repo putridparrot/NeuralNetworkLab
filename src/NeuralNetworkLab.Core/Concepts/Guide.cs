@@ -105,6 +105,12 @@ public static class GuideLibrary
         "The test score passes 90% within a few epochs, then creeps up to about 96%, or nearer 98% with 16 filters. The weight pictures start as random specks and pick up faint patterns. Your own drawings go wrong more often than the score suggests. When one does, say what it is and train a little further.",
         "Set Hidden layers to 0. It still does well, and each weight picture becomes a rough stencil of its digit. Then set Filters to 16 and see what changes.");
 
+    public static readonly Guide Fool = new("Fool the digit reader",
+        "The 1,797 test digits, which the network never trained on, or a drawing of your own. The network is the one from Recognise them.",
+        "Backpropagation normally says which way to move each weight to make the answer better. Here it says which way to move each pixel to make the answer you ask for more likely. The app changes the picture a little that way and looks again, until the network says it. Then it trims the change to just enough.",
+        "After about 20 epochs, it can nearly always be fooled. Changing each pixel by about 4% on average is usually enough, and a random change of the same size hardly ever works. These pictures have only 64 pixels, so you can see the change if you look. In a large photo it can be too small to see.",
+        "Drag How much of the change up to 150%. The network is now quite sure of its wrong answer, though you can usually still read the digit.");
+
     public static readonly Guide DigitMap = new("Squeeze and redraw",
         "The same 3,823 handwritten digits as the other view, with 1,797 more to test on. Here the network is never told which digit is which.",
         "It's given a picture as 64 numbers, squeezes it into two, and has to draw the same 64 again from those. The right answer is the picture itself.",
