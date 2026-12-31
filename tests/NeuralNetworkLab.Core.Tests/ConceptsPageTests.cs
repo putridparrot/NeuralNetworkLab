@@ -21,6 +21,7 @@ public class ConceptsPageTests
         ["skip-connections"] = ("guide.html#skips", "Try them in the Lab"),
         ["gradient"] = ("tutorial.html#learning", "Watch it find a straight line"),
         ["backpropagation"] = ("tutorial.html#hidden", "Write it in C#"),
+        ["activation"] = ("guide.html#activations", "Try a value on their graphs"),
         ["fine-tuning"] = ("guide.html#teach", "Teach it your handwriting"),
         ["filters"] = ("tutorial.html#filters", "Write them in C#"),
         ["pooling"] = ("guide.html#filters", "Try it on real handwriting"),

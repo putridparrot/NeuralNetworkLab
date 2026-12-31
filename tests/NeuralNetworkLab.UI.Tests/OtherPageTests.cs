@@ -113,6 +113,35 @@ public sealed class OtherPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public void AValueCanBeTriedOnEveryActivation()
+    {
+        var page = _context.Render<ConceptsPage>();
+        AngleSharp.Dom.IElement Graph(string name) => page.Find($"#activation section[aria-label='{name}']");
+        void Type(string z) => page.Find("input[aria-label='Value of z']").Input(z);
+        Assert.Equal(7, page.FindAll("#activation .ag-one").Count);
+
+        Type("-3");
+        Assert.Equal(("0", "Off"), (Graph("ReLU").QuerySelector(".ag-says")!.TextContent, Graph("ReLU").QuerySelector(".ag-state")!.TextContent));
+        Assert.Equal(("-0.995", "On, but negative"), (Graph("Tanh").QuerySelector(".ag-says")!.TextContent, Graph("Tanh").QuerySelector(".ag-state")!.TextContent));
+        Assert.Contains("learns slowly", Graph("Tanh").TextContent);
+        Assert.Contains("learns nothing", Graph("ReLU").TextContent);
+        Type("-2");
+        Assert.DoesNotContain("flat", Graph("GELU").TextContent); // its slope is below 0 here, but not small
+        Type("-3");
+        var before = Graph("ReLU").QuerySelector("circle")!.GetAttribute("cx");
+
+        page.Find("#activation .nl-slider").Input("3");
+        Assert.Equal(("3", "On"), (Graph("ReLU").QuerySelector(".ag-says")!.TextContent, Graph("ReLU").QuerySelector(".ag-state")!.TextContent));
+        Assert.NotEqual(before, Graph("ReLU").QuerySelector("circle")!.GetAttribute("cx"));
+
+        Type(""); // half typed: nothing moves
+        Assert.Equal("3", Graph("ReLU").QuerySelector(".ag-says")!.TextContent);
+        Type("80");
+        Assert.Contains("off the edge", Graph("ReLU").TextContent);
+        Assert.DoesNotContain("not a number", page.Find("#activation").TextContent);
+    }
+
+    [Fact]
     public void LessonsOpenTheirPage()
     {
         var page = _context.Render<LessonsPage>();

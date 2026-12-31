@@ -1,0 +1,19 @@
+.ag { border-top: 1px solid var(--nl-grid); padding-top: 10px; }
+.ag p { margin: 0; }
+.ag-value { display: grid; grid-template-columns: auto minmax(120px, 1fr); gap: 14px; align-items: center; }
+.ag-number { width: 90px; }
+.ag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.ag-one { border: 1px solid var(--nl-grid); border-radius: 6px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ag-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.ag-state { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--nl-dim-text); color: var(--nl-dim-text); white-space: nowrap; }
+.ag-state.on { border-color: var(--nl-ok); color: var(--nl-ok); font-weight: 600; }
+.ag-state.partly { border-style: dashed; }
+.ag-says { font-variant-numeric: tabular-nums; }
+svg { display: block; width: 100%; height: auto; }
+svg ::deep text { font-size: 10px; fill: var(--nl-dim-text); }
+.ag-axis { stroke: var(--nl-axis); }
+.ag-limit { stroke: var(--nl-axis); stroke-dasharray: 2 4; }
+.ag-curve { fill: none; stroke: var(--nl-positive); stroke-width: 2.4; stroke-linejoin: round; }
+.ag-guide { fill: none; stroke: var(--nl-negative); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.ag-dot { fill: var(--nl-negative); stroke: var(--nl-card); stroke-width: 1.5; }
+.ag-dot.outside { fill: var(--nl-card); stroke: var(--nl-negative); stroke-width: 2.5; }
