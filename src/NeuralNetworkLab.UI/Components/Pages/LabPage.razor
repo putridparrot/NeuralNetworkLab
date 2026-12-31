@@ -61,6 +61,12 @@
                 <div class="nl-card nl-stack">
                     <SeriesChart Report="Forecasts" />
                 </div>
+                @if (Forecasts.Reach is { } reach)
+                {
+                    <div class="nl-card nl-stack">
+                        <MemoryReach Shares="reach" />
+                    </div>
+                }
             }
             <div class="nl-card nl-stack">
                 <NetworkDiagram Session="Lab.Session" Snapshot="Now" Spec="Spec" Pictures="_pictures" Picked="Picked" OnPick="@(p => _picked = p)" OnChange="Lab.Change" />

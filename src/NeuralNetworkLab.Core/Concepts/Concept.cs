@@ -13,6 +13,7 @@ public static class ConceptLibrary
     private const string Learning = "Learning";
     private const string Trouble = "When it goes wrong";
     private const string Data = "Data";
+    private const string Playing = "Learning by trying";
     private const string Language = "Language models";
 
     public static readonly IReadOnlyList<Concept> All =
@@ -37,6 +38,10 @@ public static class ConceptLibrary
             "An ordinary neuron has a weight for each pixel, so it has to learn a stroke again for every place it might be. A filter learns it once and makes a map of where it found it. The first filters usually pick up edges and lines, and later layers combine them. Most networks that recognise photos were built this way for years, with many layers of filters."),
         new("pooling", Network, "Pooling", "Shrinks a filter's map by keeping only the strongest of every 2×2 squares.",
             "It says that a stroke was found around here without saying exactly where, so a small shift matters less. It also leaves the next layer fewer inputs. It only helps a little: move the picture further and different squares light up."),
+        new("recurrent", Network, "Memory", "Neurons that read values one at a time. Each sees the new value and what they all said about the one before, so what came earlier can still matter. A network like this is called recurrent.",
+            "The same weights are used for every value, so looking further back doesn't add any. To learn, blame goes back through the values one by one, which is called backpropagation through time. Over a long stretch most of it usually fades on the way, so the memory learns little from the distant past. Kinds built to hold on for longer, such as the LSTM, were the usual choice for text until transformers.", "new = tanh(w · value + U · old + b)"),
+        new("autoencoder", Network, "Squeeze and redraw", "A network that has to give back exactly what it was given, after squeezing it through a layer with only a few neurons. It's called an autoencoder.",
+            "The few numbers in the middle can't hold everything, so it has to find what matters most. The data is its own right answer, so nobody has to label it. Give the second half numbers that didn't come from a picture and it draws something new, which is a first step towards networks that make images."),
         new("softmax", Network, "Softmax", "Turns a layer of scores into probabilities that add up to 1. Used on the output when exactly one answer is right.",
             "Raising one score lowers every other probability.", "aᵢ = e^zᵢ / Σ e^zⱼ"),
         new("initialisation", Network, "Starting weights", "Weights start random so that neurons begin different. If they start equal, they stay equal.",
@@ -96,6 +101,13 @@ public static class ConceptLibrary
             "Sigmoid's slope is never more than 0.25, so six layers can shrink a gradient thousands of times. ReLU passes it on whole."),
         new("dead-relu", Trouble, "Dead neurons", "A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.",
             "A big step usually causes it. Leaky ReLU avoids it by keeping a small slope on the negative side."),
+
+        new("reinforcement", Playing, "Learning by trying", "Learning from rewards instead of right answers. The network tries things, and only finds out how well it did. It's called reinforcement learning.",
+            "Here the network guesses what reward each move will lead to, and makes the move with the best guess. Then it corrects the guess, using the reward it got and what it now expects next. Over many games, news of a catch spreads back from the last move to the first. This way of doing it is called Q-learning.", "worth of a move = reward + value of later × worth of the best next move"),
+        new("discount", Playing, "Value of later", "How much a reward is worth if it comes one move later. At 0.9, a catch two moves away counts for 0.9 × 0.9 = 0.81.",
+            "At 0 only the very next move counts. The reward here comes at the end, so earlier moves never hear about it and most of the play stays aimless. At 1 a catch is worth the same however far off it is. It's usually called the discount factor."),
+        new("exploration", Playing, "Random moves", "The share of moves made at random while it learns, to find out what they lead to.",
+            "A player that only does what it already thinks best may never find anything better. In this game it matters little: every game starts somewhere different, and an untrained network's mistakes are varied enough. In a bigger game it can make all the difference. Random moves are for learning only, so they aren't used when it's scored."),
 
         new("token", Language, "Token", "A piece of text as a number. Here each character is a token; large models use pieces of words.",
             "The model never sees letters, only which entry in its list each one is."),

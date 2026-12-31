@@ -1,0 +1,5 @@
+.mr { display: flex; align-items: stretch; gap: 2px; height: 64px; border-bottom: 1px solid var(--nl-axis); }
+.mr-bar { flex: 1; display: flex; align-items: flex-end; }
+.mr-bar > div { width: 100%; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--nl-s1); }
+.mr-bar:hover { background: var(--nl-grid); }
+.mr-axis { display: flex; justify-content: space-between; font-size: 11px; }

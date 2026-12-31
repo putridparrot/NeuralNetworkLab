@@ -21,6 +21,8 @@ public static class ServiceCollectionExtensions
         // one of each for the whole app, so a run carries on while another page is open
         services.AddSingleton<LabState>();
         services.AddSingleton<DigitsState>();
+        services.AddSingleton<DigitMapState>();
+        services.AddSingleton<GameState>();
         services.AddSingleton<GptState>();
         services.AddSingleton<SweepState>();
         services.AddSingleton<CompareState>();

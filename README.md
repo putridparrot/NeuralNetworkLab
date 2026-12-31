@@ -8,12 +8,13 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 
 ## What's in it
 
-- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values, with help from other columns such as the weather or a price. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
+- **Lab**: sort points into groups, fit curves, learn the classic logic gates (NOT, AND, OR, NAND, NOR, XOR and XNOR), a table you type in, or a CSV file of your own. Forecast what comes next from past values, with help from other columns such as the weather or a price, and with a memory that reads the values one at a time (a recurrent network) if you like. See every neuron's response, change weights by hand, compare runs, and get told in plain words when training goes wrong.
 - **Use it**: ask a trained network about new values, see the sum, and take it away as a C# class or JSON.
 - **Step through**: one round of learning with the real numbers: forward, loss, backward, update.
 - **Sweep**: try several values of one setting, a few times each, and find out which is really better and which was lucky.
 - **Compare**: put two saved experiments side by side. See which settings differ, what each network learnt and whether one really is better.
-- **Digits**: train on real handwriting, then draw your own. If it gets one wrong, tell it what you drew and it learns from that too. Turn on filters to make it a convolutional network, and see what each filter finds in your drawing.
+- **Digits**: train on real handwriting, then draw your own. If it gets one wrong, tell it what you drew and it learns from that too. Turn on filters to make it a convolutional network, and see what each filter finds in your drawing. Or have it squeeze each digit into two numbers and redraw it (an autoencoder), and explore the map it makes.
+- **Learn to play**: a network learns a small game from nothing but whether it won (reinforcement learning). See what it expects from each move.
 - **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
 - **Concepts**: every term explained. The same text is behind the **?** beside each option.
@@ -60,7 +61,9 @@ To see how learning works, read these in order:
 1. `Networks/Layer.cs`: what a layer does forwards, and how blame comes back through it.
 2. `Networks/DenseNetwork.cs`: the layers together.
 3. `Training/TrainingSession.cs`: `TrainBatch` is the whole of learning in one method.
-4. `Language/TinyGpt.cs` and `Language/Matrix.cs`: a transformer, including attention.
+4. `Networks/Recurrent.cs`: backpropagation through time.
+5. `Games/GameTrainingSession.cs`: learning from rewards instead of right answers.
+6. `Language/TinyGpt.cs` and `Language/Matrix.cs`: a transformer, including attention.
 
 `GradientTests` checks all the calculus by nudging every weight and seeing how the loss really changes.
 

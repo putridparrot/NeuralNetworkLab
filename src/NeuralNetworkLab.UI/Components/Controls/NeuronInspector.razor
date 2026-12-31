@@ -37,7 +37,7 @@
     private float Bias => Layer.Biases[Pick.Neuron, 0];
     private bool IsOutput => Pick.Layer == Snapshot.Network.Layers.Count - 1;
     private string Title => IsOutput ? $"Output neuron: {Session.Data.OutputNames[Pick.Neuron]}" : $"Hidden layer {Pick.Layer + 1}, neuron {Pick.Neuron + 1}";
-    private string InputName(int i) => Pick.Layer == 0 ? Session.Data.InputNames[i] : $"neuron {i + 1}";
+    private string InputName(int i) => Pick.Layer == 0 ? Snapshot.Network.FirstLayerInputs(Session.Data.InputNames)[i] : $"neuron {i + 1}";
 
     // wide enough for the value, but not so wide that small ones can't be set
     private static float Range(float value) => MathF.Abs(value) > 5 ? MathF.Ceiling(MathF.Abs(value) / 10) * 10 : 5;

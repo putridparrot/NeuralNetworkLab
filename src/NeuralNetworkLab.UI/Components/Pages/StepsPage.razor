@@ -2,6 +2,10 @@
 @inject LabState Lab
 
 <div class="nl-page narrow">
+    @if (Lab.Lesson?.Page == "/steps")
+    {
+        <LessonPanel />
+    }
     <div>
         <div class="nl-row"><h1>Step through</h1><About Guide="GuideLibrary.Steps" /></div>
         <p class="nl-dim">One round of learning on one example, with the real numbers. It uses a copy of the Lab's network, so nothing here changes your run.</p>
@@ -36,6 +40,15 @@
             case 0:
                 <p>Each neuron multiplies its inputs by its weights, adds them up with its bias to get <b>z</b>, then bends that with its activation function to get <b>a</b>. Its a is an input to the next layer. <Explain Id="neuron" /></p>
                 <div class="nl-row">@foreach (var (name, value) in _data.InputNames.Zip(_trace.Inputs)) { <span class="st-pill">@name = <b>@F(value)</b></span> }</div>
+                @if (_trace.Before.Memory is { } memory)
+                {
+                    <h2>Memory <span class="nl-dim">new = tanh(weight × value + memory weights × old + bias)</span> <Explain Id="recurrent" /></h2>
+                    <p>It reads the first @memory.Steps values one at a time, with the same weights each time. The next layer is given only what's there at the end.</p>
+                    @for (var s = 1; s <= memory.Steps; s++)
+                    {
+                        <div class="st-line"><span class="st-name">@_data.InputNames[s - 1]</span><code>reads @F(memory.Inputs[s - 1]) → @Row(memory.StateAfter(s))</code></div>
+                    }
+                }
                 @for (var l = 0; l < Before.Count; l++)
                 {
                     var layer = Before[l];
@@ -76,6 +89,16 @@
                     }
                     @More(layer.NeuronCount)
                 }
+                @if (_trace.Before.Memory is { } blamed)
+                {
+                    <h2>Memory</h2>
+                    <p>The blame carries on back through each value it read, latest first. This is backpropagation through time.</p>
+                    var blame = blamed.BlameByStep();
+                    @for (var s = blamed.Steps; s >= 1; s--)
+                    {
+                        <div class="st-line"><span class="st-name">@_data.InputNames[s - 1]</span><code>total size of its δs = <b>@F(blame[s - 1])</b></code></div>
+                    }
+                }
                 break;
 
             default:
@@ -104,6 +127,10 @@
                     {
                         <span class="nl-dim">Showing the first few of @layer.Weights.Count weights.</span>
                     }
+                }
+                @if (_trace.Before.Memory is not null)
+                {
+                    <p class="nl-dim">The memory's own weights move in the same way. Each is used once for every value it reads, so its gradient is the sum of all of those.</p>
                 }
                 <div class="nl-stats">
                     <div class="nl-stat"><b>@F(_trace.LossBefore)</b><span>Loss before</span></div>
@@ -145,7 +172,17 @@
 
     private IReadOnlyList<Layer> Before => _trace.Before.Layers;
 
-    protected override void OnInitialized() => UseLab();
+    protected override void OnInitialized()
+    {
+        if (Lab.Lesson?.Page == "/steps")
+        {
+            UseSmall(); // the lesson talks about this one
+        }
+        else
+        {
+            UseLab();
+        }
+    }
 
     private void UseLab() => Use(Lab.Spec, Lab.Session.Data, Lab.Session.Current.Network.Clone());
 
@@ -173,12 +210,13 @@
     }
 
     private static string F(double value) => Svg.Short(Math.Round(value, 5));
+    private static string Row(ReadOnlySpan<float> values) => string.Join(", ", values[..Math.Min(MaxTerms, values.Length)].ToArray().Select(v => F(v))) + (values.Length > MaxTerms ? ", …" : "");
     private static string Signed(double value) => value < 0 ? $"({F(value)})" : F(value);
 
     private string ExampleName(int i) => $"{i + 1}: " + string.Join(", ", _data.Train[i].Inputs.Take(3).Select(v => F(Math.Round(v, 2)))) + " → " + string.Join(", ", _data.Train[i].Target.Select(v => F(Math.Round(v, 2))));
     private string LayerName(int l) => l == Before.Count - 1 ? "Output" : $"Hidden layer {l + 1}";
     private string NeuronName(int l, int n) => l == Before.Count - 1 ? _data.OutputNames[n] : $"neuron {n + 1}";
-    private string InputName(int l, int i) => l == 0 ? _data.InputNames[i] : $"neuron {i + 1}";
+    private string InputName(int l, int i) => l == 0 ? _trace.Before.FirstLayerInputs(_data.InputNames)[i] : $"neuron {i + 1}";
 
     private static string Sum(IEnumerable<string> terms, int count) => string.Join(" + ", terms.Take(MaxTerms)) + (count > MaxTerms ? $" + … ({count - MaxTerms} more)" : "");
 

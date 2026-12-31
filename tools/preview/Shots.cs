@@ -104,6 +104,31 @@ internal static class Shots
             for (var i = 0; i < 4; i++) { await p.Click("Epoch"); await Task.Delay(700); }
             await p.WaitForText("3 of 3", 10); await p.Eval("document.querySelector('.dg-own').scrollIntoView({ block: 'end' })");
         }),
+        new("digits-map", "/digits/map", async p =>
+        {
+            await p.WaitForText("The map it made", 20); await p.Click("▶ Run");
+            await p.Wait("+document.querySelectorAll('.nl-stat b')[0].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause"); await Task.Delay(600);
+        }),
+        new("digits-map-drawings", "/digits/map", async p =>
+        {
+            await p.WaitForText("The map it made", 20); await p.Click("▶ Run");
+            await p.Wait("+document.querySelectorAll('.nl-stat b')[0].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause");
+            await p.Eval("document.querySelector('.dm-columns input[type=checkbox]').click()"); await p.Wait("document.querySelector('.dm-map image')", 5, "the drawings");
+            await p.Eval("document.querySelector('.dp').scrollIntoView()"); await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Wait("document.querySelector('.dm-own')", 5, "the drawing's place"); await p.Eval("document.querySelector('.nl-content').scrollTo(0, 0)");
+        }),
+        new("play", "/play", async p =>
+        {
+            await p.Select("Speed", "2"); await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1000", 60, "1,000 games"); await p.Click("⏸ Pause");
+            await p.Eval("(async () => { for (let i = 0; i < 100 && parseInt(document.querySelector('.pl-caught').innerText) < 98; i++) { [...document.querySelectorAll('fluent-button')].find(b => b.textContent.trim() == 'One game').click(); await new Promise(r => setTimeout(r, 200)); } })()"); // it has its ups and downs
+            await p.Wait("parseInt(document.querySelector('.pl-caught').innerText) >= 98", 25, "98% caught");
+            await p.Wait("/row [4-6]/.test(document.querySelector('.pl-game svg').getAttribute('aria-label'))", 10, "the ball half way down"); await p.Click("Freeze this game");
+        }),
+        new("lab-memory", "/", async p =>
+        {
+            await p.Select("Problem", "Forecast"); await p.Select("Memory", "2"); await p.Select("Speed", "3"); await p.Click("▶ Run");
+            await p.Wait("+document.querySelector('.nl-stat b').innerText >= 50", 30, "50 epochs"); await p.Click("⏸ Pause"); await p.Wait("document.querySelectorAll('.mr-bar').length == 12", 5, "a bar for each value");
+        }),
+        new("lesson-backpropagation", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[8].click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("gpt", "/gpt", async p =>
         {
             await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1500", 90, "1,500 steps"); await p.Click("⏸ Pause");

@@ -61,10 +61,12 @@
     <li><a href="#inputs">Inputs</a></li>
     <li><a href="#guessing">Just guessing</a></li>
     <li><a href="#regularisation">L1 and L2</a></li>
+    <li><a href="#reinforcement">Learning by trying</a></li>
     <li><a href="#changes">Learning from the changes</a></li>
     <li><a href="#learning-rate">Learning rate</a></li>
     <li><a href="#look-back">Look back</a></li>
     <li><a href="#loss">Loss</a></li>
+    <li><a href="#recurrent">Memory</a></li>
     <li><a href="#neuron">Neuron</a></li>
     <li><a href="#neurons">Neurons per layer</a></li>
     <li><a href="#noise">Noise</a></li>
@@ -74,9 +76,11 @@
     <li><a href="#overfitting">Overfitting</a></li>
     <li><a href="#pooling">Pooling</a></li>
     <li><a href="#problem">Problem</a></li>
+    <li><a href="#exploration">Random moves</a></li>
     <li><a href="#scaling">Scaling</a></li>
     <li><a href="#seed">Seed</a></li>
     <li><a href="#softmax">Softmax</a></li>
+    <li><a href="#autoencoder">Squeeze and redraw</a></li>
     <li><a href="#initialisation">Starting weights</a></li>
     <li><a href="#sweep">Sweep</a></li>
     <li><a href="#temperature">Temperature</a></li>
@@ -84,6 +88,7 @@
     <li><a href="#token">Token</a></li>
     <li><a href="#top-k">Top-k</a></li>
     <li><a href="#training">Training</a></li>
+    <li><a href="#discount">Value of later</a></li>
     <li><a href="#vanishing-gradients">Vanishing gradients</a></li>
     <li><a href="#weight">Weight</a></li>
 </ul>
@@ -144,6 +149,19 @@
         <p>Shrinks a filter's map by keeping only the strongest of every 2&#215;2 squares.</p>
         <p class="soft">It says that a stroke was found around here without saying exactly where, so a small shift matters less. It also leaves the next layer fewer inputs. It only helps a little: move the picture further and different squares light up.</p>
         <p><a href="guide.html#filters">Try it on real handwriting</a></p>
+    </article>
+    <article class="concept" id="recurrent">
+        <h3>Memory</h3>
+        <p>Neurons that read values one at a time. Each sees the new value and what they all said about the one before, so what came earlier can still matter. A network like this is called recurrent.</p>
+        <p class="soft">The same weights are used for every value, so looking further back doesn't add any. To learn, blame goes back through the values one by one, which is called backpropagation through time. Over a long stretch most of it usually fades on the way, so the memory learns little from the distant past. Kinds built to hold on for longer, such as the LSTM, were the usual choice for text until transformers.</p>
+        <p><code>new = tanh(w &#183; value + U &#183; old + b)</code></p>
+        <p><a href="guide.html#memory">Try it on a forecast</a></p>
+    </article>
+    <article class="concept" id="autoencoder">
+        <h3>Squeeze and redraw</h3>
+        <p>A network that has to give back exactly what it was given, after squeezing it through a layer with only a few neurons. It's called an autoencoder.</p>
+        <p class="soft">The few numbers in the middle can't hold everything, so it has to find what matters most. The data is its own right answer, so nobody has to label it. Give the second half numbers that didn't come from a picture and it draws something new, which is a first step towards networks that make images.</p>
+        <p><a href="guide.html#redraw">Try it on real handwriting</a></p>
     </article>
     <article class="concept" id="softmax">
         <h3>Softmax</h3>
@@ -319,6 +337,27 @@
         <p>A ReLU neuron whose sum is negative for every example outputs 0, has a gradient of 0, and can never recover.</p>
         <p class="soft">A big step usually causes it. Leaky ReLU avoids it by keeping a small slope on the negative side.</p>
         <p><a href="guide.html#warnings">How the app warns you</a></p>
+    </article>
+</section>
+
+<section id="about-learning-by-trying">
+    <h2>Learning by trying</h2>
+    <article class="concept" id="reinforcement">
+        <h3>Learning by trying</h3>
+        <p>Learning from rewards instead of right answers. The network tries things, and only finds out how well it did. It's called reinforcement learning.</p>
+        <p class="soft">Here the network guesses what reward each move will lead to, and makes the move with the best guess. Then it corrects the guess, using the reward it got and what it now expects next. Over many games, news of a catch spreads back from the last move to the first. This way of doing it is called Q-learning.</p>
+        <p><code>worth of a move = reward + value of later &#215; worth of the best next move</code></p>
+        <p><a href="guide.html#play">Watch it learn a game</a></p>
+    </article>
+    <article class="concept" id="discount">
+        <h3>Value of later</h3>
+        <p>How much a reward is worth if it comes one move later. At 0.9, a catch two moves away counts for 0.9 &#215; 0.9 = 0.81.</p>
+        <p class="soft">At 0 only the very next move counts. The reward here comes at the end, so earlier moves never hear about it and most of the play stays aimless. At 1 a catch is worth the same however far off it is. It's usually called the discount factor.</p>
+    </article>
+    <article class="concept" id="exploration">
+        <h3>Random moves</h3>
+        <p>The share of moves made at random while it learns, to find out what they lead to.</p>
+        <p class="soft">A player that only does what it already thinks best may never find anything better. In this game it matters little: every game starts somewhere different, and an untrained network's mistakes are varied enough. In a bigger game it can make all the difference. Random moves are for learning only, so they aren't used when it's scored.</p>
     </article>
 </section>
 
