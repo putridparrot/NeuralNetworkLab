@@ -3,6 +3,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using NeuralNetworkLab.Activations;
 using NeuralNetworkLab.Components.Pages;
+using NeuralNetworkLab.Concepts;
 using NeuralNetworkLab.Datasets;
 using NeuralNetworkLab.Lessons;
 using NeuralNetworkLab.Services;
@@ -249,6 +250,21 @@ public sealed class LabPageTests : IAsyncLifetime
         Assert.Equal(4, page.FindAll(".nd-input").Count);
         Act(page, () => Button(page, "+ Row").Click());
         Assert.Equal(9, _lab.Session.Data.Train.Count);
+    }
+
+    [Fact]
+    public void ALessonStartsWithTheIdeaAndThePictureSaysWhatItsColoursAre()
+    {
+        var lesson = LessonLibrary.Find("picture")!;
+        _lab.StartLesson(lesson);
+        var page = Open();
+        Assert.Contains(lesson.Idea, page.Find(".lp-idea[open]").TextContent);
+        Assert.Contains("Dots: the examples", page.Find(".pv-caption").TextContent);
+        Act(page, () => page.Find(".pv-caption button").Click());
+        Assert.Contains(ConceptLibrary.Get("picture").Summary, page.Find(".pv-caption .nl-explain-card").TextContent);
+
+        Act(page, () => Button(page, "Next").Click()); // still there to look back at, but out of the way
+        Assert.False(page.Find(".lp-idea").HasAttribute("open"));
     }
 
     [Fact]

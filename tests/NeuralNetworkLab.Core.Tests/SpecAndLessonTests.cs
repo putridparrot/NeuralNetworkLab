@@ -111,6 +111,7 @@ public class SpecAndLessonTests
     {
         foreach (var lesson in LessonLibrary.All)
         {
+            Assert.InRange(lesson.Idea.Length, 100, 400); // enough for someone new to it, but not a wall of text
             Assert.All(lesson.Concepts, id => Assert.NotNull(ConceptLibrary.Get(id)));
             foreach (var step in lesson.Steps.Where(s => s.Setup is not null))
             {
@@ -132,6 +133,20 @@ public class SpecAndLessonTests
     public void LessonsShowWhatTheySay()
     {
         static TrainingSnapshot Run(string lesson, int step, int epochs) => TrainingTests.Train(LessonLibrary.Find(lesson)!.Steps[step].Setup!, epochs);
+
+        // along x₂ = 0, as the lesson says: orange, blue, then orange, even if it's paused as soon as the step is done
+        var step = LessonLibrary.Find("picture")!.Steps[0];
+        using var circle = new TrainingSession(step.Setup!);
+        while (!step.Done!(circle.Current, step.Setup!))
+        {
+            circle.StepEpoch();
+        }
+
+        foreach (var network in new[] { circle.Current.Network.Clone(), Run("picture", 0, 200).Network.Clone() })
+        {
+            var along = new[] { -0.8f, 0, 0.8f }.Select(x => network.Forward([x, 0])[0]).ToArray();
+            Assert.True(along is [< 0.3f, > 0.7f, < 0.3f], string.Join(", ", along));
+        }
 
         Assert.True(Run("xor", 0, 100).TrainAccuracy < 0.75);
         Assert.True(Run("activation", 0, 100).TrainAccuracy < 0.75);

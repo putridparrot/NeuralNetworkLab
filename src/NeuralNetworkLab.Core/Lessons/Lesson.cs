@@ -14,9 +14,10 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
+/// <param name="Idea">What it's about, for someone who has never met it: in plain words, with the new ones explained.</param>
 /// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/fool", "/digits/map", "/digits/noise", "/play", "/remember" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
-public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
+public sealed record Lesson(string Id, string Title, string Question, string Idea, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
 public static class LessonLibrary
 {
@@ -38,29 +39,51 @@ public static class LessonLibrary
 
     public static readonly IReadOnlyList<Lesson> All =
     [
-        new("neuron", "A single neuron", "What can one neuron do?", "/", ["neuron", "weight", "bias"],
+        new("picture", "Reading the picture", "Where do the colours come from?",
+            "A neural network turns numbers into other numbers. Here two go in, a place on a square, and one comes out: how likely a point there is to be blue. Training shows it points whose colour is known and adjusts the network until its answers match. After that you can ask it about any place at all.",
+            "/", ["picture", "inputs", "outputs"],
+        [
+            new("Look at the picture on the right. The dots are the data: each has a place, x₁ across and x₂ up, and a colour, which is the right answer. Press Run and watch what changes.",
+                "The dots stayed put, because they're the examples it learns from. The background changed: that's what the network says, and it now agrees with nearly all the dots.",
+                Base with { Problem = ProblemKind.Circles }, (s, _) => s.Epoch > 5 && s.TrainAccuracy > 0.95),
+            new("Press Pause, then Use it. Type a place of your own for x₁ and x₂, then find that place in the picture.",
+                "You get one number back: how likely it is that a point there is blue. In training, blue dots had the answer 1 and orange dots 0. So near 100% means blue, near 0% means orange, and there's no need for a second output. The background has the same colour at that place."),
+            new("Set x₂ to 0, then try -0.8, -0.5, 0, 0.5 and 0.8 for x₁. That walks straight across the middle of the picture.",
+                "The answer goes from orange to blue and back to orange. Only the place changed; the weights stayed the same. The app does this for 3,600 places in a grid and colours each by its answer, and that's the whole background. It's grey where the answer is near 50%, which is the border. Asking teaches the network nothing: it only learns from the dots."),
+            new("Look at the small pictures on the neurons in the diagram.",
+                "They're made in the same way, but each shows one neuron's own output: blue where it's high and orange where it's low. The first ones are simple, split by a straight edge. Each layer combines the one before, and the last neuron's picture is the big one.")
+        ]),
+        new("neuron", "A single neuron", "What can one neuron do?",
+            "A neuron is a small sum. It multiplies each input by a weight, which is how much that input matters, and adds a bias, a number that's the same whatever the inputs are. Then it squashes the total to between 0 and 1. This network is one neuron, so what it says is the network's answer.",
+            "/", ["neuron", "weight", "bias", "picture"],
         [
             new("There is no hidden layer here: two inputs go straight to one output neuron. Press Run and wait for it to separate the two groups.",
-                "One neuron draws one straight line. Blue on one side, orange on the other.",
+                "One neuron draws one straight line, with blue on one side and orange on the other. The border is where its sum comes to 0, and that's always a straight line.",
                 Base with { Problem = ProblemKind.Blobs, HiddenLayers = [], LearningRate = 0.05f }, (s, _) => s.Epoch > 5 && s.TrainAccuracy > 0.95),
-            new("Click the output neuron in the diagram and drag its weights and bias.",
-                "The weights turn the line; the bias slides it. Learning is just finding good values for these three numbers.")
+            new("Press Pause, then click the output neuron in the diagram and drag its weights and bias.",
+                "The weights turn the line; the bias slides it. Learning is just finding good values for these three numbers."),
+            new("Press Use it and type a place for x₁ and x₂. Look at Show the sum, and check it with a calculator.",
+                "Each input times its weight, plus the bias. Sigmoid then squashes the total to between 0 and 1, which is the answer. This is all that happens when you ask a trained network something. A bigger one does the same sum in every neuron, a layer at a time.")
         ]),
-        new("xor", "Why hidden layers matter", "Why can't one neuron solve XOR?", "/", ["hidden-layer", "neurons"],
+        new("xor", "Why hidden layers matter", "Why can't one neuron solve XOR?",
+            "Inputs go in on the left and the answer comes out on the right. Neurons in between are called a hidden layer. What they say isn't the answer, only something for the next neurons to work with. Here blue is in two opposite corners and orange in the other two, a famous puzzle called XOR.",
+            "/", ["hidden-layer", "neurons", "picture"],
         [
-            new("Blue points are in two opposite corners. Run it for at least 100 epochs with no hidden layer.",
-                "It's stuck near 50%, no better than guessing. No single straight line separates opposite corners.",
+            new("There's no hidden layer yet. Run it for at least 100 epochs, which are passes through all the training dots.",
+                "It's stuck near 50%, no better than guessing. One neuron can only draw one straight line, and wherever you put it, at least one corner is on the wrong side.",
                 Base with { Problem = ProblemKind.Xor, HiddenLayers = [], LearningRate = 0.03f }, (s, e) => s.Epoch >= 100 && e.HiddenLayers.Count == 0),
             new("Now use this setup, with a hidden layer of 4 neurons, and run it until it's over 95% right.",
-                "Each hidden neuron draws its own line, and the output combines them into corners. Look at the small pictures on the neurons.",
+                "Look at the small pictures on the neurons. Each hidden neuron draws a line of its own. The output neuron gives each of them a weight and adds them up, and lines added together can make corners.",
                 Base with { Problem = ProblemKind.Xor, HiddenLayers = Layers(ActivationKind.Tanh, 4), LearningRate = 0.03f }, (s, e) => e.HiddenLayers.Count > 0 && s.TrainAccuracy >= 0.95),
             new("Remove neurons from the hidden layer, one at a time, running it after each. How few can still do it?",
                 "Two can be enough in theory, but often get stuck. A few spare neurons make learning much more reliable.")
         ]),
-        new("activation", "What activations are for", "What happens without a bend?", "/", ["activation"],
+        new("activation", "What activations are for", "What happens without a bend?",
+            "Once a neuron has added up its inputs, it passes the total through an activation function. That's a simple rule, such as: if it's below 0, say 0, otherwise leave it alone (that one is called ReLU). It looks like a small detail, but without it extra layers achieve nothing.",
+            "/", ["activation"],
         [
             new("Two hidden layers of 6, but every activation is Linear. Run for 100 epochs.",
-                "All those neurons, and still a straight edge. Linear layers stacked up are just one linear layer.",
+                "All those neurons, and still a straight edge. Linear means the sum is passed on as it is. Sums of sums are still just sums, so all these layers can do no more than one neuron.",
                 Base with { HiddenLayers = Layers(ActivationKind.Linear, 6, 6) }, (s, e) => s.Epoch >= 100 && e.HiddenLayers.All(l => l.Activation == ActivationKind.Linear)),
             new("Use this setup: the same network with ReLU. Run it until it's over 95% right.",
                 "ReLU has one sharp bend, so the shape has straight sides and corners.",
@@ -69,10 +92,12 @@ public static class LessonLibrary
                 "Tanh is smooth, so the edge is a curve. Neither is right or wrong: it's a question of what suits the problem.",
                 Base with { HiddenLayers = Layers(ActivationKind.Tanh, 6, 6) }, (s, e) => e.HiddenLayers.Any(l => l.Activation == ActivationKind.Tanh) && s.TrainAccuracy >= 0.95)
         ]),
-        new("learning-rate", "Choosing a learning rate", "How big should each step be?", "/", ["learning-rate", "gradient", "loss"],
+        new("learning-rate", "Choosing a learning rate", "How big should each step be?",
+            "The loss is one number for how wrong the network is. Training nudges every weight in the direction that makes the loss smaller, over and over. The learning rate sets how big the nudges are. An epoch is one pass through all the training dots.",
+            "/", ["learning-rate", "gradient", "loss"],
         [
             new("The learning rate is tiny: 0.0005. Run for 50 epochs, then press Keep run so you can compare.",
-                "The loss creeps down. It would get there, but you'd be waiting.",
+                "The loss, on the chart, creeps down. It would get there, but you'd be waiting.",
                 Base with { Optimiser = OptimiserKind.Sgd, LearningRate = 0.0005f }, (s, e) => s.Epoch >= 50 && e.LearningRate < 0.001f),
             new("Now 0.3. Run for 50 epochs or more and keep this one too.",
                 "Much faster. The chart shows both runs, so you can see the difference.",
@@ -81,7 +106,9 @@ public static class LessonLibrary
                 "Each step jumps right over the answer. The loss leaps about and usually ends up worse than where it started.",
                 Base with { Optimiser = OptimiserKind.Sgd, LearningRate = 30 }, (s, e) => s.Epoch >= 10 && e.LearningRate >= 10)
         ]),
-        new("shape", "Wide or deep?", "Is it better to add neurons or layers?", "/", ["neurons", "hidden-layer"],
+        new("shape", "Wide or deep?", "Is it better to add neurons or layers?",
+            "There are two ways to make a network bigger: more neurons in a layer (wider), or more layers (deeper). Both give it more weights to adjust. Here the two colours wind around each other, so the border has to wind too, and a small network can't bend it that much.",
+            "/", ["neurons", "hidden-layer"],
         [
             new("Spirals are hard. Try one hidden layer of 4 and run for 300 epochs.",
                 "Not enough: 4 neurons can't bend the shape around often enough.",
@@ -89,37 +116,43 @@ public static class LessonLibrary
             new("Now one layer of 16. Run for 300 epochs and press Keep run.",
                 "Better. More neurons mean more pieces to build the shape from.",
                 Base with { Problem = ProblemKind.Spirals, Noise = 0.01f, SampleCount = 300, HiddenLayers = Layers(ActivationKind.Tanh, 16), LearningRate = 0.02f }, (s, e) => s.Epoch >= 300 && e.HiddenLayers is [{ Neurons: >= 10 }]),
-            new("Now three layers of 8, and compare the curves and the number of parameters.",
+            new("Now three layers of 8, and compare the curves. Compare the number of weights and biases too: it's under the diagram.",
                 "Depth lets later layers reuse what earlier ones found, so a deeper network can often do more for its size.",
                 Base with { Problem = ProblemKind.Spirals, Noise = 0.01f, SampleCount = 300, HiddenLayers = Layers(ActivationKind.Tanh, 8, 8, 8), LearningRate = 0.02f }, (s, e) => s.Epoch >= 100 && e.HiddenLayers.Count >= 3)
         ]),
-        new("initialisation", "Where weights start", "Why not start at zero?", "/", ["initialisation", "seed"],
+        new("initialisation", "Where weights start", "Why not start at zero?",
+            "Before training, every weight needs some value to start from. Zero sounds fair, but it leaves a network with hidden layers stuck. Small random numbers work, and this lesson shows why.",
+            "/", ["initialisation", "seed"],
         [
             new("Every weight starts at exactly 0. Run for 50 epochs.",
-                "Nothing happens. Every neuron is identical and every gradient through them is zero.",
+                "Nothing happens. Every neuron in a layer is the same as the others, and with zeros all the way through, no weight can tell which way to move.",
                 Base with { Initialiser = InitialiserKind.Zeros }, (s, e) => s.Epoch >= 50 && e.Initialiser == InitialiserKind.Zeros),
-            new("Now with Xavier. Run it until it's over 95% right.",
+            new("Now with Xavier, which picks small random numbers to suit the size of each layer. Run it until it's over 95% right.",
                 "Random starts make each neuron different, so each finds its own job.",
                 Base with { Initialiser = InitialiserKind.Xavier }, (s, e) => e.Initialiser != InitialiserKind.Zeros && s.TrainAccuracy >= 0.95),
-            new("Change the seed a few times and run each one.",
+            new("The seed picks which random numbers are used. Change it a few times and run each one.",
                 "Different starts take different routes, but a big enough network usually gets there.")
         ]),
-        new("overfitting", "Memorising or learning?", "Can a network do too well?", "/", ["overfitting", "test-set", "regularisation", "dropout"],
+        new("overfitting", "Memorising or learning?", "Can a network do too well?",
+            "The aim isn't to get the training dots right, but to be right about new ones. So some dots are held back as a test. The network never learns from those, so they show how it does on things it hasn't seen. If it's much better on the training dots than on the test ones, it has memorised them. That's called overfitting.",
+            "/", ["overfitting", "test-set", "regularisation", "dropout"],
         [
             new("Few, noisy points and a big network. Run for 400 epochs and watch both lines on the chart. Then press Keep run.",
                 "The training loss keeps falling while the test loss climbs. The shape wraps around single points: it's learning the noise.",
                 Overfit, (s, e) => s.Epoch >= 400 && e.L2 == 0),
-            new("The same again with L2 at 0.01. Run for 400 epochs.",
-                "Weights are kept small, so the boundary stays smooth and the test loss stays lower.",
+            new("The same again, but with L2 at 0.01. That's a gentle pull on every weight towards 0. Run for 400 epochs.",
+                "Small weights can't make sharp bends, so the border stays smooth and the test loss stays lower.",
                 Overfit with { L2 = 0.01f }, (s, e) => s.Epoch >= 400 && e.L2 > 0),
             new("L2 back to 0, but 600 points instead of 60. Run for 100 epochs.",
                 "With enough examples there's nothing to gain from memorising. More data is the best cure.",
                 Overfit with { SampleCount = 600 }, (s, e) => s.Epoch >= 100 && e.SampleCount >= 500)
         ]),
-        new("optimisers", "Optimisers compared", "Is there a better way downhill?", "/", ["optimiser", "batch-size"],
+        new("optimisers", "Optimisers compared", "Is there a better way downhill?",
+            "Training works out which way to move each weight to make the loss smaller. The optimiser is the rule that turns that into a step. It's like walking downhill in fog: you can feel which way the ground slopes, but you still have to decide how far to step.",
+            "/", ["optimiser", "batch-size"],
         [
-            new("Plain SGD at 0.03. Run for 100 epochs and press Keep run.",
-                "Steady but slow. Every weight gets the same size of step.",
+            new("SGD is the plainest: step straight downhill. The learning rate is 0.03. Run for 100 epochs and press Keep run.",
+                "Steady but slow. It uses the same learning rate for every weight, and remembers nothing from one step to the next.",
                 Base with { Optimiser = OptimiserKind.Sgd, LearningRate = 0.03f }, (s, e) => s.Epoch >= 100 && e.Optimiser == OptimiserKind.Sgd),
             new("Momentum, at the same learning rate. Run for 100 epochs and keep it.",
                 "It builds up speed, reaching the same loss in far fewer epochs.",
@@ -128,7 +161,9 @@ public static class LessonLibrary
                 "Adam sets a step size for each weight, so it copes with most problems without much tuning.",
                 Base with { Optimiser = OptimiserKind.Adam, LearningRate = 0.03f }, (s, e) => s.Epoch >= 100 && e.Optimiser == OptimiserKind.Adam)
         ]),
-        new("backpropagation", "Backpropagation", "How does a weight find out it was wrong?", "/steps", ["backpropagation", "gradient", "loss"],
+        new("backpropagation", "Backpropagation", "How does a weight find out it was wrong?",
+            "When the network gets something wrong, every weight may have played a part. Backpropagation works out how much, starting from the error at the output and going back a layer at a time. This page does one round with real numbers. In it, z is a neuron's sum, a is what the neuron says, and δ (delta) is its share of the blame.",
+            "/steps", ["backpropagation", "gradient", "loss"],
         [
             new("This network is tiny: two inputs, two hidden neurons and one output, learning XOR. In stage 1, Forward, pick a neuron and check its z with a calculator.",
                 "It's only multiplying and adding, then one bend. The hidden neurons' a values are the output neuron's inputs."),
@@ -141,16 +176,20 @@ public static class LessonLibrary
             new("Press Keep these weights and go to the next example, and do it a few more times. Look at the loss in stage 2 for each one.",
                 "Fixing one example can make another a little worse. That's why training goes round all of them many times, in small steps, and why the Lab does it for you.")
         ]),
-        new("vanishing", "Vanishing gradients", "Why were deep networks once so hard?", "/", ["vanishing-gradients", "backpropagation"],
+        new("vanishing", "Vanishing gradients", "Why were deep networks once so hard?",
+            "To learn, each weight needs to know which way to move and how much it matters. That's its gradient, and it's worked out from the output backwards, through every layer on the way. If each layer shrinks it, the first layers hear almost nothing. This held back networks with many layers for years.",
+            "/", ["vanishing-gradients", "backpropagation"],
         [
             new("Five hidden layers of Sigmoid neurons. Run for 100 epochs, and look at the gradient sizes under the diagram.",
                 "The first layers' gradients are tiny next to the last layer's. They get almost no signal, so the network goes nowhere.",
                 Deep, (s, e) => s.Epoch >= 100 && e.HiddenLayers.Count >= 3 && e.HiddenLayers.All(l => l.Activation == ActivationKind.Sigmoid)),
-            new("The same network with ReLU and He starting weights. Run it until it's over 95% right.",
+            new("The same network with ReLU, and starting weights that suit it (called He). Run it until it's over 95% right.",
                 "ReLU's slope is 1 when it's on, so blame gets back to the first layer undiminished.",
                 Deep with { HiddenLayers = Layers(ActivationKind.ReLU, 6, 6, 6, 6, 6), Initialiser = InitialiserKind.He }, (s, e) => e.HiddenLayers.Any(l => l.Activation == ActivationKind.ReLU) && s.TrainAccuracy >= 0.95)
         ]),
-        new("features", "Better inputs", "Can the right input do a layer's job?", "/", ["inputs"],
+        new("features", "Better inputs", "Can the right input do a layer's job?",
+            "Up to now the network has been given x₁ and x₂ just as they are. You can also give it numbers worked out from them, such as x₁ squared. Choose well and the problem gets so much easier that a far smaller network will do.",
+            "/", ["inputs"],
         [
             new("A circle, no hidden layer, but the inputs are x₁² and x₂² instead of x₁ and x₂. Run it until it's over 95% right.",
                 "Solved with one neuron. Squaring turned \"inside the circle\" into a straight line. Hidden layers find transformations like this by themselves.",
@@ -159,7 +198,9 @@ public static class LessonLibrary
                 "x₁x₂ is positive in two opposite corners and negative in the others: exactly the pattern.",
                 null, (s, e) => e is { Problem: ProblemKind.Xor, HiddenLayers.Count: 0 } && s.TrainAccuracy >= 0.95)
         ]),
-        new("filters", "Seeing shapes", "Why do networks for pictures use filters?", "/digits", ["filters", "pooling", "test-set"],
+        new("filters", "Seeing shapes", "Why do networks for pictures use filters?",
+            "To a network a picture is only numbers: here there are 64, one for how dark each pixel is. It isn't told which pixels are next to each other. A filter is a small pattern-finder that slides over the whole picture, so it can find a stroke wherever it is. The test digits are ones the network never learns from.",
+            "/digits", ["filters", "pooling", "test-set"],
         [
             new("Set Filters to Off and press Run. Pause after about 20 epochs. Note how many test digits it gets right, then how many when they're moved one pixel sideways.",
                 "About 95% right, but only about half once they've moved. It has a separate weight for every pixel, so a stroke one pixel along is something new to it."),
@@ -170,7 +211,9 @@ public static class LessonLibrary
             new("One run can be lucky. Go to the Sweep page, start from Digits, choose Filters as the setting to try and press Run.",
                 "Each number of filters is tried from several seeds. More filters score better, but take longer to train. Look at how much the dots for Off and 4 overlap: with one run of each, you could have been misled.")
         ]),
-        new("fool", "Fooling a network", "Can it be sure and wrong?", "/digits/fool", ["adversarial", "backpropagation", "softmax"],
+        new("fool", "Fooling a network", "Can it be sure and wrong?",
+            "The network gives every digit a percentage, which looks like how sure it is. Here the app looks for a small change to a picture that makes the network give the wrong answer. Only the picture changes: the network has finished learning.",
+            "/digits/fool", ["adversarial", "backpropagation", "softmax"],
         [
             new("If the network isn't trained yet, press Run and pause after about 20 epochs. Then look at the three pictures.",
                 "A small change to the picture, and it reads it as another digit. The weights didn't change at all."),
@@ -183,7 +226,9 @@ public static class LessonLibrary
             new("Go to Recognise them, set Filters to 16 and train it for about 20 epochs. Then come back and look at Is it only this one?",
                 "It reads more digits right, but it's about as easy to fool. A better score doesn't make a network harder to trick, which matters when one is used for something like reading road signs.")
         ]),
-        new("redraw", "Squeeze and redraw", "Can it learn without being told anything?", "/digits/map", ["autoencoder", "guessing"],
+        new("redraw", "Squeeze and redraw", "Can it learn without being told anything?",
+            "In most lessons, each example comes with the right answer. Here nobody says which digit is which. The network has to squeeze a picture into two numbers, then draw it again from those, so the picture is its own right answer. The two numbers are used as a place on a map.",
+            "/digits/map", ["autoencoder", "guessing"],
         [
             new("Press Run and watch the map. Pause after about 20 epochs.",
                 "Digits that look alike drift together into groups. It was never told there were ten kinds: grouping them is just a good way to fit pictures into two numbers."),
@@ -194,7 +239,9 @@ public static class LessonLibrary
             new("Set Numbers to 8 and run it for 20 epochs again.",
                 "The loss is less than half of what it was, and the redrawn digits are much sharper. There's more room, so less has to be thrown away.")
         ]),
-        new("diffusion", "A picture out of noise", "How does AI draw a picture?", "/digits/noise", ["diffusion", "guessing"],
+        new("diffusion", "A picture out of noise", "How does AI draw a picture?",
+            "Many image generators start with pure noise, like an untuned television, and clean it up a little at a time until there's a picture. To learn how, the network is given real pictures with noise added and practises finding what's underneath. It learns from them in small groups called batches.",
+            "/digits/noise", ["diffusion", "guessing"],
         [
             new("Before training, ask for a digit and watch it draw.",
                 "It clears the noise away and finds nothing. It has never seen a digit, so its guesses at what's underneath are as random as its weights."),
@@ -207,7 +254,9 @@ public static class LessonLibrary
             new("Compare a finished drawing with the closest real digit. Try a few.",
                 "They're often alike but not the same. With only 3,823 small pictures it can't stray far from what it has seen. How much large image generators copy is a real and argued question.")
         ]),
-        new("memory", "Reading in order", "What if it sees one value at a time?", "/", ["recurrent", "forecasting", "vanishing-gradients"],
+        new("memory", "Reading in order", "What if it sees one value at a time?",
+            "Some data comes in order, such as a value for every month. An ordinary network is given all the values at once. One with a memory reads them one at a time, and keeps a few numbers as its notes on what it has read so far.",
+            "/", ["recurrent", "forecasting", "vanishing-gradients"],
         [
             new("This network forecasts carbon dioxide from the last 24 months, all given to it at once. Run it for 50 epochs, look at its typical error, then press Keep run.",
                 "It has a separate weight for each month back, for each of its first neurons. It doesn't know that one month comes after another.",
@@ -218,7 +267,9 @@ public static class LessonLibrary
             new("Look at How far back it learns from, under the chart.",
                 "Blame has to come back through every month in turn, and most of it usually fades on the way. It's the vanishing gradient again, with months in place of layers. That's why plain memories like this one struggle with long stretches of text."),
         ]),
-        new("play", "Learning by trying", "Can it learn with no right answers?", "/play", ["reinforcement", "discount", "exploration"],
+        new("play", "Learning by trying", "Can it learn with no right answers?",
+            "In most lessons, each example has a right answer. In a game nobody tells you which move was right: you only find out at the end whether you won. Here the network has to catch a falling ball, and works out for itself which moves lead to a catch. This is called reinforcement learning.",
+            "/play", ["reinforcement", "discount", "exploration"],
         [
             new("Before training, press Play without learning and watch a few games.",
                 "It often heads for one side or stands still. It has no idea what the game is about: all it will ever be told is 1 for a catch and −1 for a miss."),
@@ -229,7 +280,9 @@ public static class LessonLibrary
             new("Set Value of later back to 0.9 and Random moves to All. Reset and run it again.",
                 "It learns to play well from games played entirely at random. The score is from playing its own best moves. It learnt what each move is worth, not to copy what it did.")
         ]),
-        new("remember", "Filling in the gaps", "Can a network remember?", "/remember", ["hopfield", "hebb", "energy"],
+        new("remember", "Filling in the gaps", "Can a network remember?",
+            "This is a different kind of network. It has no input side and output side: every square of the picture is a neuron, and each is linked to all the others. A link is positive if its two squares mostly match in the shapes it remembers, and negative if they mostly don't.",
+            "/remember", ["hopfield", "hebb", "energy"],
         [
             new("It remembers an X, a T and an L. Click the picture of the T, press Damage it, then press Run.",
                 "The squares put themselves right, one at a time. Nobody tells it that this was a T: each neuron only follows what the others say. The energy goes down until there's nothing left to change."),
@@ -240,7 +293,9 @@ public static class LessonLibrary
             new("Forget the L, the Heart and the H. Have it remember the Frame, the Cross, the Rows, the Columns and the Checks instead.",
                 "That's seven shapes, and all of them hold. It isn't only how many there are that matters, but how different they are.")
         ]),
-        new("next-character", "Predicting the next character", "How does ChatGPT write?", "/gpt", ["token", "attention", "temperature", "chatgpt"],
+        new("next-character", "Predicting the next character", "How does ChatGPT write?",
+            "A language model does one thing: given some text, it says how likely each possible next piece is. Pick one, add it to the text, ask again, and it writes. ChatGPT works this way too, with a vastly bigger network that was trained further to be helpful. This one is tiny and works one character at a time.",
+            "/gpt", ["token", "attention", "temperature", "chatgpt"],
         [
             new("Choose the Small talk text and press Run. Read what it writes as the loss falls.",
                 "First noise, then letters in the right proportions, then words, then whole lines. Nobody told it what a word is."),

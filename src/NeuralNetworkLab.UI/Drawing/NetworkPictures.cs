@@ -12,7 +12,7 @@ namespace NeuralNetworkLab.Drawing;
 /// <param name="Inputs">What each input looks like.</param>
 public sealed record NetworkPictures(string? Output, IReadOnlyList<(float X, float Y)> Curve, string[][] Neurons, string[] Inputs)
 {
-    private const int OutputSize = 60;
+    private const int OutputSize = 60; // squared, it's the 3,600 places that the lesson and concept about the picture mention
     private const int NeuronSize = 18;
     private const int CurvePoints = 121;
 

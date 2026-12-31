@@ -167,17 +167,23 @@ internal static class Shots
             await p.Select("Problem", "Forecast"); await p.Select("Memory", "2"); await p.Select("Speed", "3"); await p.Click("▶ Run");
             await p.Wait("+document.querySelector('.nl-stat b').innerText >= 50", 30, "50 epochs"); await p.Click("⏸ Pause"); await p.Wait("document.querySelectorAll('.mr-bar').length == 12", 5, "a bar for each value");
         }),
-        new("lesson-backpropagation", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[8].click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
+        new("lesson-backpropagation", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[9].click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
         new("gpt", "/gpt", async p =>
         {
             await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1500", 90, "1,500 steps"); await p.Click("⏸ Pause");
             await p.Eval("(() => { const t = document.querySelector(\"input[aria-label=Temperature]\"); t.value = 0; t.dispatchEvent(new Event(\"input\", { bubbles: true })); })()"); await p.Type("Message", "what does a cat say?"); await p.Click("Send"); await p.WaitForText("meow", 15);
         }, ".gp-inside"),
         new("lessons", "/lessons", _ => Task.CompletedTask),
-        new("lesson", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[1].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 20); await p.Click("⏸ Pause"); }),
+        new("lesson-picture", "/lessons", async p =>
+        {
+            await p.Eval("document.querySelectorAll('.ls-card')[0].click()"); await p.WaitForText("Step 1 of 4", 10); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 30); await p.Click("⏸ Pause");
+            await p.Click("Next"); await p.Click("Use it"); await p.Click("Next"); await p.Type("Value for x₁", "0"); await p.Type("Value for x₂", "0"); await p.WaitForText("so blue", 5);
+            await p.Type("Value for x₁", "0.8"); await p.WaitForText("so orange", 5); await p.Eval("document.querySelector('.lp-see').open = true");
+        }),
+        new("lesson", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[2].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "3"); await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 20); await p.Click("⏸ Pause"); }),
         new("lab-overfit", "/lessons", async p =>
         {
-            await p.Eval("document.querySelectorAll('.ls-card')[6].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "4"); await p.Click("▶ Run");
+            await p.Eval("document.querySelectorAll('.ls-card')[7].click()"); await p.WaitForText("Step 1 of 3", 10); await p.Select("Speed", "4"); await p.Click("▶ Run");
             await p.WaitForText("memorising its examples", 40); await p.WaitForText("What you're seeing", 40); await p.Click("⏸ Pause");
         }, ".nl-advice"), // last of the Lab ones: the experiment carries over from shot to shot
         new("concepts", "/concepts", _ => Task.CompletedTask),

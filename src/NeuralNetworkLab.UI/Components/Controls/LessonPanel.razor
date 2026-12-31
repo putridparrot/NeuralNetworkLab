@@ -15,6 +15,7 @@
             <span class="nl-spacer"></span>
             <button type="button" class="nl-x" title="Leave the lesson" aria-label="Leave the lesson" @onclick="@(() => Lab.StartLesson(null))">×</button>
         </div>
+        <details @key="(lesson.Id, Lab.LessonStep)" class="lp-idea" open="@(Lab.LessonStep == 0)"><summary>The idea</summary>@lesson.Idea</details>
         <p>@step.Task</p>
         @if (Done && step.Done is not null)
         {
@@ -22,7 +23,7 @@
         }
         else if (step.Done is null)
         {
-            <details><summary>What you should see</summary>@step.Finding</details>
+            <details class="lp-see" @key="@($"see {lesson.Id} {Lab.LessonStep}")"><summary>What you should see</summary>@step.Finding</details>
         }
         <div class="nl-row">
             @if (Lab.LessonStep > 0)
