@@ -143,6 +143,40 @@ public sealed class NewPagesTests : IAsyncLifetime
         Assert.Contains("A little better", page.Markup);
     }
 
+    [Fact]
+    public async Task ItDrawsFromNoise()
+    {
+        var drawing = Get<DiffusionState>();
+        Get<LabState>().StartLesson(LessonLibrary.Find("diffusion"));
+        var page = _context.Render<DiffusionPage>();
+        page.WaitForAssertion(() => Assert.Equal(20, page.FindAll(".df-ten img").Count));
+        Assert.Contains("Step 1 of 5", page.Markup);
+        string? Drawn() => page.FindAll(".df-watch img")[0].GetAttribute("src");
+
+        var untrained = Drawn();
+        await Task.Run(() => drawing.Session.Step(20));
+        page.WaitForAssertion(() => Assert.NotEqual(untrained, Drawn()));
+
+        await page.InvokeAsync(() => page.Find("select[title^='How many goes']").Change("2")); // five
+        page.WaitForAssertion(() => Assert.Contains("5 of 5", page.Markup));
+        await page.InvokeAsync(() => page.Find("input[title=Go]").Input("0"));
+        page.WaitForAssertion(() => Assert.Contains("Nothing but noise", page.Markup));
+        Assert.Single(page.FindAll(".df-none"));
+
+        await page.InvokeAsync(() => page.Find("[aria-label='Draw a 7']").Click()); // plays from noise to the end, then stops
+        Assert.Equal(7, drawing.Digit);
+        page.WaitForAssertion(() => Assert.Contains("Finished", page.Markup));
+        Assert.Contains(page.FindAll(".nl-chip"), b => b.TextContent == "Watch again");
+
+        var seven = Drawn();
+        await page.InvokeAsync(() => page.FindAll(".nl-chip").Single(b => b.TextContent == "Other noise").Click());
+        page.WaitForAssertion(() => Assert.True(page.Markup.Contains("Finished") && Drawn() != seven));
+
+        var noisy = page.FindAll(".df-learn img")[1].GetAttribute("src");
+        await page.InvokeAsync(() => page.Find("input[title=Noise]").Input("50"));
+        page.WaitForAssertion(() => Assert.NotEqual(noisy, page.FindAll(".df-learn img")[1].GetAttribute("src")));
+    }
+
     [Theory]
     [InlineData("redraw", typeof(DigitMapPage))]
     [InlineData("play", typeof(PlayPage))]

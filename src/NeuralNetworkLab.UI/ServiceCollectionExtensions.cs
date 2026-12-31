@@ -24,6 +24,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<LabState>();
         services.AddSingleton<DigitsState>();
         services.AddSingleton<DigitMapState>();
+        services.AddSingleton<DiffusionState>();
         services.AddSingleton<GameState>();
         services.AddSingleton<RecallState>();
         services.AddSingleton<GptState>();

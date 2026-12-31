@@ -121,6 +121,11 @@ internal static class Shots
             await p.Eval("document.querySelector('.dm-columns input[type=checkbox]').click()"); await p.Wait("document.querySelector('.dm-map image')", 5, "the drawings");
             await p.Eval("document.querySelector('.dp').scrollIntoView()"); await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Wait("document.querySelector('.dm-own')", 5, "the drawing's place"); await p.Eval("document.querySelector('.nl-content').scrollTo(0, 0)");
         }),
+        new("digits-noise", "/digits/noise", async p =>
+        {
+            await p.WaitForText("Watch it draw", 20); await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 6000", 90, "6,000 batches"); await p.Click("⏸ Pause");
+            await p.Eval("(() => { const g = document.querySelector('input[title=Go]'); g.value = 30; g.dispatchEvent(new Event('input', { bubbles: true })); })()"); await p.WaitForText("30 of 50", 5);
+        }),
         new("play", "/play", async p =>
         {
             await p.Select("Speed", "2"); await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1000", 60, "1,000 games"); await p.Click("⏸ Pause");

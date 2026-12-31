@@ -111,6 +111,12 @@ public static class GuideLibrary
         "The digits start in one clump and spread into groups, though nothing told it there were any groups to find. Some never quite come apart, usually the 5s, 8s and 9s. The redrawn digits are smudged, because two numbers can't hold much. The test loss is about 0.038 after 20 epochs, about half that of always drawing the average digit.",
         "Move from one group to another and watch one digit turn into the next. Then set Numbers to 8: the loss falls to less than half, but there's no longer a flat map to look at.");
 
+    public static readonly Guide Diffusion = new("Draw from noise",
+        "The same 3,823 handwritten digits as the other views, with noise made up by the app. The test digits are only used for What it learns from.",
+        "It's given a digit with noise on it, how much noise there is, and which digit it is. It has to answer with the clean picture. To draw, it's given nothing but noise. The drawing moves a little way towards its answer, and it's asked again, 50 times over.",
+        "After about 1,000 batches, which takes a few seconds, the drawings are clearly digits. They go on getting more varied for several thousand more, but never as varied as real handwriting. The closest real digit is usually similar but not the same, so it isn't only copying.",
+        "Set Goes to 1. The drawings turn greyer, and other noise hardly changes them: with one go it can only draw an average.");
+
     public static readonly Guide Play = new("Learn to play",
         "There isn't any. The network makes its own examples by playing: a ball falls, drifting and bouncing off the walls, and the bat has to be under it when it lands.",
         "It's given four numbers: where the ball is, across and down, which way it's drifting, and where the bat is. It answers with what it expects each move to lead to, from −1 for a miss to 1 for a catch. The only reward comes when the ball lands.",

@@ -48,6 +48,7 @@
     <li><a href="#classes">Classes</a></li>
     <li><a href="#context">Context length</a></li>
     <li><a href="#dead-relu">Dead neurons</a></li>
+    <li><a href="#diffusion">Drawing from noise</a></li>
     <li><a href="#dropout">Dropout</a></li>
     <li><a href="#embedding">Embedding</a></li>
     <li><a href="#energy">Energy</a></li>
@@ -361,6 +362,17 @@
         <h3>Random moves</h3>
         <p>The share of moves made at random while it learns, to find out what they lead to.</p>
         <p class="soft">A player that only does what it already thinks best may never find anything better. In this game it matters little: every game starts somewhere different, and an untrained network's mistakes are varied enough. In a bigger game it can make all the difference. Random moves are for learning only, so they aren't used when it's scored.</p>
+    </article>
+</section>
+
+<section id="about-making-pictures">
+    <h2>Making pictures</h2>
+    <article class="concept" id="diffusion">
+        <h3>Drawing from noise</h3>
+        <p>Making a picture by starting with noise and clearing it away a little at a time. A network that does this is called a diffusion model, and most image generators are one.</p>
+        <p class="soft">It learns one thing: given a picture with noise on it, say what's underneath. To draw, it's given only noise and asked the same question. Its first guess is a blur, an average of everything it might be. The drawing moves a little way towards the guess, and it looks again. Each go settles something, so the guess gets sharper. Drawing in one go stops at that first blur. Large ones do the same with millions of pictures and a description in words, where this one has 3,823 digits and is told which to draw.</p>
+        <p><code>drawing = some of the guess + some of the drawing before + a little new noise</code></p>
+        <p><a href="guide.html#noise">Watch it draw a digit</a></p>
     </article>
 </section>
 

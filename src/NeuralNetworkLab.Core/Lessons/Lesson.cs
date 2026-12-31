@@ -14,7 +14,7 @@ namespace NeuralNetworkLab.Lessons;
 /// <param name="Done">Whether the current run shows it, or null for "press Next when you've seen it".</param>
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
-/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/play", "/remember" or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/map", "/digits/noise", "/play", "/remember" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -180,6 +180,19 @@ public static class LessonLibrary
                 "One digit melts into another. Most of these pictures aren't of any digit it was given: it's making them up."),
             new("Set Numbers to 8 and run it for 20 epochs again.",
                 "The loss is less than half of what it was, and the redrawn digits are much sharper. There's more room, so less has to be thrown away.")
+        ]),
+        new("diffusion", "A picture out of noise", "How does AI draw a picture?", "/digits/noise", ["diffusion", "guessing"],
+        [
+            new("Before training, ask for a digit and watch it draw.",
+                "It clears the noise away and finds nothing. It has never seen a digit, so its guesses at what's underneath are as random as its weights."),
+            new("Press Run and watch the ten drawings. Pause after about 3,000 batches.",
+                "All ten in a row start from the same noise, but it draws what it was asked for. It only ever practised cleaning up real digits, yet it can now draw new ones."),
+            new("Ask for a digit again, then drag the Go slider slowly from one end to the other. Watch its guess at the finished digit.",
+                "The first guess is a blur, and it gets sharper as the noise clears. The overall shape is settled early, and the details come last."),
+            new("Set Goes to 1 and press Other noise a few times. Then set it back to 50 and do the same.",
+                "With one go, the drawings of each digit are all nearly the same grey average. With more goes, each one settles on a way of writing it, and different noise leads to different ones."),
+            new("Compare a finished drawing with the closest real digit. Try a few.",
+                "They're often alike but not the same. With only 3,823 small pictures it can't stray far from what it has seen. How much large image generators copy is a real and argued question.")
         ]),
         new("memory", "Reading in order", "What if it sees one value at a time?", "/", ["recurrent", "forecasting", "vanishing-gradients"],
         [

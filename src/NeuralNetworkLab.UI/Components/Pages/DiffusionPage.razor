@@ -1,0 +1,218 @@
+@page "/digits/noise"
+@using NeuralNetworkLab.Diffusion
+@inherits LiveComponent
+@inject DiffusionState Drawing
+@inject LabState Lab
+@inject ThemeState Theme
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/digits/noise")
+    {
+        <LessonPanel />
+    }
+
+    <DigitsViews />
+
+    <div>
+        <div class="nl-row"><h1>Draw from noise</h1><About Guide="GuideLibrary.Diffusion" /></div>
+        <p class="nl-dim">This is how image generators work, in miniature. The network learns to see a digit through noise. Then it's given nothing but noise, and draws a digit by clearing it away a little at a time. <Explain Id="diffusion" /></p>
+    </div>
+
+    <div class="nl-toolbar">
+        <RunButtons Running="Session.IsRunning" OnToggle="Toggle" OnReset="Drawing.Reset">
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(() => Session.Step(100)))" Title="Learn from 100 batches of 32 digits, then stop">100 batches</FluentButton>
+        </RunButtons>
+        <Field Label="Goes" Concept="diffusion">
+            <Pick Options="@([1, 2, 5, 10, Denoiser.Levels])" Value="Drawing.Goes" Title="How many goes it has at each drawing" ValueChanged="@((int v) => { Drawing.Goes = v; Finish(); })" />
+        </Field>
+        <Field Label="Learning rate" Concept="learning-rate">
+            <Pick Options="@([0.0003f, 0.001f, 0.003f, 0.01f])" Value="Spec.LearningRate" Text="@(v => v.ToString("0.####", CultureInfo.InvariantCulture))" Title="Learning rate" ValueChanged="@((float v) => Drawing.Change(Spec with { LearningRate = v }))" />
+        </Field>
+        <Field Label="Neurons in each" Concept="neurons">
+            <Pick Options="@([32, 64, 128, 256])" Value="Spec.Neurons" Title="Neurons in each of its two hidden layers" ValueChanged="@((int v) => Drawing.Change(Spec with { Neurons = v }))" />
+        </Field>
+    </div>
+
+    <OpenedNote Page="Drawing" Steps="Now.Steps" Learnt="@OpenedNote.Count(Now.Steps, "batch", "batches")" Address="/digits/noise" />
+
+    <div class="df-columns">
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <div class="nl-row">
+                    <span class="nl-card-title">Watch it draw</span>
+                    <span class="nl-spacer"></span>
+                    <button type="button" class="nl-chip" @onclick="Play">@(_playing ? "Stop" : "Watch again")</button>
+                    <button type="button" class="nl-chip" title="Start from other noise, for a different drawing" @onclick="OtherNoise">Other noise</button>
+                </div>
+                <div class="nl-row" role="group" aria-label="Which digit to draw">
+                    <span class="nl-dim">Ask for a</span>
+                    @for (var i = 0; i < 10; i++)
+                    {
+                        var digit = i;
+                        <button type="button" class="nl-chip @(Drawing.Digit == digit ? "on" : "")" aria-pressed="@(Drawing.Digit == digit ? "true" : "false")" aria-label="@($"Draw a {digit}")" @onclick="@(() => { Drawing.Digit = digit; Start(); })">@digit</button>
+                    }
+                </div>
+                @if (_steps.Count > 0)
+                {
+                    var step = _steps[Frame];
+                    <div class="df-watch">
+                        <figure><img src="@Picture(step.Picture)" alt="@($"The drawing after {Frame} of {_steps.Count - 1} goes")" /><figcaption><b>The drawing so far</b><span class="nl-dim">@(Frame == 0 ? "Nothing but noise" : Frame == _steps.Count - 1 ? "Finished" : $"Noise level {step.Level}, from {Denoiser.Levels} down to 0")</span></figcaption></figure>
+                        <figure>
+                            @if (step.Guess is { } guess)
+                            {
+                                <img src="@Picture(guess)" alt="What the network thought the finished picture was" />
+                            }
+                            else
+                            {
+                                <div class="df-none">–</div>
+                            }
+                            <figcaption><b>Its guess at the finished digit</b><span class="nl-dim">Each go moves the drawing a little towards this</span></figcaption>
+                        </figure>
+                        <figure><img src="@_closest" alt="The real digit most like the finished drawing" /><figcaption><b>Closest real digit</b><span class="nl-dim">Of the 3,823 it learns from, the one most like the finished drawing. Is it only copying?</span></figcaption></figure>
+                    </div>
+                    <Field Label="Go" Value="@($"{Frame} of {_steps.Count - 1}")">
+                        <Slider Max="@(_steps.Count - 1)" Step="1" Value="Frame" Title="Go" ValueChanged="@((float v) => { _playing = false; _frame = (int)v; })" />
+                    </Field>
+                }
+            </div>
+
+            <div class="nl-card nl-stack">
+                <span class="nl-card-title">All ten, from the same noise</span>
+                <span class="nl-dim">All ten in a row start from the same noise, and all that differs is which digit it's asked for. The second row starts from other noise.</span>
+                <div class="df-ten">
+                    @foreach (var (picture, digit) in _ten)
+                    {
+                        <img src="@picture" alt="@($"Its drawing of a {digit}")" />
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <div class="nl-stats">
+                    <div class="nl-stat"><b>@Now.Steps.ToString("N0")</b><span>batches of 32 digits</span></div>
+                    <div class="nl-stat"><b>@(Now.Steps == 0 ? "–" : Svg.Short(Math.Round(Now.Loss, 3)))</b><span>loss <Explain Id="loss" /></span></div>
+                    <div class="nl-stat"><b>@Svg.Short(Math.Round(DiffusionTrainingSession.AverageLoss, 3))</b><span>always answering with an average digit <Explain Id="guessing" /></span></div>
+                </div>
+                <LossChart XName="Batch" Height="140" Lines="@([new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray())])" />
+                @if (Now.Diverged)
+                {
+                    <div class="nl-advice problem"><span class="mark">✗</span><div><b>Training blew up</b><div>Lower the learning rate and reset.</div></div></div>
+                }
+                <span class="nl-dim">The loss never gets near 0. Under enough noise there's no telling exactly what was there.</span>
+            </div>
+
+            <div class="nl-card nl-stack">
+                <div class="nl-row"><span class="nl-card-title">What it learns from</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="@(() => _example++)">Another digit</button></div>
+                <span class="nl-dim">Put noise on a real digit, and have it say what's underneath. That's all the training there is. It's told how much noise there is, and which digit it is.</span>
+                <div class="df-learn">
+                    <figure><img src="@_real" alt="@($"A real {_exampleDigit}")" /><figcaption>A real @_exampleDigit</figcaption></figure>
+                    <figure><img src="@_noisy" alt="The same with noise on it" /><figcaption>With noise</figcaption></figure>
+                    <figure><img src="@_seen" alt="What the network says is underneath" /><figcaption>What it sees</figcaption></figure>
+                </div>
+                <Field Label="Noise" Value="@($"level {_level} of {Denoiser.Levels}")">
+                    <Slider Min="1" Max="@Denoiser.Levels" Step="1" Value="_level" Title="Noise" ValueChanged="@((float v) => _level = (int)v)" />
+                </Field>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int Rows = 2;
+
+    private IReadOnlyList<DrawingStep> _steps = [];
+    private (string Picture, int Digit)[] _ten = [];
+    private object? _drawnFrom;
+    private bool _playing;
+    private int? _frame; // which go is on show, or null for the last
+    private int _level = 25;
+    private int _example;
+    private int _exampleDigit;
+    private string? _closest;
+    private string? _real;
+    private string? _noisy;
+    private string? _seen;
+
+    private DiffusionSpec Spec => Drawing.Spec;
+    private DiffusionTrainingSession Session => Drawing.Session;
+    private DiffusionSnapshot Now => Session.Current;
+    private int Frame => Math.Min(_frame ?? int.MaxValue, _steps.Count - 1);
+
+    // everything the pictures depend on
+    private object From => (Now, Drawing.Digit, Drawing.Noise, Drawing.Goes, Theme.IsDark, _level, _example);
+
+    protected override TimeSpan Every => TimeSpan.FromMilliseconds(80);
+    protected override object Watched => (From, Session.IsRunning, _playing ? Environment.TickCount64 / 50 : 0);
+
+    protected override async Task PrepareAsync()
+    {
+        if (!From.Equals(_drawnFrom))
+        {
+            var (from, snapshot, digit, noise, goes, level, example) = (From, Now, Drawing.Digit, Drawing.Noise, Drawing.Goes, _level, _example);
+            var drawn = await Task.Run(() =>
+            {
+                var network = snapshot.Network.Clone();
+                var steps = Denoiser.Draw(network, digit, noise, goes);
+                var ten = Enumerable.Range(0, Rows * 10).Select(i => (Picture(Denoiser.Draw(network, i % 10, noise + i / 10, goes)[^1].Picture), i % 10)).ToArray();
+                var test = DigitsDataset.Load().Test;
+                var real = test[example % test.Count];
+                var mixed = Denoiser.Mix([.. real.Inputs.Select(p => 2 * p - 1)], Denoiser.Noise(new Random(example)), level);
+                return (steps, ten, Closest: Picture(Denoiser.Closest(steps[^1].Picture).Inputs), Real: Picture(real.Inputs), real.Class, Noisy: Picture(Denoiser.Pixels(mixed)),
+                    Seen: Picture(Denoiser.Pixels(Denoiser.Guess(network, mixed, level, real.Class))));
+            });
+            (_drawnFrom, _steps, _ten, _closest, _real, _exampleDigit, _noisy, _seen) = (from, drawn.steps, drawn.ten, drawn.Closest, drawn.Real, drawn.Class, drawn.Noisy, drawn.Seen);
+        }
+
+        if (_playing && _steps.Count > 0)
+        {
+            _frame = (_frame ?? 0) + 1;
+            if (_frame >= _steps.Count - 1)
+            {
+                Finish();
+            }
+        }
+    }
+
+    private string Picture(float[] pixels)
+    {
+        var (from, to) = Theme.IsDark ? (0x1f1f1f, 0xf0f0f0) : (0xf5f5f5, 0x202020);
+        return Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, pixels.Select(v => Palette.Blend(from, to, Math.Clamp(v, 0, 1))).ToArray());
+    }
+
+    private void Start() => (_playing, _frame) = (true, 0);
+
+    private void Finish() => (_playing, _frame) = (false, null);
+
+    private void Play()
+    {
+        if (_playing)
+        {
+            _playing = false;
+        }
+        else
+        {
+            Start();
+        }
+    }
+
+    private void OtherNoise()
+    {
+        Drawing.Noise += Rows;
+        Start();
+    }
+
+    private void Toggle()
+    {
+        if (Session.IsRunning)
+        {
+            Session.Pause();
+        }
+        else
+        {
+            Finish(); // to see the drawing get better as it learns
+            Session.Start();
+        }
+    }
+}

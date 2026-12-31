@@ -25,6 +25,7 @@ public class ConceptsPageTests
         ["pooling"] = ("guide.html#filters", "Try it on real handwriting"),
         ["recurrent"] = ("guide.html#memory", "Try it on a forecast"),
         ["autoencoder"] = ("guide.html#redraw", "Try it on real handwriting"),
+        ["diffusion"] = ("guide.html#noise", "Watch it draw a digit"),
         ["reinforcement"] = ("guide.html#play", "Watch it learn a game"),
         ["hopfield"] = ("guide.html#remember", "Watch it repair a shape"),
         ["learning-rate"] = ("guide.html#sweep", "Find the best one with a sweep"),

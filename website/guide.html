@@ -38,6 +38,7 @@
     <a href="#warnings">When it goes wrong</a>
     <a href="#steps">Step through</a>
     <a href="#digits">Digits</a>
+    <a href="#noise">Draw from noise</a>
     <a href="#play">Learn to play</a>
     <a href="#remember">Remember shapes</a>
     <a href="#gpt">Tiny GPT</a>
@@ -317,6 +318,21 @@
     </ol>
     <figure><a class="window" href="img/screens/digits-map.webp" title="Open full size"><picture><source srcset="img/screens/digits-map-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-map.webp" width="2880" height="1800" alt="A map of handwritten digits in groups, beside real digits and the network's redrawings of them" loading="lazy"></picture></a><figcaption>The colours are only for you: the network was never told which digit is which.</figcaption></figure>
     <p>The redrawn digits are smudged, because two numbers can't hold much. After 20 epochs the loss is about 0.038, where always drawing the average digit would give 0.074. With <b>Numbers</b> at 8 it's about 0.016, but then there's no flat map to look at.</p>
+</section>
+
+<section id="noise">
+    <h2>Draw from noise</h2>
+    <p class="soft">This is new, and isn't in version 0.7.0. It will be in the next one.</p>
+    <p>The third view on the Digits page is a small <b>diffusion model</b>, the idea behind most image generators. It learns to see a digit through noise. Then it's given nothing but noise, and draws a digit by clearing it away a little at a time.</p>
+    <ol>
+        <li>Press <kbd>▶ Run</kbd> and watch the ten drawings. After about 1,000 batches, a few seconds, they're clearly digits. Give it 5,000 or so for more variety, then pause.</li>
+        <li>Under <b>Watch it draw</b>, ask for a digit. The first picture is the drawing so far, and the second is what the network thinks it will turn out to be. Drag <b>Go</b> to move through it slowly.</li>
+        <li>Press <kbd>Other noise</kbd> for a different drawing of the same digit.</li>
+        <li>Set <b>Goes</b> to 1. The drawings turn greyer, and other noise hardly changes them.</li>
+    </ol>
+    <figure><a class="window" href="img/screens/digits-noise.webp" title="Open full size"><picture><source srcset="img/screens/digits-noise-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-noise.webp" width="2880" height="1800" alt="The Draw from noise page: a 3 half cleared of noise, the network's guess at the finished digit, and all ten digits it can draw" loading="lazy"></picture></a><figcaption>Part of the way through drawing a 3.</figcaption></figure>
+    <p>Why not draw it in one go? Because under pure noise the best guess is an average of everything it might be. Moving a little way and looking again lets it settle on one of them.</p>
+    <p>We had a separate network, trained to recognise digits, look at 200 drawings after 6,000 batches. It took every one for the digit that was asked for. They're neat rather than lifelike, though: they vary far less than real handwriting does. <b>Closest real digit</b> shows the most similar of the 3,823 it learnt from, so you can judge how much it's copying.</p>
 </section>
 
 <section id="play">
