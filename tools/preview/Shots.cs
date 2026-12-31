@@ -95,7 +95,7 @@ internal static class Shots
             await p.WaitForText("Draw a digit", 20); await p.Select("Filters", "3"); await p.Click("▶ Run");
             await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause");
             await p.Eval("document.querySelector('.dp').scrollIntoView()"); await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]);
-            await p.Wait("document.querySelectorAll('.dg-map').length == 16", 5, "a map from each filter"); await p.Eval("document.querySelector('.dg-columns').scrollIntoView()");
+            await p.Wait("document.querySelectorAll('.dg-map').length == 16", 5, "a map from each filter"); await p.Eval("document.querySelector('.dg-filters').scrollIntoView({ block: 'end' })");
         }),
         new("digits-dead", "/digits", async p =>
         {

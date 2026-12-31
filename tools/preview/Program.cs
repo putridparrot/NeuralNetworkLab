@@ -23,6 +23,7 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 var data = Path.Combine(Path.GetTempPath(), "neuralnetworklab-preview"); // not your own settings
 if (shots is not null)
 {
+    Directory.CreateDirectory(data);
     File.Delete(Path.Combine(data, "digits.json")); // drawings from the last run would be in the pictures
 }
 
