@@ -1,0 +1,106 @@
+@inject ThemeState Theme
+@* How the last step of a guess adds up: what each neuron's output, times its weight to one digit, did to that digit's score. *@
+<div class="nl-card nl-stack pp">
+    <div class="nl-row"><span class="nl-card-title">What pushed the @Digit up or down</span><Explain Id="neuron" /></div>
+    <span class="nl-dim">@Meaning Blue pushes the @Digit up and orange pushes it down. Press another digit's number beside the bars above to see its pushes.</span>
+
+    @if (_pixels is not null)
+    {
+        <img class="pp-pixels" src="@_pixels" alt="@($"What each pixel did to the score of the {Digit}")" />
+    }
+    else
+    {
+        <div class="pp-rows">
+            @foreach (var push in _shown)
+            {
+                <div class="pp-row">
+                    <span class="pp-name">@if (push.Picture is not null) {<img src="@push.Picture" alt="" />}@push.Name</span>
+                    <code>@push.Sum</code>
+                    <div class="pp-track"><div class="@(push.Value < 0 ? "down" : "up")" style="width: @Svg.Percent(Math.Abs(push.Value) / _largest / 2)"></div></div>
+                    <b class="pp-value">@Signed(push.Value)</b>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="pp-total">
+        @if (_pixels is not null)
+        {
+            <span>All the pixels <b>@Signed(_rest)</b></span>
+        }
+        else if (_others > 0)
+        {
+            <span>@_others smaller @(_others == 1 ? "push" : "pushes") <b>@Signed(_rest)</b></span>
+        }
+        <span>Bias <b>@Signed(Output.Biases.Values[Digit])</b></span>
+        <span>Score for the @Digit <b class="pp-score">@Signed(Output.Sums[Digit])</b></span>
+    </div>
+    <span class="nl-dim pp-verdict">@Verdict <Explain Id="softmax" /></span>
+</div>
+
+@code {
+    private const int Most = 8;
+
+    private sealed record Push(string Name, string? Picture, string Sum, float Value);
+
+    private Push[] _shown = [];
+    private string? _pixels;
+    private float _largest;
+    private float _rest;
+    private int _others;
+
+    /// <summary>The network, just after it was given the drawing.</summary>
+    [Parameter, EditorRequired] public DenseNetwork Network { get; set; } = default!;
+
+    [Parameter, EditorRequired] public int Digit { get; set; }
+
+    /// <summary>A picture of each first-layer neuron's weights, or none if there are filters in front.</summary>
+    [Parameter] public IReadOnlyList<string> Stencils { get; set; } = [];
+
+    private Layer Output => Network.Output;
+    private bool HasHidden => Network.Layers.Count > 1;
+
+    private string Meaning => (HasHidden, Network.Filters) switch
+    {
+        (true, null) when Network.Layers.Count == 2 => $"Each push is a neuron's output times its weight to the {Digit}.",
+        (true, _) => $"Each push is the output of a neuron in the last hidden layer, times its weight to the {Digit}.",
+        (false, null) => $"With no hidden layer, each pixel pushes by itself: its ink times its weight to the {Digit}.",
+        _ => $"With no hidden layer, each filter pushes by itself: what it found, times the weights from there to the {Digit}."
+    };
+
+    private string Verdict
+    {
+        get
+        {
+            var guess = Dataset.Largest(Output.Outputs);
+            var rival = Digit != guess ? guess : Enumerable.Range(0, Output.NeuronCount).Where(d => d != Digit).MaxBy(d => Output.Sums[d]);
+            var other = $"{Signed(Output.Sums[rival])} for the {rival}";
+            return Digit == guess ? $"That's the highest score, so its guess is {Digit}. Next is {other}. Softmax turns the ten scores into the percentages."
+                : $"Its guess is {guess} because that score is higher: {other}. Softmax turns the ten scores into the percentages.";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        var pushes = Output.PushesOn(Digit);
+        (_shown, _pixels, _others) = ([], null, 0);
+        if (!HasHidden && Network.Filters is null)
+        {
+            var strongest = MathF.Max(1e-6f, pushes.Max(MathF.Abs));
+            _pixels = Bitmap.FromPixels(DigitsDataset.Side, DigitsDataset.Side, pushes.Select(p => Palette.Diverging(p / strongest, Theme.IsDark)).ToArray());
+            _rest = pushes.Sum();
+            return;
+        }
+
+        var all = HasHidden ? pushes.Select((push, n) => new Push($"Neuron {n + 1}", Network.Layers.Count == 2 ? Stencils.ElementAtOrDefault(n) : null,
+                $"{Output.Inputs[n]:0.00;−0.00} × {Output.Weights[Digit, n]:0.00;−0.00}", push))
+            : pushes.Chunk(pushes.Length / Network.Filters!.FilterCount).Select((places, f) => new Push($"Filter {f + 1}", null, $"{places.Length} places", places.Sum()));
+        var sorted = all.Where(p => p.Value != 0).OrderByDescending(p => MathF.Abs(p.Value)).ToArray();
+        _shown = sorted[..Math.Min(Most, sorted.Length)];
+        _others = sorted.Length - _shown.Length;
+        _rest = sorted.Skip(Most).Sum(p => p.Value);
+        _largest = MathF.Max(1e-6f, _shown.Select(p => MathF.Abs(p.Value)).DefaultIfEmpty().Max());
+    }
+
+    private static string Signed(float value) => value.ToString("+0.00;−0.00;0.00");
+}

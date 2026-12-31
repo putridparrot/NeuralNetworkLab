@@ -83,6 +83,13 @@ internal static class Shots
             await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]); // with a bar, as in the dataset
             await p.Wait("document.querySelector('.dg-guess .nl-stat b').innerText == '7'", 5, "a drawn 7 to be recognised");
         }, ".dp"),
+        new("digits-why", "/digits", async p =>
+        {
+            await p.WaitForText("Draw a digit", 20); await p.Click("▶ Run"); await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText >= 20", 60, "20 epochs"); await p.Click("⏸ Pause");
+            await p.Draw(".dp", [(70, 60), (150, 60), (130, 110), (105, 185)]); await p.Draw(".dp", [(90, 118), (152, 112)]);
+            await p.WaitForText("What pushed the 7", 5); await p.Eval("document.querySelector('[aria-label=\"Why 1?\"]').click()"); await p.WaitForText("What pushed the 1", 5); // why it lost
+            await p.Eval("document.querySelector('[aria-label=\"Why 1?\"]').click()"); await p.WaitForText("What pushed the 7", 5); await p.Eval("document.querySelector('.pp').scrollIntoView()");
+        }, ".pp"),
         new("digits-filters", "/digits", async p =>
         {
             await p.WaitForText("Draw a digit", 20); await p.Select("Filters", "3"); await p.Click("▶ Run");

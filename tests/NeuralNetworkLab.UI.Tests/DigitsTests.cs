@@ -51,4 +51,50 @@ public class DigitsTests
         await page.InvokeAsync(() => page.Find(".dp").PointerMove(new PointerEventArgs { OffsetX = 110, OffsetY = 180 }));
         page.WaitForAssertion(() => Assert.Equal(4, page.FindAll(".dg-map").Count));
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(2, 0)]
+    [InlineData(0, 4)]
+    [InlineData(1, 4)]
+    public async Task ADrawingShowsWhatPushedEachDigit(int hidden, int filters)
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddNeuralNetworkLabUI(Path.Combine(Path.GetTempPath(), "nnl-tests-none"));
+        var digits = context.Services.GetRequiredService<DigitsState>();
+        digits.Change(digits.Spec with { HiddenLayers = Enumerable.Repeat(digits.Spec.HiddenLayers[0], hidden).ToArray(), Filters = filters });
+        digits.Session.StepEpoch();
+        var before = digits.Session.Current.Network.Parameters.Select(p => p.Values.ToArray()).ToArray();
+
+        var page = context.Render<DigitsPage>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".dp")));
+        Assert.Empty(page.FindAll(".pp"));
+        Assert.Empty(page.FindAll(".bars-pick"));
+        await page.InvokeAsync(() => page.Find(".dp").PointerDown(new PointerEventArgs { OffsetX = 100, OffsetY = 40 }));
+        await page.InvokeAsync(() => page.Find(".dp").PointerMove(new PointerEventArgs { OffsetX = 110, OffsetY = 180 }));
+
+        var network = digits.Session.Current.Network.Clone();
+        var guess = Dataset.Largest(network.Forward(DigitDrawing.ToImage(digits.Strokes)));
+        var other = (guess + 1) % 10;
+        Assert.Contains($"What pushed the {guess} ", page.Find(".pp").TextContent);
+        Assert.Contains($"its guess is {guess}.", page.Find(".pp-verdict").TextContent);
+        Assert.Equal(Score(guess), page.Find(".pp-score").TextContent);
+        Assert.Equal(filters > 0 ? 0 : hidden == 0 ? 10 : 24, page.FindAll(".dg-output").Count + page.FindAll(".dg-weights .dead").Count);
+
+        await page.InvokeAsync(() => page.FindAll(".bars-pick")[other].Click());
+        Assert.Contains($"What pushed the {other} ", page.Find(".pp").TextContent);
+        Assert.Contains($"Its guess is {guess} because", page.Find(".pp-verdict").TextContent);
+        Assert.Equal(Score(other), page.Find(".pp-score").TextContent);
+
+        await page.InvokeAsync(() => page.FindAll(".bars-pick")[other].Click()); // again, to go back to its guess
+        Assert.Contains($"What pushed the {guess} ", page.Find(".pp").TextContent);
+
+        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Clear").Click());
+        Assert.Empty(page.FindAll(".pp"));
+        Assert.Equal(before, digits.Session.Current.Network.Parameters.Select(p => p.Values)); // asking isn't learning
+
+        string Score(int digit) => network.Output.Sums[digit].ToString("+0.00;−0.00;0.00");
+    }
 }

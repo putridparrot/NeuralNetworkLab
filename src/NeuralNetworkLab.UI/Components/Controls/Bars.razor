@@ -1,13 +1,28 @@
-@* A bar per choice, for probabilities. *@
+@* A bar per choice, for probabilities. With OnPick, a choice can be pressed to ask more about it. *@
 <div class="bars">
+    @{ var index = 0; }
     @foreach (var (name, share) in Items)
     {
-        <span class="bars-name">@name</span>
-        <div class="bars-track" title="@($"{name}: {share:P1}")"><div style="width: @Svg.Percent(share)"></div></div>
+        var at = index++;
+        @if (OnPick.HasDelegate)
+        {
+            <button type="button" class="bars-name bars-pick @(at == Picked ? "on" : "")" aria-pressed="@(at == Picked ? "true" : "false")" aria-label="@($"Why {name}?")" title="@($"See what pushed {name} up or down")" @onclick="@(() => OnPick.InvokeAsync(at))">@name</button>
+            <div class="bars-track pick" title="@($"{name}: {share:P1}")" @onclick="@(() => OnPick.InvokeAsync(at))"><div style="width: @Svg.Percent(share)"></div></div>
+        }
+        else
+        {
+            <span class="bars-name">@name</span>
+            <div class="bars-track" title="@($"{name}: {share:P1}")"><div style="width: @Svg.Percent(share)"></div></div>
+        }
         <span class="bars-value">@share.ToString("P0")</span>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public IEnumerable<(string Name, double Share)> Items { get; set; } = [];
+
+    /// <summary>Which one is marked as picked, counting from 0.</summary>
+    [Parameter] public int? Picked { get; set; }
+
+    [Parameter] public EventCallback<int> OnPick { get; set; }
 }

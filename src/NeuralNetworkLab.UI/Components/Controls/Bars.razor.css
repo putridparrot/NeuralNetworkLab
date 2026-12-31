@@ -3,3 +3,8 @@
 .bars-track { height: 12px; }
 .bars-track > div { height: 100%; min-width: 1px; border-radius: 0 4px 4px 0; background: var(--nl-s1); }
 .bars-value { font-variant-numeric: tabular-nums; color: var(--nl-dim-text); }
+.bars-pick { font: inherit; font-weight: 600; min-width: 20px; padding: 0 4px; text-align: center; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.bars-pick:hover { background: var(--neutral-fill-stealth-hover); }
+.bars-pick.on { border-color: var(--accent-fill-rest); }
+.bars-pick:focus-visible { outline: 2px solid var(--accent-fill-rest); outline-offset: 1px; }
+.bars-track.pick { cursor: pointer; }
