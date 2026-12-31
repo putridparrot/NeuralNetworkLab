@@ -2,8 +2,8 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Draw from noise:** a third view on the Digits page, with a small diffusion model, the idea behind most image generators. It learns to see handwritten digits through noise, then draws new ones out of nothing but noise. Ask for a digit and step through the drawing as it appears, beside the most similar real one it learnt from. Its drawings are clear after a few seconds of training, but they vary less than real handwriting does.
-- **A new lesson:** A picture out of noise, about why image generators work in steps. Concepts explains the idea.
+- **Fool the digit reader:** a new view on the Digits page. Pick a digit, or draw one, and the app works out a small change that makes the network read it as another. Turn the change up and the network becomes sure of its wrong answer. A random change of the same size hardly ever fools it.
+- **A new lesson:** Fooling a network, about how one can be sure and wrong. Concepts explains the idea.
 
 | Your computer | Download |
 |---|---|
@@ -18,4 +18,4 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 - **Mac:** open the zip, move the app to Applications and open it. When it's refused, go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**. It needs macOS 14 or later.
 - **Linux:** unpack it and run `NeuralNetworkLab/NeuralNetworkLab`. It needs Ubuntu 24.04, Debian 13 or something as recent (glibc 2.38), with WebKitGTK 4.1 and libnotify: `sudo apt install libwebkit2gtk-4.1-0 libnotify4`.
 
-Each download was opened and used for a moment by an automatic check on its own kind of system before it was put here. `SHA256SUMS.txt` is for checking that yours arrived whole.
+Before it was put here, an automatic check on its own kind of system opened each download, trained a network, closed it, and opened it again to see that the network was still trained. `SHA256SUMS.txt` is for checking that yours arrived whole.
