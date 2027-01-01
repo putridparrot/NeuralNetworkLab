@@ -137,7 +137,7 @@ public sealed class LabPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public void TickingSkipConnectionsDrawsThem()
+    public async Task TickingSkipConnectionsDrawsThem()
     {
         AngleSharp.Dom.IElement Box(IRenderedComponent<LabPage> p) => p.FindAll("label.nl-check").Single(l => l.TextContent.Contains("Skip connections")).QuerySelector("input")!;
         var page = Open();
@@ -154,7 +154,7 @@ public sealed class LabPageTests : IAsyncLifetime
 
         var steps = _context.Render<StepsPage>();
         Assert.Contains("+ the input beside it", steps.Markup);
-        steps.FindAll(".st-stage")[2].Click();
+        await steps.InvokeAsync(() => steps.FindAll(".st-stage")[2].Click()); // waits its turn: the Lab page is refreshing too
         Assert.Contains("came straight past the next layer", steps.Markup);
 
         Act(page, () => Box(page).Change(false));
