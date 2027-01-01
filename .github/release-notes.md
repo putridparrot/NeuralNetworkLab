@@ -2,10 +2,9 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Skip connections:** tick a box in the Lab and signals can go round a layer as well as through it. It's how today's very deep networks can be trained. The Lab now goes up to 8 hidden layers, so you can see a network that's stuck start to learn.
-- **A new lesson:** Skipping past layers, about why adding layers can make a network worse, and what fixes it.
-- **Activation graphs:** on the Concepts page, type a value and see where it lands on all seven activation functions, and whether the neuron counts as activated.
-- **Back to defaults:** a button in the Lab that brings back the usual network and settings, which is handy after a lesson. Your problem and data stay.
+- **Words:** a new page where you can watch words turn into numbers. Each gets two, so it has a place on a map. As the network learns to guess missing words, the animals, foods, vehicles and others gather into groups, though nobody told it there were any.
+- **A made-up word, wug:** choose what the sentences use it as, and see where it ends up.
+- **A new lesson:** Words as numbers, about how a network can tell which words are alike. It comes just before the Tiny GPT one, because language models begin this way too.
 
 | Your computer | Download |
 |---|---|
