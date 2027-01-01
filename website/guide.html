@@ -354,7 +354,7 @@
         <li>Under <b>Make it say</b>, pick the answer you want. <b>Easiest</b> picks whichever takes the smallest change.</li>
         <li>Drag <b>How much of the change</b> past 100%, and it becomes surer of its wrong answer.</li>
     </ol>
-    <figure><a class="window" href="img/screens/digits-fool.webp" title="Open full size"><picture><source srcset="img/screens/digits-fool-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-fool.webp" width="2880" height="1800" alt="The Fool the digit reader page: a 7, the change made to it, and the changed picture, which the network is 98% sure is a 4" loading="lazy"></picture></a><figcaption>The same 7, with one and a half times the change it takes. The network is now 98% sure it's a 4.</figcaption></figure>
+    <figure><a class="window" href="img/screens/digits-fool.webp" title="Open full size"><picture><source srcset="img/screens/digits-fool-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/digits-fool.webp" width="2880" height="1800" alt="The Fool the digit reader page: a 7, the change made to it, and the changed picture, which the network is 97% sure is a 4" loading="lazy"></picture></a><figcaption>The same 7, with one and a half times the change it takes. The network is now 97% sure it's a 4.</figcaption></figure>
     <p>We tried it on the first 100 test digits, with networks trained for 20 epochs. It fooled them on every digit they'd read correctly, by altering each pixel by about 4% on average. Random changes of the same size didn't fool them once. Turning on filters didn't help.</p>
     <p>These pictures have only 64 pixels, so you can see the change if you look. In a large photo it can be too small to notice, which is why it matters for things like reading road signs.</p>
 </section>
@@ -411,7 +411,6 @@
 
 <section id="words">
     <h2>Words</h2>
-    <p class="soft">This is new, and isn't in version 0.11.0. It will be in the next one.</p>
     <p>A network only works with numbers, so a language model starts by giving each word, or piece of one, some numbers of its own. That list is called an <a href="concepts.html#embedding">embedding</a>. Large models use thousands of numbers for each. This page uses two, so you can see every word as a place on a map.</p>
     <ol>
         <li>Press <kbd>▶ Run</kbd>. The network learns to guess a missing word from the words around it, and the words move as it does. By about 1,000 batches they're in groups: animals, people, foods, drinks, vehicles and colours. Nobody told it about those.</li>
@@ -420,6 +419,7 @@
         <li>Find <b>wug</b>. It isn't a real word, but the sentences use it like an animal, so that's where it ends up. Set <b>wug is used as</b> to a food or a vehicle and run it again.</li>
         <li>Press <kbd>Other start</kbd>, then run it once more. The groups land in new places with the same words in them. The numbers mean nothing by themselves: what counts is which words are close.</li>
     </ol>
+    <figure><a class="window" href="img/screens/words.webp" title="Open full size"><picture><source srcset="img/screens/words-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/words.webp" width="2880" height="1800" alt="The Words page: a map with animals, people, foods, drinks, vehicles and colours in separate groups, and the made-up word wug among the animals" loading="lazy"></picture></a><figcaption>After about 1,000 batches. Wug is among the animals, because the sentences use it like one.</figcaption></figure>
     <p>The sentences are made up by the app and very simple, so the groups come out far tidier than they would from real writing. Words of a kind end up almost on top of each other, because these sentences treat them all alike. The <a href="#lessons">lesson</a> <b>Words as numbers</b> takes you through it.</p>
 </section>
 
@@ -441,7 +441,7 @@
 
 <section id="lessons">
     <h2>Lessons and Concepts</h2>
-    <p><b>Lessons</b> are twenty-two guided experiments. Pick one and it sets up the right page with instructions along the top. Each starts with <b>The idea</b>, in plain words. If you're new to all this, begin with the first, <b>Reading the picture</b>. Do what it asks, and it explains what you're seeing.</p>
+    <p><b>Lessons</b> are twenty-three guided experiments. Pick one and it sets up the right page with instructions along the top. Each starts with <b>The idea</b>, in plain words. If you're new to all this, begin with the first, <b>Reading the picture</b>. Do what it asks, and it explains what you're seeing.</p>
     <figure><a class="window" href="img/screens/lesson.webp" title="Open full size"><picture><source srcset="img/screens/lesson-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/screens/lesson.webp" width="2880" height="1800" alt="The XOR lesson running in the Lab" loading="lazy"></picture></a><figcaption>A lesson in progress: why hidden layers matter.</figcaption></figure>
     <p><b>Concepts</b> explains every term in one place, with the same text as the <b>?</b> buttons. It's <a href="concepts.html">on this website</a> too.</p>
     <h3 id="activations">Try the activation functions</h3>
