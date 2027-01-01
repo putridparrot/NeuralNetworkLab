@@ -176,6 +176,18 @@ internal static class Shots
             await p.Click("▶ Run"); await p.WaitForText("What you're seeing", 60); await p.Click("⏸ Pause");
         }),
         new("lesson-backpropagation", "/lessons", async p => { await p.Eval("document.querySelectorAll('.ls-card')[9].click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next: loss"); await p.Click("Next: backward"); }),
+        new("words-untrained", "/words", _ => Task.CompletedTask),
+        new("words", "/words", async p =>
+        {
+            await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1000", 30, "1,000 batches"); await p.Click("⏸ Pause");
+            await p.Wait("+document.querySelectorAll('.nl-stat b')[1].innerText.split(' ')[0] >= 30", 5, "nearly every word beside its own kind");
+        }, ".wm-map"),
+        new("words-all", "/words", async p => { await p.Click("100 batches"); await Task.Delay(500); await p.Eval("document.querySelector('.wm-columns input[type=checkbox]').click()"); }),
+        new("lesson-words", "/lessons", async p =>
+        {
+            await p.Eval("[...document.querySelectorAll('.ls-card')].at(-2).click()"); await p.WaitForText("Step 1 of 5", 10); await p.Click("Next"); await p.Click("Next");
+            await p.Wait("document.querySelector('select[title^=\"What the sentences\"]')", 5, "the page"); await p.Select("What the sentences use the made-up word wug as. Changing it starts again.", "2"); await p.Select("Speed", "2"); await p.Click("▶ Run"); await Task.Delay(1500); await p.Click("⏸ Pause");
+        }),
         new("gpt", "/gpt", async p =>
         {
             await p.Click("▶ Run"); await p.Wait("+document.querySelector('.nl-stat b').innerText.replace(/\\D/g, '') >= 1500", 90, "1,500 steps"); await p.Click("⏸ Pause");

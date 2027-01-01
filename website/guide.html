@@ -42,6 +42,7 @@
     <a href="#noise">Draw from noise</a>
     <a href="#play">Learn to play</a>
     <a href="#remember">Remember shapes</a>
+    <a href="#words">Words</a>
     <a href="#gpt">Tiny GPT</a>
     <a href="#lessons">Lessons and Concepts</a>
     <a href="#settings">Settings and files</a>
@@ -308,7 +309,7 @@
     <p>With more hidden layers, the pushes come from the last one. With none, you see what each pixel did. The <a href="#lessons">lesson</a> <b>Reading a digit</b> takes you through it.</p>
     <p>Under <b>What each first-layer neuron looks for</b>, a square marked <b>not in use</b> belongs to a <a href="concepts.html#dead-relu">dead neuron</a>. It outputs 0 for every digit, so it can't learn. A few of these do little harm.</p>
     <h3 id="kept">It stays trained</h3>
-    <p>Close the app and open it again, and the network is still trained: the page says how far it had got and when it was saved. The same goes for <b>Squeeze and redraw</b>, <a href="#play">Learn to play</a> and <a href="#gpt">Tiny GPT</a>. Press <kbd>Reset</kbd> to start afresh with an untrained one.</p>
+    <p>Close the app and open it again, and the network is still trained: the page says how far it had got and when it was saved. The same goes for <b>Squeeze and redraw</b>, <a href="#play">Learn to play</a>, <a href="#words">Words</a> and <a href="#gpt">Tiny GPT</a>. Press <kbd>Reset</kbd> to start afresh with an untrained one.</p>
     <h3 id="teach">Teach it your handwriting</h3>
     <ol>
         <li>Draw a digit it gets wrong, then press the right number beside <b>What is it?</b> If you press the wrong one, just press another.</li>
@@ -408,6 +409,20 @@
     <p>It can hold seven very different shapes, but starts to lose them at five if they're alike, as letters are. Then it may settle on a <b>false memory</b>: a mixture that it was never shown.</p>
 </section>
 
+<section id="words">
+    <h2>Words</h2>
+    <p class="soft">This is new, and isn't in version 0.11.0. It will be in the next one.</p>
+    <p>A network only works with numbers, so a language model starts by giving each word, or piece of one, some numbers of its own. That list is called an <a href="concepts.html#embedding">embedding</a>. Large models use thousands of numbers for each. This page uses two, so you can see every word as a place on a map.</p>
+    <ol>
+        <li>Press <kbd>▶ Run</kbd>. The network learns to guess a missing word from the words around it, and the words move as it does. By about 1,000 batches they're in groups: animals, people, foods, drinks, vehicles and colours. Nobody told it about those.</li>
+        <li>Choose a word on the map to see its two numbers and which words are closest to it.</li>
+        <li>In <b>Guess the missing word</b>, choose a word to hide. The network shares its guess among the words that would fit. Those are the ones it has put close together.</li>
+        <li>Find <b>wug</b>. It isn't a real word, but the sentences use it like an animal, so that's where it ends up. Set <b>wug is used as</b> to a food or a vehicle and run it again.</li>
+        <li>Press <kbd>Other start</kbd>, then run it once more. The groups land in new places with the same words in them. The numbers mean nothing by themselves: what counts is which words are close.</li>
+    </ol>
+    <p>The sentences are made up by the app and very simple, so the groups come out far tidier than they would from real writing. Words of a kind end up almost on top of each other, because these sentences treat them all alike. The <a href="#lessons">lesson</a> <b>Words as numbers</b> takes you through it.</p>
+</section>
+
 <section id="gpt">
     <h2>Tiny GPT</h2>
     <ol>
@@ -438,7 +453,7 @@
 <section id="settings">
     <h2>Settings and files</h2>
     <p><b>Settings</b> has the theme: light, dark or the same as your system. The button at the top right switches it too.</p>
-    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. So is what the <a href="#kept">Digits, Learn to play and Tiny GPT pages have learnt</a>, in a folder inside it called <code>trained</code>. If you gave Tiny GPT a text of your own, that's kept there with it. Pressing <kbd>Reset</kbd> on a page removes its file. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
+    <p>Your settings and saved experiments are in a folder called <code>.neuralnetworklab</code> in your home folder. So is what the <a href="#kept">Digits, Learn to play, Words and Tiny GPT pages have learnt</a>, in a folder inside it called <code>trained</code>. If you gave Tiny GPT a text of your own, that's kept there with it. Pressing <kbd>Reset</kbd> on a page removes its file. Each experiment is a small JSON file, so you can share one by copying it. One that uses a <a href="#csv">CSV file</a>, forecasts included, has a copy of the data inside.</p>
 </section>
 </div>
 </div>

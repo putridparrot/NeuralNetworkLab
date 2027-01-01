@@ -18,6 +18,7 @@ It's written in C#: Blazor and Fluent UI in a native window ([Photino](https://w
 - **Learn to play**: a network learns a small game from nothing but whether it won (reinforcement learning). See what it expects from each move.
 - **Draw from noise**: a small diffusion model, the idea behind image generators. It learns to see handwritten digits through noise, then draws new ones out of nothing but noise.
 - **Remember shapes**: a Hopfield network remembers small pictures. Damage one and watch it repair itself, or give it too many and see them blur together.
+- **Words**: watch words turn into numbers. Each gets two, and as the network learns to guess missing words, those used alike gather on a map. A made-up word finds its place too.
 - **Tiny GPT**: a very small version of the kind of model behind ChatGPT. Train it on a page of text, chat to it, and see what it pays attention to. It copies the style of its text; it can't hold a real conversation.
 - **Lessons**: short experiments that each answer one question, such as why hidden layers matter.
 - **Concepts**: every term explained, with graphs of the activation functions to try values on. The same text is behind the **?** beside each option.

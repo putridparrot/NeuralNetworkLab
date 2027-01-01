@@ -135,6 +135,12 @@ public static class GuideLibrary
         "With three shapes, it nearly always repairs one that has had 10 of its 64 squares changed. It holds seven or more if they're very different, but shapes that are alike blur together from about five.",
         "Click a shape and press Inside out. It's already settled, with nothing for Run to do, because the links only say which squares match.");
 
+    public static readonly Guide Words = new("Words as numbers",
+        "Short sentences that the app makes up as it goes, such as \"the cat drinks milk\", from 49 words. They're far simpler than real writing, so that two numbers a word are enough.",
+        "One word is hidden, and it has to guess which from up to two words on each side. All it knows about a word is its two numbers. They start at random, and training nudges them along with the weights, whichever way makes the guesses better. Nobody tells it which words are animals or foods.",
+        "The words start scattered. Within about 1,000 batches they gather into tight groups, because words that fit the same gaps do best with nearly the same numbers. The loss settles at about 1.3 and not 0: a cat may drink any of four things, and there's no telling which.",
+        "Change what wug is used as and run it again. Then press Other start: the groups land in new places, but the same words are together.");
+
     /// <param name="text">The training text's id, or anything else for the user's own.</param>
     public static Guide Gpt(string text) => new("Tiny GPT",
         text switch

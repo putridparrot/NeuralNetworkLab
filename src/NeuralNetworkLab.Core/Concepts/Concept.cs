@@ -129,8 +129,8 @@ public static class ConceptLibrary
 
         new("token", Language, "Token", "A piece of text as a number. Here each character is a token; large models use pieces of words.",
             "The model never sees letters, only which entry in its list each one is."),
-        new("embedding", Language, "Embedding", "The list of numbers that stands for a token inside the model. It's learnt, so tokens used in similar ways end up with similar numbers.",
-            "A larger size can hold more about each token but is slower. A second embedding says where in the text the token is."),
+        new("embedding", Language, "Embedding", "The list of numbers that stands for a token, or a word, inside the model. It's learnt, so those used in similar ways end up with similar numbers.",
+            "The Words page gives each word just two, so you can see them on a map. Large models use thousands: a larger size can hold more about each token but is slower. Tiny GPT has a second embedding that says where in the text the token is."),
         new("context", Language, "Context length", "How many tokens the model can look back over. It forgets anything earlier.",
             "Short contexts train faster but lose the thread of a sentence."),
         new("attention", Language, "Attention", "How a token gathers information from earlier ones. Each one asks a question, and takes most from the tokens that answer it best.",

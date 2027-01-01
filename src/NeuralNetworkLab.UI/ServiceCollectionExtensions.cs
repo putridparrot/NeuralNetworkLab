@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DiffusionState>();
         services.AddSingleton<GameState>();
         services.AddSingleton<RecallState>();
+        services.AddSingleton<WordState>();
         services.AddSingleton<GptState>();
         services.AddSingleton<SweepState>();
         services.AddSingleton<CompareState>();
