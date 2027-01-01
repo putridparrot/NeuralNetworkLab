@@ -4,6 +4,7 @@
 @inject DigitMapState DigitMap
 @inject DiffusionState Drawing
 @inject GameState Game
+@inject WordState Words
 @inject GptState Gpt
 @inject SweepState Sweeps
 @inject TrainingStore Store
@@ -27,6 +28,10 @@
     {
         <span class="nl-status-item"><span class="nl-dot ok"></span>Learn to play: training</span>
     }
+    @if (Words.IsRunning)
+    {
+        <span class="nl-status-item"><span class="nl-dot ok"></span>Words: training</span>
+    }
     @if (Gpt.IsRunning)
     {
         <span class="nl-status-item"><span class="nl-dot ok"></span>Tiny GPT: training</span>
@@ -45,5 +50,5 @@
 
 @code {
     protected override TimeSpan Every => TimeSpan.FromMilliseconds(400);
-    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, (Digits.IsRunning, DigitMap.IsRunning, Drawing.IsRunning, Game.IsRunning, Gpt.IsRunning), Sweeps.Current?.IsRunning, Sweeps.Current?.Runs, Store.Error);
+    protected override object Watched => (Lab.Session.Current, Lab.Session.IsRunning, (Digits.IsRunning, DigitMap.IsRunning, Drawing.IsRunning, Game.IsRunning, Words.IsRunning, Gpt.IsRunning), Sweeps.Current?.IsRunning, Sweeps.Current?.Runs, Store.Error);
 }

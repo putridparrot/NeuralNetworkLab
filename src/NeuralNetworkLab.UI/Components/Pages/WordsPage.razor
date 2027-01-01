@@ -1,0 +1,224 @@
+@page "/words"
+@inherits LiveComponent
+@inject WordState Words
+@inject LabState Lab
+
+<div class="nl-page">
+    @if (Lab.Lesson?.Page == "/words")
+    {
+        <LessonPanel />
+    }
+
+    <div>
+        <div class="nl-row"><h1>Words as numbers</h1><About Guide="GuideLibrary.Words" /></div>
+        <p class="nl-dim">Networks only work with numbers, so each word gets two of its own, at random to begin with. As the network learns to guess missing words, it changes them, and words used in the same way come together. Language models begin like this too. <Explain Id="embedding" /></p>
+    </div>
+
+    <div class="nl-toolbar">
+        <RunButtons Running="Session.IsRunning" OnToggle="Toggle" OnReset="Words.Reset">
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Task.Run(() => Session.Step(100)))" Title="@($"Learn from 100 batches of {WordTrainingSession.BatchSize} sentences, then stop")">100 batches</FluentButton>
+            <FluentButton Appearance="Appearance.Outline" OnClick="@(() => Words.Change(Spec with { Seed = Spec.Seed + 1 }))" Title="Start again with the words in other places">Other start</FluentButton>
+        </RunButtons>
+        <Field Label="Speed">
+            <Pick Options="Speeds" Value="Words.Speed" Text="@(v => v switch { 0 => "As fast as it can", < 20 => "Slow", _ => "Normal" })" Title="Speed" ValueChanged="@((double v) => Words.Speed = v)" />
+        </Field>
+        <Field Label="wug is used as">
+            <Pick Options="WordSentences.MadeUpKinds" Value="Spec.MadeUp" Text="@(k => k == WordKind.Animal ? "an animal" : $"a {k.ToString().ToLowerInvariant()}")" Title="What the sentences use the made-up word wug as. Changing it starts again." ValueChanged="@((WordKind v) => Words.Change(Spec with { MadeUp = v }))" />
+        </Field>
+    </div>
+
+    <OpenedNote Page="Words" Steps="Now.Steps" Learnt="@OpenedNote.Count(Now.Steps, "batch", "batches")" Address="/words" />
+
+    <div class="wm-columns">
+        <div class="nl-card nl-stack">
+            <div class="nl-row">
+                <span class="nl-card-title">Where the words are</span>
+                <span class="nl-dim">@(Now.Steps == 0 ? "before any training" : $"after {OpenedNote.Count(Now.Steps, "batch", "batches")}")</span>
+                <span class="nl-spacer"></span>
+                <label class="nl-check"><input type="checkbox" @bind="_all" />Show the other words too</label>
+            </div>
+            <span class="nl-dim">A word's two numbers say how far across and up it goes. Choose one to see what's close to it.</span>
+            <svg class="wm-map" viewBox="0 0 @Wide @High" role="img" aria-label="@($"{Shown.Count} words, placed by their two numbers. {Together} of {WordTrainingSession.Grouped.Count} have a word of their own kind closest to them.")">
+                @foreach (var label in _labels.Arrange(Dots()))
+                {
+                    var word = label.Word;
+                    <g @key="word" class="wm-word @Style(word) @(word == Words.Word ? "on" : "") @(word == WordSentences.MadeUp ? "wug" : "")" @onclick="@(() => Words.Word = word)">
+                        @if (label.IsFar)
+                        {
+                            <line x1="@Svg.N(label.DotX)" y1="@Svg.N(label.DotY)" x2="@Svg.N(label.End.X)" y2="@Svg.N(label.End.Y)" />
+                        }
+                        <circle cx="@Svg.N(label.DotX)" cy="@Svg.N(label.DotY)" r="4" />
+                        <rect x="@Svg.N(label.X)" y="@Svg.N(label.Y - 7.5)" width="@Svg.N(label.Width)" height="15" rx="3" />
+                        <text x="@Svg.N(label.X + label.Width / 2)" y="@Svg.N(label.Y)">@word</text>
+                    </g>
+                }
+            </svg>
+            <div class="nl-row wm-key">
+                @foreach (var kind in Kinds)
+                {
+                    <span><i class="@Style(kind)"></i>@Several(kind)</span>
+                }
+            </div>
+            <span class="nl-dim">The colours are only for you: the network is never told which words are of a kind. <b>wug</b> isn't a real word. It has only the sentences to go by.</span>
+        </div>
+
+        <div class="nl-stack">
+            <div class="nl-card nl-stack">
+                <div class="nl-row wm-which">
+                    <span class="nl-card-title">Closest to</span>
+                    <Pick Options="WordTrainingSession.Grouped" Value="Words.Word" Title="Word to look at" ValueChanged="@((string v) => Words.Word = v)" />
+                    <span class="nl-spacer"></span>
+                    <span class="nl-dim">Its numbers: <code>@F(Now.Network.Embeddings[Place(Words.Word), 0]), @F(Now.Network.Embeddings[Place(Words.Word), 1])</code></span>
+                </div>
+                <table class="nl-table wm-closest">
+                    <thead><tr><th>Word</th><th>What it is</th><th>How far away</th></tr></thead>
+                    <tbody>
+                        @foreach (var word in WordTrainingSession.Closest(Now.Network, Words.Word).Take(5))
+                        {
+                            <tr><td>@word</td><td><i class="@Style(word)"></i>@Kind(word).ToString().ToLowerInvariant()</td><td>@F(Now.Network.Distance(Place(Words.Word), Place(word)))</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="nl-card nl-stack">
+                <div class="nl-row"><span class="nl-card-title">Guess the missing word</span><span class="nl-spacer"></span><button type="button" class="nl-chip" @onclick="Others">Other sentences</button></div>
+                <span class="nl-dim">This is all the training there is: hide a word, and guess it from the ones around it. Choose a sentence, then a word to hide.</span>
+                <div class="nl-chips" role="group" aria-label="Sentences">
+                    @foreach (var sentence in _sentences)
+                    {
+                        <button type="button" class="nl-chip @(sentence == _sentence ? "on" : "")" aria-pressed="@(sentence == _sentence ? "true" : "false")" @onclick="@(() => Choose(sentence))">@string.Join(' ', sentence)</button>
+                    }
+                </div>
+                <div class="wm-sentence" role="group" aria-label="Word to hide">
+                    @for (var i = 0; i < _sentence.Length; i++)
+                    {
+                        var at = i;
+                        @if (WordTrainingSession.CanHide(_sentence[at]))
+                        {
+                            <button type="button" class="@(at == _hidden ? "gone" : "")" aria-pressed="@(at == _hidden ? "true" : "false")" title="@($"Hide {_sentence[at]}")" @onclick="@(() => _hidden = at)">@_sentence[at]</button>
+                        }
+                        else
+                        {
+                            <span>@_sentence[at]</span>
+                        }
+                    }
+                </div>
+                <Bars Items="Guesses()" />
+            </div>
+
+            <div class="nl-card nl-stack">
+                <div class="nl-stats">
+                    <div class="nl-stat"><b>@Now.Steps.ToString("N0")</b><span>batches of @WordTrainingSession.BatchSize sentences</span></div>
+                    <div class="nl-stat"><b>@Together of @WordTrainingSession.Grouped.Count</b><span>are closest to one of their own kind</span></div>
+                    <div class="nl-stat"><b>@(Now.Steps == 0 ? "–" : Svg.Short(Math.Round(Now.Loss, 2)))</b><span>loss <Explain Id="loss" /></span></div>
+                    <div class="nl-stat"><b>@Svg.Short(Math.Round(WordTrainingSession.CommonnessLoss(Spec.MadeUp), 2))</b><span>only knowing which words are common <Explain Id="guessing" /></span></div>
+                </div>
+                <LossChart XName="Batch" Height="120" Lines="@([new("Training", "s1", Now.History.Select(p => ((double)p.Epoch, p.Train)).ToArray())])" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const int Wide = 600;
+    private const int High = 430;
+    private const int Edge = 48; // room for the words at the edges
+    private const int Sentences = 6;
+
+    private static readonly double[] Speeds = [6, 30, 0];
+    private static readonly WordKind[] Kinds = [WordKind.Animal, WordKind.Person, WordKind.Food, WordKind.Drink, WordKind.Vehicle, WordKind.Colour];
+    private static readonly string[] First = ["the", "cat", "drinks", "milk"];
+
+    private readonly WordLabels _labels = new(Wide, High);
+    private bool _all;
+    private int _others;
+    private WordKind? _writtenFor;
+    private string[][] _sentences = [];
+    private string[] _sentence = First;
+    private int _hidden = 3;
+
+    private WordSpec Spec => Words.Spec;
+    private WordTrainingSession Session => Words.Session;
+    private WordSnapshot Now => Session.Current;
+    private int Together => WordTrainingSession.WithTheirOwn(Now.Network, Spec.MadeUp);
+    private IReadOnlyList<string> Shown => _all ? [.. WordSentences.Words.Where(w => w != WordSentences.Nothing)] : WordTrainingSession.Grouped;
+
+    protected override object Watched => (Now, Session.IsRunning);
+
+    protected override void OnInitialized() => Write();
+
+    protected override Task PrepareAsync()
+    {
+        if (_writtenFor != Spec.MadeUp)
+        {
+            Write();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static int Place(string word) => WordTrainingSession.Place(word);
+
+    private static string F(float value) => value.ToString("0.00", CultureInfo.InvariantCulture);
+
+    private WordKind Kind(string word) => WordSentences.Kind(word, Spec.MadeUp);
+
+    private string Style(string word) => Style(Kind(word));
+
+    private static string Style(WordKind kind) => $"k-{kind.ToString().ToLowerInvariant()}";
+
+    private static string Several(WordKind kind) => kind switch { WordKind.Person => "people", _ => $"{kind.ToString().ToLowerInvariant()}s" };
+
+    /// <summary>The words' places, zoomed to fit but with the same scale both ways, so that close really is close.</summary>
+    private (string, double, double)[] Dots()
+    {
+        var table = Now.Network.Embeddings;
+        // the made-up word first, so its name gets the best place
+        var places = Shown.OrderByDescending(w => w == WordSentences.MadeUp).Select(w => (Word: w, X: (double)table[Place(w), 0], Y: (double)table[Place(w), 1])).ToArray();
+        var (left, right, bottom, top) = (places.Min(p => p.X), places.Max(p => p.X), places.Min(p => p.Y), places.Max(p => p.Y));
+        var scale = Math.Min((Wide - 2 * Edge) / Math.Max(1e-6, right - left), (High - 2 * Edge) / Math.Max(1e-6, top - bottom));
+        return [.. places.Select(p => (p.Word, Wide / 2.0 + scale * (p.X - (left + right) / 2), High / 2.0 - scale * (p.Y - (bottom + top) / 2)))];
+    }
+
+    private IEnumerable<(string, double)> Guesses() =>
+        Now.Network.Clone().Guess(WordTrainingSession.Around(_sentence, _hidden)).Select((share, i) => (WordSentences.Words[i], (double)share)).OrderByDescending(g => g.Item2).Take(8);
+
+    /// <summary>Sentences to choose from: the same first one each time, and two about the made-up word.</summary>
+    private void Write()
+    {
+        var random = new Random(_others);
+        var made = new List<string[]> { First };
+        while (made.Count < Sentences)
+        {
+            var sentence = WordSentences.Write(random, Spec.MadeUp);
+            if ((made.Count > 2 || sentence.Contains(WordSentences.MadeUp)) && !made.Any(m => m.SequenceEqual(sentence)))
+            {
+                made.Add(sentence);
+            }
+        }
+
+        (_writtenFor, _sentences) = (Spec.MadeUp, [.. made]);
+        Choose(made[0]);
+    }
+
+    private void Others()
+    {
+        _others++;
+        Write();
+    }
+
+    private void Choose(string[] sentence) => (_sentence, _hidden) = (sentence, sentence.Length - 1);
+
+    private void Toggle()
+    {
+        if (Session.IsRunning)
+        {
+            Session.Pause();
+        }
+        else
+        {
+            Session.Start();
+        }
+    }
+}

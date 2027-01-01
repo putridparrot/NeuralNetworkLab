@@ -15,7 +15,7 @@ namespace NeuralNetworkLab.Lessons;
 public sealed record LessonStep(string Task, string Finding, ExperimentSpec? Setup = null, Func<TrainingSnapshot, ExperimentSpec, bool>? Done = null);
 
 /// <param name="Idea">What it's about, for someone who has never met it: in plain words, with the new ones explained.</param>
-/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/fool", "/digits/map", "/digits/noise", "/play", "/remember" or "/gpt".</param>
+/// <param name="Page">Where it's done: "/" (the Lab), "/steps", "/digits", "/digits/fool", "/digits/map", "/digits/noise", "/play", "/remember", "/words" or "/gpt".</param>
 /// <param name="Concepts">Concepts to read alongside.</param>
 public sealed record Lesson(string Id, string Title, string Question, string Idea, string Page, IReadOnlyList<string> Concepts, IReadOnlyList<LessonStep> Steps);
 
@@ -326,6 +326,21 @@ public static class LessonLibrary
                 "One of the shapes is lost, and far fewer are repaired. These shapes have a lot of squares in common, so their links get mixed up. Click the lost one and press Run to see what it turns into."),
             new("Forget the L, the Heart and the H. Have it remember the Frame, the Cross, the Rows, the Columns and the Checks instead.",
                 "That's seven shapes, and all of them hold. It isn't only how many there are that matters, but how different they are.")
+        ]),
+        new("words", "Words as numbers", "How can a network tell what a word means?",
+            "A network only works with numbers, so every word needs some. Here each word gets two, picked at random. Then the network plays a game: hide a word in a sentence and guess it from the words around it. Training nudges the weights to make the guesses better, and it nudges the words' own numbers in the same way.",
+            "/words", ["embedding", "token"],
+        [
+            new("If anything has been learnt already, press Reset. Look at the map, then press Run and watch. Pause after about 1,000 batches.",
+                "Each word's two numbers say how far across and up it goes. They began at random, and the words have moved into groups: animals, people, foods and so on. Nobody told it there were any groups. The colours are only for you."),
+            new("In Guess the missing word, choose \"the cat drinks milk\" and hide milk. Then hide cat.",
+                "It can't know which drink was there, so it shares its guess among all of them. For the gap where cat was, it's anything that drinks. Words that fit the same gaps do best with nearly the same numbers, and that's what pulls them together."),
+            new("Choose wug on the map and see which words are closest. It isn't a real word: read some of the sentences it's in.",
+                "It's among the animals, because the sentences use it like one: it eats, sleeps and chases. That's how you could work out a new word too, from the company it keeps. The network has never seen an animal, though. It only knows which words are used alike."),
+            new("Set wug is used as to a vehicle, press Run, and pause after about 1,000 batches.",
+                "Now it's with the cars and buses. Nothing about the word itself changed, only the sentences around it."),
+            new("Press Other start, then Run. Compare where the groups are now.",
+                "They've landed somewhere else, but the same words are together. A word's two numbers mean nothing by themselves. What counts is which others are close. Tiny GPT, in the next lesson, begins like this too, with 48 numbers for each character, and large models use thousands for each piece of a word.")
         ]),
         new("next-character", "Predicting the next character", "How does ChatGPT write?",
             "A language model does one thing: given some text, it says how likely each possible next piece is. Pick one, add it to the text, ask again, and it writes. ChatGPT works this way too, with a vastly bigger network that was trained further to be helpful. This one is tiny and works one character at a time.",

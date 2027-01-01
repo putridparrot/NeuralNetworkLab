@@ -122,6 +122,17 @@ public class GradientTests
         CheckAll(model.Parameters, pass.Leaves.Select(l => l.Gradients).ToArray(), () => model.Forward(tokens).Scores.CrossEntropy(answers).Values[0]);
     }
 
+    [Fact]
+    public void WordGradientsAreRight()
+    {
+        var network = WordNetwork.Create(6, 3);
+        int[] around = [4, 0, 2, 4]; // the same word twice, so its blame has to be added up
+        network.ClearGradients();
+        network.Guess(around);
+        network.Learn(around, 1);
+        CheckAll(network.Parameters, network.Parameters.Select(p => p.Gradients).ToArray(), () => -Math.Log(network.Guess(around)[1]));
+    }
+
     private static void CheckAll(IReadOnlyList<Parameter> parameters, IReadOnlyList<float[]> gradients, Func<double> loss)
     {
         for (var p = 0; p < parameters.Count; p++)

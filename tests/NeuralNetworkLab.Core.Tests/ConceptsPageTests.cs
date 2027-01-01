@@ -41,6 +41,7 @@ public class ConceptsPageTests
         ["adversarial"] = ("guide.html#fool", "Try it on a digit"),
         ["dead-relu"] = ("guide.html#warnings", "How the app warns you"),
         ["vanishing-gradients"] = ("history.html#layers", "How it was discovered"),
+        ["embedding"] = ("guide.html#words", "Watch words find their places"),
         ["attention"] = ("history.html#attention", "Where it came from"),
         ["temperature"] = ("tutorial.html#language", "Try it in C#"),
         ["chatgpt"] = ("tutorial.html#language", "Write a tiny language model")

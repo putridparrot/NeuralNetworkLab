@@ -1,0 +1,22 @@
+.wm-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .wm-columns { grid-template-columns: 1fr; } }
+.k-animal { --k: var(--nl-s1); } .k-person { --k: var(--nl-s2); } .k-food { --k: var(--nl-s3); } .k-drink { --k: var(--nl-s4); } .k-vehicle { --k: var(--nl-s5); } .k-colour { --k: var(--nl-dim-text); }
+.k-action, .k-other { --k: var(--nl-axis); }
+.wm-map { width: 100%; border: 1px solid var(--nl-axis); border-radius: 4px; display: block; box-sizing: border-box; }
+.wm-word { cursor: pointer; }
+.wm-word circle { fill: var(--k); }
+.wm-word line { stroke: var(--k); stroke-width: 1; opacity: 0.45; }
+.wm-word rect { fill: transparent; }
+.wm-word text { font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: var(--neutral-foreground-rest); }
+.wm-word.wug text { font-weight: 700; }
+.wm-word.wug rect { stroke: var(--k); stroke-width: 1.5; }
+.wm-word:hover rect { fill: var(--neutral-fill-stealth-hover); }
+.wm-word.on rect { fill: var(--accent-fill-rest); }
+.wm-word.on text { fill: var(--foreground-on-accent-rest, #fff); }
+.wm-which ::deep select { width: auto; min-width: 110px; }
+.wm-key { gap: 14px; font-size: 13px; }
+i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--k); margin-right: 6px; }
+.wm-sentence { display: flex; flex-wrap: wrap; gap: 6px; font-size: 18px; align-items: baseline; }
+.wm-sentence button { font: inherit; color: inherit; background: none; border: 1px solid var(--neutral-stroke-rest); border-radius: 5px; padding: 1px 9px; cursor: pointer; }
+.wm-sentence button:hover { background: var(--neutral-fill-stealth-hover); }
+.wm-sentence button.gone { border: 2px dashed var(--accent-fill-rest); color: var(--nl-dim-text); text-decoration: line-through; }
