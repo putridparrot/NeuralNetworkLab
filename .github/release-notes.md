@@ -2,9 +2,7 @@ A desktop app for seeing how neural networks work. Nothing else to install on mo
 
 **New in this version**
 
-- **Words:** a new page where you can watch words turn into numbers. Each gets two, so it has a place on a map. As the network learns to guess missing words, the animals, foods, vehicles and others gather into groups, though nobody told it there were any.
-- **A made-up word, wug:** choose what the sentences use it as, and see where it ends up.
-- **A new lesson:** Words as numbers, about how a network can tell which words are alike. It comes just before the Tiny GPT one, because language models begin this way too.
+- **Macs no longer refuse to open it.** The Mac app is now signed and checked by Apple, so you don't have to allow it in System Settings. Nothing else has changed since 0.12.0.
 
 | Your computer | Download |
 |---|---|
