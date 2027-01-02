@@ -72,11 +72,21 @@ osx-*)
 PLIST
 
     if [ -n "${MAC_SIGN_IDENTITY:-}" ]; then
-        # everything inside first, several at a time as each asks Apple for a timestamp, then the app around it
-        sign=(codesign --force --options runtime --timestamp --sign "$MAC_SIGN_IDENTITY")
-        find "$app/Contents/MacOS" -type f ! -name NeuralNetworkLab -print0 | xargs -0 -n 10 -P 8 "${sign[@]}"
+        # each file asks Apple for a timestamp, and out of a couple of hundred one sometimes fails, so it tries again
+        sign() {
+            local pause
+            for pause in 5 15 30 none; do
+                if codesign --force --options runtime --timestamp --sign "$MAC_SIGN_IDENTITY" "$@"; then return 0; fi
+                if [ "$pause" != none ]; then echo "Signing failed, trying again in $pause seconds" >&2; sleep "$pause"; fi
+            done
+            return 1
+        }
+        export -f sign
+        export MAC_SIGN_IDENTITY
+        # everything inside first, several at a time, then the app around it
+        find "$app/Contents/MacOS" -type f ! -name NeuralNetworkLab -print0 | xargs -0 -n 10 -P 8 bash -c 'sign "$@"' sign
         # .NET compiles as it runs, which has to be asked for
-        "${sign[@]}" --entitlements tools/mac-entitlements.plist "$app"
+        sign --entitlements tools/mac-entitlements.plist "$app"
     else
         # not a developer's signature, but an Apple silicon Mac won't run a program with none at all
         codesign --force --deep --sign - "$app"
