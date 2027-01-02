@@ -23,6 +23,11 @@ linux-*)
 osx-*)
     ditto -x -k "$from"/NeuralNetworkLab-*-"$system".zip .
     codesign --verify --deep --strict "Neural Network Lab.app"
+    # a release has to be one that Macs open without a warning
+    if [ -n "${NOTARY_KEY:-}" ]; then
+        xcrun stapler validate "Neural Network Lab.app"
+        codesign --verify --check-notarization -R=notarized "Neural Network Lab.app"
+    fi
     "Neural Network Lab.app/Contents/MacOS/NeuralNetworkLab" --check
     "Neural Network Lab.app/Contents/MacOS/NeuralNetworkLab" --check-again
     ;;

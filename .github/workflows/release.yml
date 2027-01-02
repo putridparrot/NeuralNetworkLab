@@ -11,6 +11,7 @@ on:
       - src/NeuralNetworkLab.UI/NeuralNetworkLab.UI.csproj
       - tools/package.sh
       - tools/try-package.sh
+      - tools/mac-entitlements.plist
       - .github/workflows/release.yml
   workflow_dispatch:
 
@@ -29,7 +30,8 @@ jobs:
   package:
     name: ${{ matrix.system }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # Apple's check of the Mac app can take a while
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +48,39 @@ jobs:
       - name: The tag is the app's version
         if: github.ref_type == 'tag'
         run: grep -qF "<Version>${GITHUB_REF_NAME#v}</Version>" src/NeuralNetworkLab.Desktop/NeuralNetworkLab.Desktop.csproj
+      # not for pull requests: they don't need the secrets, so they don't get them
+      - name: Get ready to sign the Mac app
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        env:
+          CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          KEY: ${{ secrets.NOTARY_KEY }}
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          for name in CERTIFICATE CERTIFICATE_PASSWORD KEY KEY_ID ISSUER; do
+            [ -n "${!name}" ] || { echo "::error::A secret for signing the Mac app is missing ($name). See the README."; exit 1; }
+          done
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 20)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf %s "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "::error::MAC_CERTIFICATE has no usable Developer ID Application certificate"; exit 1; }
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/notary.p8"
+          {
+            echo "MAC_SIGN_IDENTITY=$identity"
+            echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+            echo "NOTARY_KEY_ID=$KEY_ID"
+            echo "NOTARY_ISSUER=$ISSUER"
+          } >> "$GITHUB_ENV"
       - run: tools/package.sh ${{ matrix.system }}
       - name: What Linux needs to show the window
         if: runner.os == 'Linux'

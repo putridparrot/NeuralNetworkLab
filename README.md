@@ -47,6 +47,17 @@ Use `osx-x64`, `win-x64` or `linux-x64` for the others.
 
 To make a release: set `Version` in the Desktop project and in the download links in `website/index.html`, say what's new in `.github/release-notes.md`, merge it, then push a tag to match, such as `v0.1.0`. GitHub makes a download for each system, opens each one to check it works, and puts them in a draft release for you to publish. Publishing it puts the website online with the new links. `tools/package.sh` makes one by hand.
 
+The Mac downloads are signed and checked by Apple (notarized), so Macs open them without refusing. That needs an Apple Developer membership and these repository secrets, without which making a release stops with an error:
+
+| Secret | What |
+|---|---|
+| `MAC_CERTIFICATE` | The "Developer ID Application" certificate and its private key, exported from Keychain Access as a `.p12`, in base64 |
+| `MAC_CERTIFICATE_PASSWORD` | The password chosen when exporting it |
+| `NOTARY_KEY` | The text of an App Store Connect API key's `.p8` file (a team key, with the Developer role) |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER` | That key's ID and issuer ID, shown beside it |
+
+To try them without making a release, run the Downloads workflow by hand. Pull requests don't get the secrets, so the Mac downloads they make aren't signed by a developer.
+
 Settings, saved experiments and trained networks are in `.neuralnetworklab` in your home folder.
 
 ## Find your way around the code
