@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Makes the download for one system: tools/package.sh <win-x64|linux-x64|osx-arm64|osx-x64> [folder to put it in]
 # It runs without .NET installed. The Mac one has to be made on a Mac.
+# For a Mac to open it without a warning, set MAC_SIGN_IDENTITY to a "Developer ID Application" certificate's name or
+# hash, and NOTARY_KEY (the .p8 file), NOTARY_KEY_ID and NOTARY_ISSUER to an App Store Connect API key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -69,9 +71,29 @@ osx-*)
 </plist>
 PLIST
 
-    # not a developer's signature, which costs money, but an Apple silicon Mac won't run a program with none at all
-    codesign --force --deep --sign - "$app"
+    if [ -n "${MAC_SIGN_IDENTITY:-}" ]; then
+        # everything inside first, several at a time as each asks Apple for a timestamp, then the app around it
+        sign=(codesign --force --options runtime --timestamp --sign "$MAC_SIGN_IDENTITY")
+        find "$app/Contents/MacOS" -type f ! -name NeuralNetworkLab -print0 | xargs -0 -n 10 -P 8 "${sign[@]}"
+        # .NET compiles as it runs, which has to be asked for
+        "${sign[@]}" --entitlements tools/mac-entitlements.plist "$app"
+    else
+        # not a developer's signature, but an Apple silicon Mac won't run a program with none at all
+        codesign --force --deep --sign - "$app"
+    fi
     codesign --verify --deep --strict "$app"
+
+    if [ -n "${NOTARY_KEY:-}" ]; then
+        # Apple checks it, and its approval is attached to the app so that it opens without an internet connection too
+        key=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
+        ditto -c -k --keepParent "$app" "$work/notarize.zip"
+        xcrun notarytool submit "$work/notarize.zip" "${key[@]}" --wait --timeout 30m --output-format json | tee "$work/notary.json"
+        if [ "$(plutil -extract status raw "$work/notary.json")" != Accepted ]; then
+            xcrun notarytool log "$(plutil -extract id raw "$work/notary.json")" "${key[@]}"
+            exit 1
+        fi
+        xcrun stapler staple "$app"
+    fi
     ditto -c -k --keepParent "$app" "$out/$name.zip"
     ;;
 esac
